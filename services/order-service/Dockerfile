@@ -6,9 +6,9 @@ RUN mkdir -p /root/.m2 && printf '%s\n' \
   '<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">' \
   '  <mirrors>' \
   '    <mirror>' \
-  '      <id>aliyun-public</id>' \
-  '      <name>Aliyun Maven Public</name>' \
-  '      <url>https://maven.aliyun.com/repository/public</url>' \
+  '      <id>tencent-public</id>' \
+  '      <name>Tencent Maven Public</name>' \
+  '      <url>https://mirrors.cloud.tencent.com/nexus/repository/maven-public/</url>' \
   '      <mirrorOf>*</mirrorOf>' \
   '    </mirror>' \
   '  </mirrors>' \
