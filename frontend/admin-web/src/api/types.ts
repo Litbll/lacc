@@ -1,0 +1,168 @@
+export type ApiEnvelope<T> = { ok: boolean; data: T }
+
+export type AdminAccount = {
+  id: number
+  username: string
+  display_name: string
+  role: string
+  is_active: boolean
+  last_login_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type LoginRequest = {
+  username: string
+  password: string
+}
+
+export type LoginResponse = {
+  access_token: string
+  token_type: 'bearer'
+  account: AdminAccount
+}
+
+export type Product = {
+  id: number
+  name: string
+  category: string
+  price: number
+  stock: number
+  cold_chain_type: string
+  rating: number
+  sales: number
+  description: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type OrderItem = {
+  id: number
+  order_id: number
+  product_id: number
+  name: string
+  quantity: number
+  unit_price: number
+  total_price: number
+  cold_chain_type: string
+  created_at: string
+  updated_at: string
+}
+
+export type Order = {
+  id: number
+  order_no: string
+  user_id: number
+  status: string
+  origin_delivery_point_id?: number | null
+  total_price: number
+  delivery_fee: number
+  cold_chain_type: string
+  payment_method: string
+  drone_id: number | null
+  ship_name: string
+  ship_phone: string
+  ship_city: string
+  ship_district: string
+  ship_detail: string
+  ship_lat: number
+  ship_lng: number
+  created_at: string
+  updated_at: string
+}
+
+export type OrderDetail = Order & { items: OrderItem[] }
+
+export type Drone = {
+  id: number
+  drone_code: string
+  status: string
+  battery_pct: number | null
+  payload_capacity_kg: number | null
+  lat: number | null
+  lng: number | null
+  altitude_m: number | null
+  speed_mps: number | null
+  last_seen_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type DroneTelemetry = {
+  id: number
+  drone_id: number
+  order_id: number | null
+  lat: number
+  lng: number
+  altitude_m: number
+  speed_mps: number
+  battery_pct: number
+  temperature_c: number
+  humidity_pct: number
+  recorded_at: string
+}
+
+export type ColdChainAlert = {
+  id: number
+  order_id: number
+  message: string
+  temperature_c: number
+  min_temp: number
+  max_temp: number
+  acknowledged: boolean
+  created_at: string
+}
+
+export type DashboardMetrics = {
+  drones_total: number
+  drones_in_flight: number
+  orders_total: number
+  orders_by_status: Record<string, number>
+  alerts_unacknowledged: number
+}
+
+export type DeliveryPoint = {
+  id: number
+  name: string
+  address: string
+  lat: number
+  lng: number
+  capacity: number
+  temperature_min: number
+  temperature_max: number
+  status: string
+  created_at: string
+  updated_at: string
+}
+
+export type DeliveryPointInventoryRow = {
+  id: number
+  delivery_point_id: number
+  product_id: number
+  on_hand: number
+  reserved: number
+  product_name: string
+  product_category: string
+}
+
+export type InventoryFlow = {
+  id: number
+  delivery_point_id: number
+  product_id: number
+  flow_type: string
+  quantity: number
+  source_order_id: number | null
+  remarks: string | null
+  created_at: string
+}
+
+export type Payment = {
+  id: number
+  order_id: number
+  amount: number
+  method: string
+  status: string
+  idempotency_key: string | null
+  created_at: string
+  updated_at: string
+}

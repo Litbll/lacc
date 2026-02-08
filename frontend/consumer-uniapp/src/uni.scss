@@ -1,0 +1,22 @@
+@use "@/styles/theme.scss" as *;
+/**
+ * 这里是uni-app内置的常用样式变量
+ */
+
+/* 颜色变量 */
+$uni-color-primary: #6366f1;
+$uni-color-success: #10b981;
+$uni-color-warning: #f59e0b;
+$uni-color-error: #f43f5e;
+
+/* 文字基本颜色 */
+$uni-text-color: #0f172a;
+$uni-text-color-inverse: #ffffff;
+$uni-text-color-grey: #64748b;
+
+/* 背景颜色 */
+$uni-bg-color: #ffffff;
+$uni-bg-color-grey: #f8fafc;
+
+/* 边框颜色 */
+$uni-border-color: rgba(2, 6, 23, 0.05);

@@ -1,0 +1,37 @@
+/* HSL-based Premium Design System for Consumer App */
+$primary-h: 235;
+$primary-s: 85%;
+$primary-l: 60%;
+
+$primary: hsl($primary-h, $primary-s, $primary-l);
+$primary-glow: hsla($primary-h, $primary-s, $primary-l, 0.4);
+
+$success: #10b981;
+$warning: #f59e0b;
+$danger: #f43f5e;
+
+$app-bg: #f8fafc;
+$card-bg: rgba(255, 255, 255, 0.85);
+$border-color: rgba(2, 6, 23, 0.05);
+
+$text-main: #0f172a;
+$text-muted: #64748b;
+
+$page-gap: 40rpx;
+$card-gap: 24rpx;
+
+$radius-md: 24rpx;
+$radius-lg: 40rpx;
+
+$shadow-md: 0 12rpx 36rpx rgba(2, 6, 23, 0.06);
+
+@mixin glass-panel {
+    background: $card-bg;
+    backdrop-filter: blur(12px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+@mixin safe-bottom {
+    padding-bottom: constant(safe-area-inset-bottom);
+    padding-bottom: env(safe-area-inset-bottom);
+}

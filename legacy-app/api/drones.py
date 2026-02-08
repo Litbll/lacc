@@ -1,0 +1,121 @@
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.encoders import jsonable_encoder
+from sqlalchemy import desc, insert, select, update
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from app.db.session import get_db
+from app.db.tables import drone_telemetry, drones, orders
+from app.schemas.drone import DroneUpdate, TelemetryCreate
+from app.services.cold_chain_service import check_temperature
+from app.realtime.manager import drone_hub, order_hub
+
+router = APIRouter(prefix="/drones")
+
+
+@router.get("")
+async def list_drones(conn: AsyncConnection = Depends(get_db)) -> dict:
+    result = await conn.execute(select(drones))
+    return {"ok": True, "data": jsonable_encoder(result.mappings().all())}
+
+
+@router.get("/{drone_id}")
+async def get_drone(drone_id: int, conn: AsyncConnection = Depends(get_db)) -> dict:
+    result = await conn.execute(select(drones).where(drones.c.id == drone_id))
+    drone = result.mappings().first()
+    if not drone:
+        raise HTTPException(status_code=404, detail="Drone not found")
+    return {"ok": True, "data": jsonable_encoder(drone)}
+
+
+@router.patch("/{drone_id}")
+async def update_drone(
+    drone_id: int, payload: DroneUpdate, conn: AsyncConnection = Depends(get_db)
+) -> dict:
+    result = await conn.execute(select(drones.c.id).where(drones.c.id == drone_id))
+    if not result.first():
+        raise HTTPException(status_code=404, detail="Drone not found")
+
+    values = payload.model_dump(exclude_none=True)
+    values["last_seen_at"] = datetime.utcnow()
+    await conn.execute(update(drones).where(drones.c.id == drone_id).values(**values))
+    result = await conn.execute(select(drones).where(drones.c.id == drone_id))
+    return {"ok": True, "data": jsonable_encoder(result.mappings().first())}
+
+
+@router.post("/{drone_id}/telemetry")
+async def add_telemetry(
+    drone_id: int, payload: TelemetryCreate, conn: AsyncConnection = Depends(get_db)
+) -> dict:
+    result = await conn.execute(select(drones).where(drones.c.id == drone_id))
+    drone = result.mappings().first()
+    if not drone:
+        raise HTTPException(status_code=404, detail="Drone not found")
+
+    telemetry_payload = {
+        "drone_id": drone_id,
+        "order_id": payload.order_id,
+        "lat": payload.lat,
+        "lng": payload.lng,
+        "altitude_m": payload.altitude_m,
+        "speed_mps": payload.speed_mps,
+        "battery_pct": payload.battery_pct,
+        "temperature_c": payload.temperature_c,
+        "humidity_pct": payload.humidity_pct,
+        "recorded_at": payload.recorded_at,
+    }
+    result = await conn.execute(insert(drone_telemetry).values(**telemetry_payload))
+    telemetry_payload["id"] = result.lastrowid
+
+    drone_update = {
+        "lat": payload.lat,
+        "lng": payload.lng,
+        "altitude_m": payload.altitude_m,
+        "speed_mps": payload.speed_mps,
+        "battery_pct": payload.battery_pct,
+        "last_seen_at": payload.recorded_at,
+    }
+    if payload.order_id:
+        drone_update["status"] = "in_flight"
+    await conn.execute(update(drones).where(drones.c.id == drone_id).values(**drone_update))
+
+    await drone_hub.broadcast(
+        "fleet",
+        {
+            "type": "telemetry",
+            "drone_id": drone_id,
+            "payload": jsonable_encoder(telemetry_payload),
+        },
+    )
+
+    if payload.order_id:
+        order_result = await conn.execute(select(orders).where(orders.c.id == payload.order_id))
+        order = order_result.mappings().first()
+        alert = (
+            await check_temperature(conn, payload.order_id, order["cold_chain_type"], payload.temperature_c)
+            if order
+            else None
+        )
+        await order_hub.broadcast(
+            str(payload.order_id),
+            {
+                "type": "tracking_update",
+                "order_id": payload.order_id,
+                "telemetry": jsonable_encoder(telemetry_payload),
+                "alert": jsonable_encoder(alert) if alert else None,
+            },
+        )
+
+    return {"ok": True, "data": jsonable_encoder(telemetry_payload)}
+
+
+@router.get("/{drone_id}/telemetry")
+async def list_telemetry(drone_id: int, conn: AsyncConnection = Depends(get_db)) -> dict:
+    result = await conn.execute(
+        select(drone_telemetry)
+        .where(drone_telemetry.c.drone_id == drone_id)
+        .order_by(desc(drone_telemetry.c.recorded_at))
+        .limit(50)
+    )
+    return {"ok": True, "data": jsonable_encoder(result.mappings().all())}

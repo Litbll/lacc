@@ -1,0 +1,157 @@
+version: "3.8"
+
+networks:
+  coldchain-net:
+    driver: bridge
+
+services:
+  mysql:
+    image: mysql:8.0
+    ports: ["3306:3306"]
+    environment:
+      MYSQL_DATABASE: yszc
+      MYSQL_ROOT_PASSWORD: 1234
+    volumes:
+      - ../db/schema.mysql.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    networks: [coldchain-net]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    networks: [coldchain-net]
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.1
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports: ["2181:2181"]
+    networks: [coldchain-net]
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    networks: [coldchain-net]
+
+  mqtt:
+    image: eclipse-mosquitto:2
+    ports: ["1883:1883"]
+    networks: [coldchain-net]
+
+  gateway-service:
+    build: ../services/gateway-service
+    ports: ["8080:8080"]
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_CLOUD_GATEWAY_ROUTES_0_URI: lb://auth-service
+      SPRING_CLOUD_GATEWAY_ROUTES_0_PREDICATES_0: Path=/api/v1/auth/**
+    depends_on:
+      - auth-service
+    networks: [coldchain-net]
+
+  auth-service:
+    build: ../services/auth-service
+    ports: ["8004:8080"]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/yszc?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: 1234
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [coldchain-net]
+
+  order-service:
+    build: ../services/order-service
+    ports: ["8001:8080"]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/yszc?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: 1234
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [coldchain-net]
+
+  inventory-service:
+    build: ../services/inventory-service
+    ports: ["8002:8080"]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/yszc?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: 1234
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [coldchain-net]
+
+  payment-service:
+    build: ../services/payment-service
+    ports: ["8003:8080"]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/yszc?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: 1234
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [coldchain-net]
+
+  analytics-service-python:
+    build:
+      context: ../services/analytics-service-python
+      args:
+        PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
+        PIP_TRUSTED_HOST: pypi.tuna.tsinghua.edu.cn
+    ports: ["8101:8000"]
+    environment:
+      DATABASE_URL: mysql+asyncmy://root:1234@mysql:3306/yszc
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [coldchain-net]
+
+  route-service-python:
+    build:
+      context: ../services/route-service-python
+      args:
+        PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
+        PIP_TRUSTED_HOST: pypi.tuna.tsinghua.edu.cn
+    ports: ["8102:8000"]
+    environment:
+      DATABASE_URL: mysql+asyncmy://root:1234@mysql:3306/yszc
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [coldchain-net]
+
+  iot-service-python:
+    build:
+      context: ../services/iot-service-python
+      args:
+        PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
+        PIP_TRUSTED_HOST: pypi.tuna.tsinghua.edu.cn
+    ports: ["8103:8000"]
+    environment:
+      DATABASE_URL: mysql+asyncmy://root:1234@mysql:3306/yszc
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [coldchain-net]

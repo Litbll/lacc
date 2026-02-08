@@ -1,0 +1,15 @@
+.venv/
+.venv-services/
+__pycache__/
+*.pyc
+**/target/
+/.run/
+
+# Local dev DB
+*.db
+*.sqlite
+*.sqlite3
+
+# Node
+admin-web/node_modules/
+admin-web/dist/

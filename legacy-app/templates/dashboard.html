@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cold-Chain Command Center</title>
+  <link rel="stylesheet" href="/static/css/dashboard.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Low-Altitude Cold-Chain</p>
+        <h1>Command Center</h1>
+        <p class="subtitle">Realtime fleet, orders, and cold-chain integrity.</p>
+      </div>
+      <div class="status-pill">
+        <span class="dot"></span>
+        <span id="fleet-status">Fleet Online</span>
+      </div>
+    </header>
+
+    <section class="metrics">
+      <div class="card">
+        <p>Active Drones</p>
+        <h2 id="metric-drones">0</h2>
+        <span class="trend" id="metric-drones-trend">Ready</span>
+      </div>
+      <div class="card">
+        <p>Orders In Flight</p>
+        <h2 id="metric-orders">0</h2>
+        <span class="trend" id="metric-orders-trend">Dispatching</span>
+      </div>
+      <div class="card">
+        <p>Average ETA</p>
+        <h2 id="metric-eta">--</h2>
+        <span class="trend" id="metric-eta-trend">Minutes</span>
+      </div>
+      <div class="card">
+        <p>Cold Chain Pass</p>
+        <h2 id="metric-cold">99.5%</h2>
+        <span class="trend" id="metric-cold-trend">Stable</span>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel map">
+        <div class="panel-header">
+          <h3>Drone Corridor</h3>
+          <span class="panel-tag">Live</span>
+        </div>
+        <div class="map-sim" id="map-sim">
+          <div class="map-pulse"></div>
+          <div class="map-point"></div>
+          <div class="map-point secondary"></div>
+          <div class="map-point tertiary"></div>
+        </div>
+      </div>
+      <div class="panel feed">
+        <div class="panel-header">
+          <h3>Telemetry Feed</h3>
+          <span class="panel-tag">Stream</span>
+        </div>
+        <ul id="telemetry-feed" class="feed-list"></ul>
+      </div>
+      <div class="panel orders">
+        <div class="panel-header">
+          <h3>Order Timeline</h3>
+          <span class="panel-tag">Realtime</span>
+        </div>
+        <ul id="order-feed" class="feed-list"></ul>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

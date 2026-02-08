@@ -1,0 +1,425 @@
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.encoders import jsonable_encoder
+from pydantic import BaseModel
+from sqlalchemy import desc, insert, select, update
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from app.core.security import get_current_admin
+from app.db.session import get_db
+from app.db.tables import (
+    cold_chain_alerts,
+    delivery_points,
+    drone_telemetry,
+    drones,
+    feedback,
+    order_items,
+    orders,
+    payments,
+    route_points,
+    routes,
+    users,
+)
+from app.schemas.feedback import FeedbackCreate
+from app.schemas.order import OrderCreateRequest, OrderStatusUpdate, TrackingUpdateRequest
+from app.services.appointment_service import reserve_slot
+from app.services.cold_chain_service import check_temperature
+from app.services.drone_service import assign_drone, update_drone_status
+from app.services.inventory_service import confirm_out_for_order, release_for_order, reserve_for_order
+from app.services.order_service import create_order
+from app.services.route_service import create_route
+from app.realtime.manager import order_hub
+from app.utils.geo import haversine_m
+
+router = APIRouter(prefix="/orders")
+NO_PREPAY_METHODS = {"cod", "cash", "offline"}
+
+
+async def load_order(conn: AsyncConnection, order_id: int) -> dict:
+    result = await conn.execute(select(orders).where(orders.c.id == order_id))
+    order = result.mappings().first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return order
+
+
+async def ensure_order_paid(conn: AsyncConnection, order: dict) -> None:
+    if order["payment_method"] in NO_PREPAY_METHODS:
+        return
+    if order["status"] == "paid":
+        return
+    result = await conn.execute(
+        select(payments.c.status)
+        .where(payments.c.order_id == order["id"])
+        .limit(1)
+    )
+    payment = result.mappings().first()
+    if not payment or payment["status"] != "paid":
+        raise HTTPException(status_code=409, detail="Payment required before dispatch")
+
+
+@router.get("")
+async def list_orders(
+    status: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    query = select(orders)
+    if status:
+        query = query.where(orders.c.status == status)
+    result = await conn.execute(query.order_by(desc(orders.c.created_at)).offset(offset).limit(limit))
+    return {"ok": True, "data": jsonable_encoder(result.mappings().all())}
+
+
+@router.post("/create")
+async def create_order_endpoint(payload: OrderCreateRequest, conn: AsyncConnection = Depends(get_db)) -> dict:
+    try:
+        slot = await reserve_slot(conn, payload.appointment_slot_id)
+    except ValueError as err:
+        if str(err) == "slot_full":
+            raise HTTPException(status_code=409, detail="Slot full")
+        raise HTTPException(status_code=404, detail="Slot not found")
+
+    result = await conn.execute(select(users.c.id).where(users.c.id == payload.user_id))
+    if not result.first():
+        raise HTTPException(status_code=404, detail="User not found")
+
+    order = await create_order(
+        conn=conn,
+        user_id=payload.user_id,
+        appointment_slot=slot,
+        address=payload.address.model_dump(),
+        items=[item.model_dump() for item in payload.items],
+        cold_chain_type=payload.cold_chain_type,
+        payment_method=payload.payment_method,
+        delivery_fee=15.0,
+        notes=payload.notes,
+    )
+
+    await order_hub.broadcast(
+        str(order["id"]),
+        {"type": "order_created", "order_id": order["id"], "status": order["status"]},
+    )
+    await order_hub.broadcast("orders", {"type": "order_event", "summary": f"Order {order['order_no']} created"})
+    return {"ok": True, "data": jsonable_encoder(order)}
+
+
+@router.get("/{order_id}")
+async def get_order(order_id: int, conn: AsyncConnection = Depends(get_db)) -> dict:
+    order = await load_order(conn, order_id)
+    items_result = await conn.execute(
+        select(order_items)
+        .where(order_items.c.order_id == order_id)
+        .order_by(order_items.c.id)
+    )
+    items = items_result.mappings().all()
+    return {"ok": True, "data": jsonable_encoder({**order, "items": items})}
+
+
+class DispatchRequest(BaseModel):
+    delivery_point_id: int | None = None
+
+
+async def select_delivery_point_candidates(conn: AsyncConnection, order: dict) -> list[dict]:
+    result = await conn.execute(
+        select(delivery_points.c.id, delivery_points.c.name, delivery_points.c.lat, delivery_points.c.lng)
+        .where(delivery_points.c.status == "active")
+    )
+    points = [dict(r) for r in result.mappings().all()]
+    if not points:
+        return []
+
+    ship_lat = float(order["ship_lat"])
+    ship_lng = float(order["ship_lng"])
+    for pt in points:
+        pt["distance_m"] = haversine_m(float(pt["lat"]), float(pt["lng"]), ship_lat, ship_lng)
+    points.sort(key=lambda p: float(p["distance_m"]))
+    return points
+
+
+@router.post("/{order_id}/dispatch")
+async def dispatch_order(
+    order_id: int,
+    payload: DispatchRequest | None = None,
+    conn: AsyncConnection = Depends(get_db),
+    _admin=Depends(get_current_admin),
+) -> dict:
+    order = await load_order(conn, order_id)
+    if order["status"] not in {"created", "pending", "paid"}:
+        raise HTTPException(status_code=409, detail="Order cannot be dispatched")
+    await ensure_order_paid(conn, order)
+
+    items_result = await conn.execute(
+        select(order_items.c.product_id, order_items.c.quantity).where(order_items.c.order_id == order_id)
+    )
+    items = [dict(r) for r in items_result.mappings().all()]
+    if not items:
+        raise HTTPException(status_code=409, detail="Order has no items")
+
+    candidates: list[dict] = []
+    if payload and payload.delivery_point_id is not None:
+        result = await conn.execute(
+            select(delivery_points.c.id, delivery_points.c.name, delivery_points.c.lat, delivery_points.c.lng)
+            .where(delivery_points.c.id == payload.delivery_point_id, delivery_points.c.status == "active")
+            .limit(1)
+        )
+        row = result.mappings().first()
+        if not row:
+            raise HTTPException(status_code=404, detail="Delivery point not found or inactive")
+        candidates = [dict(row)]
+    else:
+        candidates = await select_delivery_point_candidates(conn, order)
+        if not candidates:
+            raise HTTPException(status_code=409, detail="No active delivery points")
+
+    selected_point: dict | None = None
+    for point in candidates:
+        try:
+            async with conn.begin_nested():
+                await reserve_for_order(conn, delivery_point_id=int(point["id"]), order_id=order_id, items=items)
+            selected_point = point
+            break
+        except ValueError as e:
+            if str(e) in {"insufficient_inventory", "reserved_exceeds_on_hand"}:
+                continue
+            raise
+
+    if not selected_point:
+        raise HTTPException(status_code=409, detail="Insufficient inventory at all candidate delivery points")
+
+    drone = await assign_drone(conn)
+    if not drone:
+        raise HTTPException(status_code=409, detail="No available drone")
+
+    await conn.execute(
+        update(orders)
+        .where(orders.c.id == order_id)
+        .values(status="dispatched", drone_id=drone["id"], origin_delivery_point_id=int(selected_point["id"]))
+    )
+    order = await load_order(conn, order_id)
+
+    route = await create_route(
+        conn,
+        order_id=order_id,
+        drone_id=drone["id"],
+        start_lat=float(selected_point.get("lat") or drone.get("lat") or order["ship_lat"]),
+        start_lng=float(selected_point.get("lng") or drone.get("lng") or order["ship_lng"]),
+        dest_lat=float(order["ship_lat"]),
+        dest_lng=float(order["ship_lng"]),
+    )
+
+    await order_hub.broadcast(
+        str(order_id),
+        {"type": "order_dispatched", "order_id": order_id, "drone_id": drone["id"], "route_id": route["id"]},
+    )
+    await order_hub.broadcast("orders", {"type": "order_event", "summary": f"Order {order['order_no']} dispatched"})
+
+    return {"ok": True, "data": jsonable_encoder({"order": order, "drone": drone, "route": route})}
+
+
+@router.post("/{order_id}/status")
+async def update_status(
+    order_id: int,
+    payload: OrderStatusUpdate,
+    conn: AsyncConnection = Depends(get_db),
+    _admin=Depends(get_current_admin),
+) -> dict:
+    order = await load_order(conn, order_id)
+    previous_status = str(order["status"])
+    next_status = str(payload.status)
+
+    items_result = await conn.execute(
+        select(order_items.c.product_id, order_items.c.quantity).where(order_items.c.order_id == order_id)
+    )
+    items = [dict(r) for r in items_result.mappings().all()]
+
+    origin_delivery_point_id = order.get("origin_delivery_point_id")
+    if (
+        next_status == "delivered"
+        and previous_status != "delivered"
+        and origin_delivery_point_id is not None
+        and items
+    ):
+        try:
+            await confirm_out_for_order(
+                conn,
+                delivery_point_id=int(origin_delivery_point_id),
+                order_id=order_id,
+                items=items,
+            )
+        except ValueError as e:
+            if str(e) in {"insufficient_inventory", "reserved_exceeds_on_hand"}:
+                raise HTTPException(status_code=409, detail=str(e))
+            raise
+
+    if (
+        next_status == "cancelled"
+        and previous_status != "cancelled"
+        and origin_delivery_point_id is not None
+        and items
+    ):
+        try:
+            await release_for_order(
+                conn,
+                delivery_point_id=int(origin_delivery_point_id),
+                order_id=order_id,
+                items=items,
+            )
+        except ValueError as e:
+            if str(e) in {"insufficient_inventory", "reserved_exceeds_on_hand"}:
+                raise HTTPException(status_code=409, detail=str(e))
+            raise
+
+    await conn.execute(update(orders).where(orders.c.id == order_id).values(status=next_status))
+
+    if next_status in {"delivered", "cancelled"} and order.get("drone_id"):
+        await update_drone_status(conn, int(order["drone_id"]), "idle")
+
+    order = await load_order(conn, order_id)
+    await order_hub.broadcast(str(order_id), {"type": "status_update", "order_id": order_id, "status": order["status"]})
+    await order_hub.broadcast(
+        "orders",
+        {"type": "order_event", "summary": f"Order {order['order_no']} status: {order['status']}"},
+    )
+    return {"ok": True, "data": jsonable_encoder(order)}
+
+
+@router.get("/{order_id}/tracking")
+async def get_tracking(order_id: int, conn: AsyncConnection = Depends(get_db)) -> dict:
+    order = await load_order(conn, order_id)
+
+    telemetry_result = await conn.execute(
+        select(drone_telemetry)
+        .where(drone_telemetry.c.order_id == order_id)
+        .order_by(desc(drone_telemetry.c.recorded_at))
+        .limit(1)
+    )
+    telemetry = telemetry_result.mappings().first()
+
+    route_result = await conn.execute(select(routes).where(routes.c.order_id == order_id).limit(1))
+    route = route_result.mappings().first()
+    pts: list[dict] = []
+    if route:
+        pts_result = await conn.execute(
+            select(route_points.c.seq, route_points.c.lat, route_points.c.lng)
+            .where(route_points.c.route_id == route["id"])
+            .order_by(route_points.c.seq)
+        )
+        pts = pts_result.mappings().all()
+
+    alerts_result = await conn.execute(
+        select(cold_chain_alerts.c.id, cold_chain_alerts.c.message, cold_chain_alerts.c.temperature_c, cold_chain_alerts.c.min_temp, cold_chain_alerts.c.max_temp, cold_chain_alerts.c.created_at, cold_chain_alerts.c.resolved_at)
+        .where(cold_chain_alerts.c.order_id == order_id)
+        .order_by(desc(cold_chain_alerts.c.created_at))
+        .limit(20)
+    )
+    alerts = []
+    for a in alerts_result.mappings().all():
+        alerts.append(
+            {
+                "id": a["id"],
+                "message": a["message"],
+                "temperature_c": a["temperature_c"],
+                "min_temp": a["min_temp"],
+                "max_temp": a["max_temp"],
+                "created_at": a["created_at"],
+                "acknowledged": a.get("resolved_at") is not None,
+            }
+        )
+
+    data = {
+        "order_id": order_id,
+        "status": order["status"],
+        "eta_minutes": 45 if order["status"] in {"dispatched", "in_transit"} else 60,
+        "temperature_c": telemetry["temperature_c"] if telemetry else None,
+        "humidity_pct": telemetry["humidity_pct"] if telemetry else None,
+        "drone": {
+            "drone_id": telemetry["drone_id"],
+            "lat": telemetry["lat"],
+            "lng": telemetry["lng"],
+            "altitude_m": telemetry["altitude_m"],
+            "speed_mps": telemetry["speed_mps"],
+            "battery_pct": telemetry["battery_pct"],
+        }
+        if telemetry
+        else None,
+        "route": pts,
+        "alerts": alerts,
+        "last_update": telemetry["recorded_at"] if telemetry else order["updated_at"],
+    }
+    return {"ok": True, "data": jsonable_encoder(data)}
+
+
+@router.post("/{order_id}/tracking")
+async def update_tracking(order_id: int, payload: TrackingUpdateRequest, conn: AsyncConnection = Depends(get_db)) -> dict:
+    order = await load_order(conn, order_id)
+    if not order.get("drone_id"):
+        raise HTTPException(status_code=409, detail="Order not assigned")
+
+    if order["status"] == "dispatched":
+        await conn.execute(update(orders).where(orders.c.id == order_id).values(status="in_transit"))
+        order = await load_order(conn, order_id)
+
+    telemetry_payload = {
+        "drone_id": int(order["drone_id"]),
+        "order_id": order_id,
+        "lat": payload.lat,
+        "lng": payload.lng,
+        "altitude_m": payload.altitude_m,
+        "speed_mps": payload.speed_mps,
+        "battery_pct": payload.battery_pct,
+        "temperature_c": payload.temperature_c,
+        "humidity_pct": payload.humidity_pct,
+        "recorded_at": datetime.utcnow(),
+    }
+    result = await conn.execute(insert(drone_telemetry).values(**telemetry_payload))
+    telemetry_payload["id"] = result.lastrowid
+
+    await conn.execute(
+        update(drones)
+        .where(drones.c.id == int(order["drone_id"]))
+        .values(
+            lat=payload.lat,
+            lng=payload.lng,
+            altitude_m=payload.altitude_m,
+            speed_mps=payload.speed_mps,
+            battery_pct=payload.battery_pct,
+            last_seen_at=telemetry_payload["recorded_at"],
+        )
+    )
+
+    alert = await check_temperature(conn, order_id, order["cold_chain_type"], payload.temperature_c)
+    await order_hub.broadcast(
+        str(order_id),
+        {
+            "type": "tracking_update",
+            "order_id": order_id,
+            "telemetry": jsonable_encoder(telemetry_payload),
+            "alert": jsonable_encoder(alert) if alert else None,
+        },
+    )
+    return {"ok": True, "data": jsonable_encoder(telemetry_payload)}
+
+
+@router.post("/{order_id}/feedback")
+async def submit_feedback(order_id: int, payload: FeedbackCreate, conn: AsyncConnection = Depends(get_db)) -> dict:
+    order = await load_order(conn, order_id)
+    if order["status"] != "delivered":
+        raise HTTPException(status_code=409, detail="Order not delivered")
+
+    import json
+
+    fb_payload = {
+        "order_id": order_id,
+        "user_id": order["user_id"],
+        "rating": payload.rating,
+        "comment": payload.comment,
+        "photos_json": json.dumps(payload.photos or []),
+    }
+    res = await conn.execute(insert(feedback).values(**fb_payload))
+    fb_id = res.lastrowid
+    result = await conn.execute(select(feedback).where(feedback.c.id == fb_id))
+    fb = result.mappings().first()
+    return {"ok": True, "data": jsonable_encoder(fb)}

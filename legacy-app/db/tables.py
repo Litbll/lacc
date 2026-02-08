@@ -1,0 +1,300 @@
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    Float,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+)
+
+metadata = MetaData()
+
+delivery_points = Table(
+    "delivery_points",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("name", String(100), nullable=False),
+    Column("address", String(255), nullable=False),
+    Column("lat", Float, nullable=False),
+    Column("lng", Float, nullable=False),
+    Column("capacity", Integer, nullable=False),
+    Column("temperature_min", Float, nullable=False),
+    Column("temperature_max", Float, nullable=False),
+    Column("status", String(20), nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+delivery_point_inventory = Table(
+    "delivery_point_inventory",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("delivery_point_id", Integer, nullable=False),
+    Column("product_id", Integer, nullable=False),
+    Column("on_hand", Integer, nullable=False),
+    Column("reserved", Integer, nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+inventory_flows = Table(
+    "inventory_flows",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("delivery_point_id", Integer, nullable=False),
+    Column("product_id", Integer, nullable=False),
+    Column("flow_type", String(16), nullable=False),
+    Column("quantity", Integer, nullable=False),
+    Column("source_order_id", Integer, nullable=True),
+    Column("remarks", String(255), nullable=True),
+    Column("created_at", DateTime, nullable=False),
+)
+
+admin_accounts = Table(
+    "admin_accounts",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("username", String(64), nullable=False),
+    Column("display_name", String(64), nullable=False),
+    Column("role", String(32), nullable=False),
+    Column("hashed_password", String(255), nullable=False),
+    Column("is_active", Boolean, nullable=False),
+    Column("last_login_at", DateTime, nullable=True),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+users = Table(
+    "users",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("name", String(64), nullable=False),
+    Column("phone", String(32), nullable=False),
+    Column("email", String(128), nullable=True),
+    Column("hashed_password", String(255), nullable=True),
+    Column("is_active", Boolean, nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+addresses = Table(
+    "addresses",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, nullable=False),
+    Column("name", String(64), nullable=False),
+    Column("phone", String(32), nullable=False),
+    Column("city", String(64), nullable=False),
+    Column("district", String(64), nullable=False),
+    Column("detail", String(255), nullable=False),
+    Column("lat", Float, nullable=False),
+    Column("lng", Float, nullable=False),
+    Column("is_default", String(1), nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+products = Table(
+    "products",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("name", String(128), nullable=False),
+    Column("category", String(64), nullable=False),
+    Column("price", Float, nullable=False),
+    Column("stock", Integer, nullable=False),
+    Column("cold_chain_type", String(16), nullable=False),
+    Column("rating", Float, nullable=False),
+    Column("sales", Integer, nullable=False),
+    Column("description", Text, nullable=False),
+    Column("image_url", String(255), nullable=True),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+carts = Table(
+    "carts",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+cart_items = Table(
+    "cart_items",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("cart_id", Integer, nullable=False),
+    Column("product_id", Integer, nullable=False),
+    Column("quantity", Integer, nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+drones = Table(
+    "drones",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("drone_code", String(32), nullable=False),
+    Column("status", String(24), nullable=False),
+    Column("battery_pct", Integer, nullable=False),
+    Column("payload_capacity_kg", Float, nullable=False),
+    Column("lat", Float, nullable=True),
+    Column("lng", Float, nullable=True),
+    Column("altitude_m", Float, nullable=True),
+    Column("speed_mps", Float, nullable=True),
+    Column("last_seen_at", DateTime, nullable=True),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+drone_telemetry = Table(
+    "drone_telemetry",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("drone_id", Integer, nullable=False),
+    Column("order_id", Integer, nullable=True),
+    Column("lat", Float, nullable=False),
+    Column("lng", Float, nullable=False),
+    Column("altitude_m", Float, nullable=False),
+    Column("speed_mps", Float, nullable=False),
+    Column("battery_pct", Integer, nullable=False),
+    Column("temperature_c", Float, nullable=False),
+    Column("humidity_pct", Integer, nullable=False),
+    Column("recorded_at", DateTime, nullable=False),
+)
+
+appointment_slots = Table(
+    "appointment_slots",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("slot_date", Date, nullable=False),
+    Column("start_time", DateTime, nullable=False),
+    Column("end_time", DateTime, nullable=False),
+    Column("capacity", Integer, nullable=False),
+    Column("remaining", Integer, nullable=False),
+    Column("recommended", String(1), nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+orders = Table(
+    "orders",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("order_no", String(32), nullable=False),
+    Column("user_id", Integer, nullable=False),
+    Column("appointment_slot_id", Integer, nullable=True),
+    Column("drone_id", Integer, nullable=True),
+    Column("origin_delivery_point_id", Integer, nullable=True),
+    Column("status", String(24), nullable=False),
+    Column("cold_chain_type", String(16), nullable=False),
+    Column("payment_method", String(16), nullable=False),
+    Column("delivery_fee", Float, nullable=False),
+    Column("total_price", Float, nullable=False),
+    Column("notes", Text, nullable=True),
+    Column("eta_at", DateTime, nullable=True),
+    Column("ship_name", String(64), nullable=False),
+    Column("ship_phone", String(32), nullable=False),
+    Column("ship_city", String(64), nullable=False),
+    Column("ship_district", String(64), nullable=False),
+    Column("ship_detail", String(255), nullable=False),
+    Column("ship_lat", Float, nullable=False),
+    Column("ship_lng", Float, nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+order_items = Table(
+    "order_items",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("order_id", Integer, nullable=False),
+    Column("product_id", Integer, nullable=False),
+    Column("name", String(128), nullable=False),
+    Column("quantity", Integer, nullable=False),
+    Column("unit_price", Float, nullable=False),
+    Column("total_price", Float, nullable=False),
+    Column("cold_chain_type", String(16), nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+routes = Table(
+    "routes",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("order_id", Integer, nullable=False),
+    Column("drone_id", Integer, nullable=False),
+    Column("status", String(24), nullable=False),
+    Column("total_distance_m", Float, nullable=False),
+    Column("eta_minutes", Integer, nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+payments = Table(
+    "payments",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("order_id", Integer, nullable=False),
+    Column("amount", Float, nullable=False),
+    Column("method", String(16), nullable=False),
+    Column("status", String(16), nullable=False),
+    Column("idempotency_key", String(64), nullable=True),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+route_points = Table(
+    "route_points",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("route_id", Integer, nullable=False),
+    Column("seq", Integer, nullable=False),
+    Column("lat", Float, nullable=False),
+    Column("lng", Float, nullable=False),
+)
+
+cold_chain_alerts = Table(
+    "cold_chain_alerts",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("order_id", Integer, nullable=False),
+    Column("temperature_c", Float, nullable=False),
+    Column("min_temp", Float, nullable=False),
+    Column("max_temp", Float, nullable=False),
+    Column("message", String(255), nullable=False),
+    Column("resolved_at", DateTime, nullable=True),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+memberships = Table(
+    "memberships",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, nullable=False),
+    Column("tier", String(16), nullable=False),
+    Column("points", Integer, nullable=False),
+    Column("annual_spend", Float, nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+feedback = Table(
+    "feedback",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("order_id", Integer, nullable=False),
+    Column("user_id", Integer, nullable=False),
+    Column("rating", Integer, nullable=False),
+    Column("comment", Text, nullable=False),
+    Column("photos_json", Text, nullable=True),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)

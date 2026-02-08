@@ -1,0 +1,185 @@
+    <div class="detail-grid">
+      <div class="detail-info">
+        <el-descriptions v-if="drone" :column="2" border>
+          <el-descriptions-item label="编号">{{ drone.drone_code }}</el-descriptions-item>
+          <el-descriptions-item label="状态">
+            <el-tag :type="drone.status === 'FLYING' ? 'success' : 'info'">{{ drone.status }}</el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="当前电量">
+            <el-progress :percentage="drone.battery_pct || 0" :status="drone.battery_pct && drone.battery_pct < 20 ? 'exception' : 'success'" />
+          </el-descriptions-item>
+          <el-descriptions-item label="载重(kg)">{{ drone.payload_capacity_kg ?? '-' }}</el-descriptions-item>
+          <el-descriptions-item label="当前坐标">{{ drone.lat ?? '-' }}, {{ drone.lng ?? '-' }}</el-descriptions-item>
+          <el-descriptions-item label="最后在线">{{ drone.last_seen_at ?? '-' }}</el-descriptions-item>
+        </el-descriptions>
+
+        <div class="split-y" />
+
+        <el-card shadow="never" class="telemetry-panel">
+          <template #header>
+            <div class="sub-title">最近 50 条遥测</div>
+          </template>
+          <el-table :data="telemetry" height="300" size="small">
+            <el-table-column prop="recorded_at" label="时间" width="160" />
+            <el-table-column prop="lat" label="纬度" />
+            <el-table-column prop="lng" label="经度" />
+            <el-table-column prop="battery_pct" label="电量" width="70" />
+          </el-table>
+        </el-card>
+      </div>
+
+      <div class="detail-map">
+        <AMapContainer 
+          ref="mapRef" 
+          :zoom="14" 
+          :center="[drone?.lng || 116.397, drone?.lat || 39.909]"
+          @map-ready="onMapReady" 
+        />
+      </div>
+    </div>
+  </el-card>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { ElMessage } from 'element-plus'
+import { useRoute } from 'vue-router'
+
+import { dronesApi } from '@/api/modules/drones'
+import type { Drone, DroneTelemetry } from '@/api/types'
+import AMapContainer from '@/components/AMapContainer.vue'
+
+const route = useRoute()
+
+const loading = ref(false)
+const drone = ref<Drone | null>(null)
+const telemetry = ref<DroneTelemetry[]>([])
+const mapRef = ref<any>(null)
+let mapInstance: any = null
+let droneMarker: any = null
+let trackPath: any = null
+
+const droneId = computed(() => Number(route.params.id))
+
+async function load() {
+  loading.value = true
+  try {
+    drone.value = await dronesApi.get(droneId.value)
+    telemetry.value = await dronesApi.telemetry(droneId.value)
+    updateMapData()
+  } catch (e: any) {
+    ElMessage.error('加载无人机数据失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+function onMapReady({ map }: { AMap: any, map: any }) {
+  mapInstance = map
+  updateMapData()
+}
+
+function updateMapData() {
+  if (!mapInstance || !drone.value) return
+
+  const AMap = (window as any).AMap
+  const position = [drone.value.lng, drone.value.lat]
+
+  // Update Marker
+  if (!droneMarker) {
+    droneMarker = new AMap.Marker({
+      position,
+      icon: new AMap.Icon({
+        size: new AMap.Size(40, 40),
+        image: 'https://a.amap.com/jsapi_demos/static/demo-center/icons/dir-marker.png',
+        imageSize: new AMap.Size(40, 40)
+      }),
+      offset: new AMap.Pixel(-20, -20)
+    })
+    mapInstance.add(droneMarker)
+  } else {
+    droneMarker.setPosition(position)
+  }
+
+  // Update Path
+  const path = telemetry.value
+    .filter(t => t.lng && t.lat)
+    .map(t => [t.lng, t.lat])
+  
+  if (path.length > 0) {
+    if (!trackPath) {
+      trackPath = new AMap.Polyline({
+        path,
+        strokeColor: "#3366FF",
+        strokeWeight: 5,
+        strokeStyle: "solid",
+      })
+      mapInstance.add(trackPath)
+    } else {
+      trackPath.setPath(path)
+    }
+  }
+
+  mapInstance.setCenter(position)
+}
+
+watch(() => drone.value, updateMapData, { deep: true })
+
+onMounted(load)
+</script>
+
+<style scoped lang="scss">
+.card {
+  height: calc(100vh - 110px);
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 450px 1fr;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+}
+
+.detail-info {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.detail-map {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.split-y {
+  height: 20px;
+}
+
+.sub-title {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.telemetry-panel {
+  flex: 1;
+  border-radius: 12px;
+}
+</style>
+
+
