@@ -57,7 +57,7 @@ defineExpose({
   <div ref="mapContainer" class="amap-container">
     <div class="amap-loading" v-if="!mapInstance">
       <el-icon class="is-loading"><Icons.Loading /></el-icon>
-      <span>Initializing GIS Engine...</span>
+      <span>地图引擎加载中…</span>
     </div>
   </div>
 </template>
