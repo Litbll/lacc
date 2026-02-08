@@ -86,6 +86,7 @@ const chartEl = ref<HTMLDivElement | null>(null)
 const chartInstance = ref<echarts.ECharts | null>(null)
 const sockets = ref<HubSocket[]>([])
 let resizeHandler: (() => void) | null = null
+let disposed = false
 
 const kpis = computed(() => [
   {
@@ -162,16 +163,31 @@ function getStatusColor(status: string) {
 }
 
 async function refreshMetrics() {
-  metrics.value = await dashboardApi.metrics()
-  if (chartInstance.value) {
-    chartInstance.value.setOption({
-      series: [{ data: chartData.value }]
-    })
+  if (disposed) return
+  try {
+    metrics.value = await dashboardApi.metrics()
+    if (!disposed && chartInstance.value) {
+      chartInstance.value.setOption({
+        series: [{ data: chartData.value }],
+      })
+    }
+  } catch (e) {
+    if (!disposed) {
+      ElMessage.error('加载仪表盘数据失败')
+    }
   }
 }
 
 function initChart() {
-  if (!chartEl.value) return
+  if (disposed || !chartEl.value) return
+
+  if (chartInstance.value) {
+    try {
+      chartInstance.value.dispose()
+    } catch {}
+    chartInstance.value = null
+  }
+
   chartInstance.value = echarts.init(chartEl.value)
   chartInstance.value.setOption({
     tooltip: { 
@@ -231,9 +247,17 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  sockets.value.forEach(s => s.close())
-  if (resizeHandler) window.removeEventListener('resize', resizeHandler)
-  chartInstance.value?.dispose()
+  disposed = true
+  try {
+    sockets.value.forEach((s) => s.close())
+  } catch {}
+  try {
+    if (resizeHandler) window.removeEventListener('resize', resizeHandler)
+  } catch {}
+  try {
+    chartInstance.value?.dispose()
+  } catch {}
+  chartInstance.value = null
 })
 </script>
 
