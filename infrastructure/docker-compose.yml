@@ -3,6 +3,25 @@ networks:
     driver: bridge
 
 services:
+  api-backend:
+    build:
+      context: ..
+      dockerfile: legacy-app/Dockerfile
+      args:
+        PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
+        PIP_TRUSTED_HOST: pypi.tuna.tsinghua.edu.cn
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: mysql+asyncmy://root:1234@mysql:3306/yszc
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: change-this
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks: [coldchain-net]
+
   mysql:
     image: mysql:8.0
     ports: ["3307:3306"]

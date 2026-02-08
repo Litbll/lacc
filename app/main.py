@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from app.api import (
+    admin,
+    admin_metrics,
+    alerts,
+    appointments,
+    auth,
+    cart,
+    delivery_points,
+    drones,
+    health,
+    inventory,
+    memberships,
+    orders,
+    payments,
+    products,
+    routes,
+    users,
+)
+from app.core.config import settings
+from app.realtime.manager import drone_hub, order_hub
+
+app = FastAPI(title=settings.project_name, version="0.2.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.allowed_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+repo_root = Path(__file__).resolve().parent.parent
+static_dir = repo_root / "legacy-app" / "static"
+if static_dir.exists():
+    app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+app.include_router(health.router, prefix=settings.api_v1_prefix)
+app.include_router(auth.router, prefix=settings.api_v1_prefix)
+app.include_router(products.router, prefix=settings.api_v1_prefix)
+app.include_router(cart.router, prefix=settings.api_v1_prefix)
+app.include_router(appointments.router, prefix=settings.api_v1_prefix)
+app.include_router(orders.router, prefix=settings.api_v1_prefix)
+app.include_router(drones.router, prefix=settings.api_v1_prefix)
+app.include_router(routes.router, prefix=settings.api_v1_prefix)
+app.include_router(users.router, prefix=settings.api_v1_prefix)
+app.include_router(memberships.router, prefix=settings.api_v1_prefix)
+app.include_router(alerts.router, prefix=settings.api_v1_prefix)
+app.include_router(admin_metrics.router, prefix=settings.api_v1_prefix)
+app.include_router(delivery_points.router, prefix=settings.api_v1_prefix)
+app.include_router(inventory.router, prefix=settings.api_v1_prefix)
+app.include_router(payments.router, prefix=settings.api_v1_prefix)
+app.include_router(admin.router)
+
+
+@app.websocket("/ws/drones")
+async def ws_drones(websocket: WebSocket) -> None:
+    await drone_hub.connect("fleet", websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        await drone_hub.disconnect("fleet", websocket)
+
+
+@app.websocket("/ws/orders")
+async def ws_orders(websocket: WebSocket) -> None:
+    await order_hub.connect("orders", websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        await order_hub.disconnect("orders", websocket)
+
+
+@app.websocket("/ws/orders/{order_id}")
+async def ws_order_updates(websocket: WebSocket, order_id: str) -> None:
+    await order_hub.connect(order_id, websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        await order_hub.disconnect(order_id, websocket)
+

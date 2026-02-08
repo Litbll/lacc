@@ -3,6 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
+import * as Icons from '@element-plus/icons-vue'
 
 import { ordersApi } from '@/api/modules/orders'
 import type { Order } from '@/api/types'
@@ -204,4 +205,3 @@ onMounted(load)
   }
 }
 </style>
-

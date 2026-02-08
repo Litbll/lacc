@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     environment: str = "development"
     database_url: str = (
-        "mysql+asyncmy://lacc_user:lacc_pass@127.0.0.1:3306/lacc"
+        "mysql+asyncmy://root:1234@127.0.0.1:3306/yszc"
     )
     redis_url: str = "redis://127.0.0.1:6379/0"
     secret_key: str = "change-this"

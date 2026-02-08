@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { loadAMap } from '@/utils/amap';
+import * as Icons from '@element-plus/icons-vue'
 
 const props = defineProps<{
   center?: [number, number];

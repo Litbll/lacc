@@ -6,8 +6,8 @@ import AMapLoader from '@amap/amap-jsapi-loader';
  * USER: Please replace the placeholder values below with your actual keys.
  */
 const AMAP_CONFIG = {
-    key: 'YOUR_AMAP_KEY_HERE', // 申请好的Web端开发者Key
-    securityJsCode: 'YOUR_SECURITY_CODE_HERE', // 安全密钥
+    key: '66bb08e87324b18d2ee73528ac479815', // 申请好的Web端开发者Key
+    securityJsCode: '976850e9511d4c72510b20c9fb01e774', // 安全密钥
     version: '2.0', // JSAPI 版本
     plugins: [
         'AMap.ControlBar',

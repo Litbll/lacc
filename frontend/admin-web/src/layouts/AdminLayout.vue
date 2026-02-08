@@ -16,7 +16,9 @@ onMounted(async () => {
 })
 
 const menuRoutes = computed(() => {
-  const root = router.getRoutes().find((r) => r.path === '/')
+  const root = router
+    .getRoutes()
+    .find((r) => r.path === '/' && (r.children?.length ?? 0) > 0)
   const children = root?.children ?? []
   return children.filter((r) => !r.meta?.hidden)
 })
@@ -337,4 +339,3 @@ function handleLogout() {
   &:hover { background-color: #fff1f2 !important; }
 }
 </style>
-

@@ -1,3 +1,12 @@
+<template>
+  <el-card v-loading="loading" class="card premium-card">
+    <template #header>
+      <div class="header">
+        <div class="title">无人机详情</div>
+        <el-button :icon="Icons.Refresh" circle @click="load" />
+      </div>
+    </template>
+
     <div class="detail-grid">
       <div class="detail-info">
         <el-descriptions v-if="drone" :column="2" border>
@@ -6,7 +15,10 @@
             <el-tag :type="drone.status === 'FLYING' ? 'success' : 'info'">{{ drone.status }}</el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="当前电量">
-            <el-progress :percentage="drone.battery_pct || 0" :status="drone.battery_pct && drone.battery_pct < 20 ? 'exception' : 'success'" />
+            <el-progress
+              :percentage="drone.battery_pct || 0"
+              :status="drone.battery_pct && drone.battery_pct < 20 ? 'exception' : 'success'"
+            />
           </el-descriptions-item>
           <el-descriptions-item label="载重(kg)">{{ drone.payload_capacity_kg ?? '-' }}</el-descriptions-item>
           <el-descriptions-item label="当前坐标">{{ drone.lat ?? '-' }}, {{ drone.lng ?? '-' }}</el-descriptions-item>
@@ -29,11 +41,10 @@
       </div>
 
       <div class="detail-map">
-        <AMapContainer 
-          ref="mapRef" 
-          :zoom="14" 
+        <AMapContainer
+          :zoom="14"
           :center="[drone?.lng || 116.397, drone?.lat || 39.909]"
-          @map-ready="onMapReady" 
+          @map-ready="onMapReady"
         />
       </div>
     </div>
@@ -44,6 +55,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRoute } from 'vue-router'
+import * as Icons from '@element-plus/icons-vue'
 
 import { dronesApi } from '@/api/modules/drones'
 import type { Drone, DroneTelemetry } from '@/api/types'
@@ -54,7 +66,7 @@ const route = useRoute()
 const loading = ref(false)
 const drone = ref<Drone | null>(null)
 const telemetry = ref<DroneTelemetry[]>([])
-const mapRef = ref<any>(null)
+let amapLib: any = null
 let mapInstance: any = null
 let droneMarker: any = null
 let trackPath: any = null
@@ -74,27 +86,27 @@ async function load() {
   }
 }
 
-function onMapReady({ map }: { AMap: any, map: any }) {
+function onMapReady({ AMap, map }: { AMap: any; map: any }) {
+  amapLib = AMap
   mapInstance = map
   updateMapData()
 }
 
 function updateMapData() {
-  if (!mapInstance || !drone.value) return
+  if (!mapInstance || !amapLib || !drone.value) return
 
-  const AMap = (window as any).AMap
   const position = [drone.value.lng, drone.value.lat]
 
   // Update Marker
   if (!droneMarker) {
-    droneMarker = new AMap.Marker({
+    droneMarker = new amapLib.Marker({
       position,
-      icon: new AMap.Icon({
-        size: new AMap.Size(40, 40),
+      icon: new amapLib.Icon({
+        size: new amapLib.Size(40, 40),
         image: 'https://a.amap.com/jsapi_demos/static/demo-center/icons/dir-marker.png',
-        imageSize: new AMap.Size(40, 40)
+        imageSize: new amapLib.Size(40, 40)
       }),
-      offset: new AMap.Pixel(-20, -20)
+      offset: new amapLib.Pixel(-20, -20)
     })
     mapInstance.add(droneMarker)
   } else {
@@ -108,7 +120,7 @@ function updateMapData() {
   
   if (path.length > 0) {
     if (!trackPath) {
-      trackPath = new AMap.Polyline({
+      trackPath = new amapLib.Polyline({
         path,
         strokeColor: "#3366FF",
         strokeWeight: 5,
@@ -124,6 +136,7 @@ function updateMapData() {
 }
 
 watch(() => drone.value, updateMapData, { deep: true })
+watch(() => telemetry.value, updateMapData, { deep: true })
 
 onMounted(load)
 </script>
@@ -181,5 +194,3 @@ onMounted(load)
   border-radius: 12px;
 }
 </style>
-
-

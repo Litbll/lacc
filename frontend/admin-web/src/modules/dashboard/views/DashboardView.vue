@@ -36,7 +36,7 @@
           <div ref="chartEl" class="main-chart" />
           <div class="chart-overlay">
             <div class="chart-overlay__val">{{ metrics?.orders_total || 0 }}</div>
-            <div class="chart-overlay__label">Total Orders</div>
+            <div class="chart-overlay__label">订单总数</div>
           </div>
         </div>
       </el-card>
@@ -460,4 +460,3 @@ onBeforeUnmount(() => {
   .main-grid { grid-template-columns: 1fr; }
 }
 </style>
-

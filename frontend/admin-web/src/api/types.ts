@@ -31,7 +31,8 @@ export type Product = {
   cold_chain_type: string
   rating: number
   sales: number
-  description: string | null
+  description: string
+  image_url: string | null
   created_at: string
   updated_at: string
 }
