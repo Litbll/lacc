@@ -120,6 +120,21 @@ export type DashboardMetrics = {
   orders_total: number
   orders_by_status: Record<string, number>
   alerts_unacknowledged: number
+  trends?: Record<
+    'drones_total' | 'drones_in_flight' | 'orders_total' | 'alerts_unacknowledged',
+    { pct: number; direction: 'up' | 'down' | 'flat'; label: string }
+  >
+  series?: {
+    orders_hourly: Array<{ ts: string; count: number }>
+    orders_daily: Array<{ date: string; created: number; delivered: number; cancelled: number }>
+    alerts_daily: Array<{ date: string; created: number }>
+    cold_chain_telemetry?: Array<{ ts: string; avg_temp: number; avg_humidity: number }>
+  }
+  top?: {
+    products: Array<{ id: number; name: string; sales: number; rating: number }>
+    delivery_points: Array<{ id: number; name: string; orders_7d: number }>
+    order_heat_points?: Array<{ lat: number; lng: number }>
+  }
 }
 
 export type DeliveryPoint = {

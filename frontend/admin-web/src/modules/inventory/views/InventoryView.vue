@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
+import { useRouter } from 'vue-router'
 
 import { deliveryPointsApi } from '@/api/modules/deliveryPoints'
 import { inventoryApi, type InventoryAdjustRequest } from '@/api/modules/inventory'
@@ -10,6 +11,8 @@ import type { DeliveryPoint, DeliveryPointInventoryRow, InventoryFlow, Product }
 
 const points = ref<DeliveryPoint[]>([])
 const products = ref<Product[]>([])
+
+const router = useRouter()
 
 const pointId = ref<number | null>(null)
 const inventory = ref<DeliveryPointInventoryRow[]>([])
@@ -49,7 +52,10 @@ async function loadBase() {
 }
 
 async function loadInventory() {
-  if (pointId.value == null) return
+  if (pointId.value == null) {
+    ElMessage.warning('请先选择配送点')
+    return
+  }
   loadingInventory.value = true
   try {
     inventory.value = await inventoryApi.listPointInventory(pointId.value)
@@ -81,13 +87,26 @@ watch(
 )
 
 function openAdjust(type: 'in' | 'out' | 'adjust', row?: DeliveryPointInventoryRow) {
-  if (pointId.value == null) return
+  if (pointId.value == null) {
+    ElMessage.warning('请先选择配送点')
+    return
+  }
+  if (!products.value.length) {
+    ElMessage.warning('请先在【商品管理】创建商品')
+    router.push({ name: 'products' })
+    return
+  }
   adjustForm.delivery_point_id = pointId.value
   adjustForm.type = type
   adjustForm.quantity = 1
   adjustForm.remarks = ''
   adjustForm.product_id = row?.product_id ?? (products.value[0]?.id || 0)
   adjustOpen.value = true
+}
+
+async function refreshAll() {
+  await loadInventory()
+  await loadFlows()
 }
 
 function flowTagType(flowType: string): 'success' | 'warning' | 'info' | 'danger' {
@@ -161,8 +180,8 @@ onMounted(async () => {
             <el-select v-model="pointId" placeholder="选择配送点" style="width: 260px">
               <el-option v-for="p in points" :key="p.id" :label="`${p.name} (#${p.id})`" :value="p.id" />
             </el-select>
-            <el-button @click="loadInventory">刷新库存</el-button>
-            <el-button type="primary" @click="openAdjust('in')">手动入库</el-button>
+            <el-button @click="refreshAll">刷新库存</el-button>
+            <el-button type="primary" :disabled="pointId == null || !products.length" @click="openAdjust('in')">手动入库</el-button>
           </div>
         </div>
       </template>
@@ -218,7 +237,7 @@ onMounted(async () => {
       </el-table>
     </el-card>
 
-    <el-dialog v-model="adjustOpen" title="库存调整" width="560px">
+    <el-dialog v-model="adjustOpen" title="库存调整" width="560px" append-to-body align-center>
       <el-form label-width="96px">
         <el-form-item label="配送点">
           <el-select v-model="adjustForm.delivery_point_id" style="width: 100%" :disabled="true">

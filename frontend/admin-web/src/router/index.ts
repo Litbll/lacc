@@ -83,6 +83,22 @@ const router = createRouter({
   routes,
 })
 
+function isDynamicImportError(err: unknown) {
+  const message = err instanceof Error ? err.message : String(err)
+  return (
+    /Failed to fetch dynamically imported module/i.test(message) ||
+    /Importing a module script failed/i.test(message) ||
+    /Loading chunk/i.test(message)
+  )
+}
+
+router.onError((err) => {
+  console.error('[router] onError:', err)
+  if (isDynamicImportError(err)) {
+    window.location.reload()
+  }
+})
+
 installGuards(router)
 
 export default router

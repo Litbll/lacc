@@ -19,8 +19,6 @@ class ProductCreate(BaseModel):
     price: float = Field(..., ge=0)
     stock: int = Field(0, ge=0)
     cold_chain_type: str = Field("normal", min_length=1, max_length=16)
-    rating: float = Field(0, ge=0)
-    sales: int = Field(0, ge=0)
     description: str = ""
     image_url: str | None = Field(None, max_length=255)
 
@@ -31,8 +29,6 @@ class ProductUpdate(BaseModel):
     price: float | None = Field(None, ge=0)
     stock: int | None = Field(None, ge=0)
     cold_chain_type: str | None = Field(None, min_length=1, max_length=16)
-    rating: float | None = Field(None, ge=0)
-    sales: int | None = Field(None, ge=0)
     description: str | None = None
     image_url: str | None = Field(None, max_length=255)
 
@@ -89,8 +85,8 @@ async def create_product(
             price=payload.price,
             stock=payload.stock,
             cold_chain_type=payload.cold_chain_type,
-            rating=payload.rating,
-            sales=payload.sales,
+            rating=0,
+            sales=0,
             description=payload.description or "",
             image_url=payload.image_url,
             created_at=now,
@@ -116,6 +112,10 @@ async def update_product(
     values = payload.model_dump(exclude_none=True)
     if "description" in values and values["description"] is None:
         values["description"] = ""
+
+    # server-managed fields
+    values.pop("rating", None)
+    values.pop("sales", None)
     if values:
         values["updated_at"] = datetime.utcnow()
         await conn.execute(update(products).where(products.c.id == product_id).values(**values))
@@ -154,8 +154,8 @@ async def import_products(
             price=i.price,
             stock=i.stock,
             cold_chain_type=i.cold_chain_type,
-            rating=i.rating,
-            sales=i.sales,
+            rating=0,
+            sales=0,
             description=i.description or "",
             image_url=i.image_url,
             created_at=now,

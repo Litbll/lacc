@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import * as Icons from '@element-plus/icons-vue'
 
 import { useAuthStore } from '@/stores/auth'
+import ErrorBoundary from '@/components/ErrorBoundary.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -119,7 +120,9 @@ function handleLogout() {
       <section class="content">
         <router-view v-slot="{ Component }">
           <transition name="fade" mode="out-in">
-            <component :is="Component" />
+            <ErrorBoundary :key="String(route.fullPath)">
+              <component :is="Component" />
+            </ErrorBoundary>
           </transition>
         </router-view>
       </section>

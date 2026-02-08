@@ -44,8 +44,6 @@ const form = reactive<ProductCreate>({
   price: 0,
   stock: 0,
   cold_chain_type: 'normal',
-  rating: 0,
-  sales: 0,
   description: '',
   image_url: null,
 })
@@ -56,8 +54,6 @@ function resetForm() {
   form.price = 0
   form.stock = 0
   form.cold_chain_type = 'normal'
-  form.rating = 0
-  form.sales = 0
   form.description = ''
   form.image_url = null
   editingId.value = null
@@ -77,8 +73,6 @@ function openEdit(p: Product) {
   form.price = Number(p.price)
   form.stock = Number(p.stock)
   form.cold_chain_type = p.cold_chain_type
-  form.rating = Number(p.rating)
-  form.sales = Number(p.sales)
   form.description = p.description || ''
   form.image_url = p.image_url ?? null
   dialogOpen.value = true
@@ -138,7 +132,7 @@ function openImport() {
 }
 
 function downloadTemplate() {
-  const headers = ['name', 'category', 'price', 'stock', 'cold_chain_type', 'rating', 'sales', 'description', 'image_url']
+  const headers = ['name', 'category', 'price', 'stock', 'cold_chain_type', 'description', 'image_url']
   const example = [
     {
       name: '示例商品',
@@ -146,8 +140,6 @@ function downloadTemplate() {
       price: 12.5,
       stock: 100,
       cold_chain_type: 'cold',
-      rating: 4.6,
-      sales: 20,
       description: '可选，支持逗号/换行请用双引号包裹',
       image_url: '',
     },
@@ -203,8 +195,6 @@ async function onPickImportFile(evt: Event) {
       price: Number.isNaN(price) ? 0 : price,
       stock: Number.isNaN(stock) ? 0 : Math.trunc(stock),
       cold_chain_type: coldChainType,
-      rating: Number((r.rating || '').trim() || 0),
-      sales: Math.trunc(Number((r.sales || '').trim() || 0)),
       description: (r.description || '').trim(),
       image_url: (r.image_url || '').trim() || null,
     })
@@ -231,7 +221,7 @@ async function confirmImport() {
 
 function exportCurrent() {
   const data = filtered.value
-  const headers = ['id', 'name', 'category', 'price', 'stock', 'cold_chain_type', 'rating', 'sales', 'description', 'image_url']
+  const headers = ['id', 'name', 'category', 'price', 'stock', 'cold_chain_type', 'sales', 'rating', 'description', 'image_url']
   const content = toCsv(headers, data)
   downloadText(`products.export.${new Date().toISOString().slice(0, 10)}.csv`, content, 'text/csv;charset=utf-8')
 }
@@ -303,7 +293,7 @@ onMounted(load)
     </el-table>
   </el-card>
 
-  <el-dialog v-model="dialogOpen" :title="dialogTitle" width="720px" @closed="resetForm">
+  <el-dialog v-model="dialogOpen" :title="dialogTitle" width="720px" @closed="resetForm" append-to-body align-center>
     <el-form label-width="100px">
       <el-form-item label="名称">
         <el-input v-model="form.name" placeholder="商品名称" />
@@ -320,11 +310,12 @@ onMounted(load)
           <el-input-number v-model="form.stock" :min="0" controls-position="right" style="width: 100%" />
         </div>
       </el-form-item>
-      <el-form-item label="评分/销量">
+      <el-form-item label="销量/评分">
         <div class="grid2">
-          <el-input-number v-model="form.rating" :min="0" :max="5" :precision="1" controls-position="right" style="width: 100%" />
-          <el-input-number v-model="form.sales" :min="0" controls-position="right" style="width: 100%" />
+          <el-input :model-value="String(editingId == null ? 0 : (rows.find(r => r.id === editingId)?.sales ?? 0))" disabled />
+          <el-rate :model-value="Number(editingId == null ? 0 : (rows.find(r => r.id === editingId)?.rating ?? 0))" disabled allow-half />
         </div>
+        <div class="hint">销量随订单完成自动累计；评分按用户评价自动计算平均值。</div>
       </el-form-item>
       <el-form-item label="图片URL">
         <el-input v-model="form.image_url" placeholder="可选" clearable />
@@ -340,7 +331,7 @@ onMounted(load)
     </template>
   </el-dialog>
 
-  <el-dialog v-model="importOpen" title="导入商品（CSV）" width="720px">
+  <el-dialog v-model="importOpen" title="导入商品（CSV）" width="720px" append-to-body align-center>
     <div class="import-box">
       <div class="import-actions">
         <el-button :icon="Icons.Document" @click="downloadTemplate">下载模板</el-button>
@@ -413,6 +404,11 @@ onMounted(load)
   gap: 10px;
   width: 100%;
 }
+.hint {
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.55);
+  margin-top: 6px;
+}
 .import-box {
   display: flex;
   flex-direction: column;
@@ -434,9 +430,5 @@ onMounted(load)
 .error-list {
   font-size: 13px;
   line-height: 1.6;
-}
-.hint {
-  font-size: 12px;
-  color: rgba(15, 23, 42, 0.55);
 }
 </style>

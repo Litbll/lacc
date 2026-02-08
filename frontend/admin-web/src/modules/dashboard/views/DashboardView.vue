@@ -8,8 +8,12 @@
             <span class="kpi-card__label">{{ k.label }}</span>
             <h2 class="kpi-card__value">{{ k.value }}</h2>
             <div class="kpi-card__trend" :class="k.trendClass">
-              <el-icon><Icons.CaretTop v-if="k.trend > 0" /><Icons.CaretBottom v-else /></el-icon>
-              {{ Math.abs(k.trend) }}% From last week
+              <el-icon>
+                <Icons.CaretTop v-if="k.trend > 0" />
+                <Icons.CaretBottom v-else-if="k.trend < 0" />
+                <Icons.Minus v-else />
+              </el-icon>
+              {{ Math.abs(k.trend) }}% {{ k.trendLabel }}
             </div>
           </div>
           <div class="kpi-card__icon-box" :style="{ background: k.iconBg, color: k.iconColor }">
@@ -49,10 +53,13 @@
               <el-icon><Icons.Memo /></el-icon>
               <span>实时系统日志</span>
             </div>
-            <el-tag size="small" type="success" effect="dark" round>Live</el-tag>
+          <el-tag size="small" type="success" effect="dark" round>实时</el-tag>
           </div>
         </template>
         <div class="activity-list">
+          <div v-if="recentActivities.length === 0" class="activity-empty">
+            暂无动态，等待实时事件推送…
+          </div>
           <div v-for="(item, i) in recentActivities" :key="i" class="activity-item">
             <div class="activity-item__dot" :class="item.type"></div>
             <div class="activity-item__content">
@@ -63,6 +70,37 @@
         </div>
       </el-card>
     </div>
+
+    <div class="charts-grid">
+      <el-card class="trend-panel premium-card">
+        <template #header>
+          <div class="card-header">
+            <div class="card-header__title">
+              <el-icon><Icons.TrendCharts /></el-icon>
+              <span>订单趋势（近 24 小时）</span>
+            </div>
+            <el-button text :icon="Icons.Refresh" circle @click="refreshMetrics" />
+          </div>
+        </template>
+        <div class="chart-compact">
+          <div ref="lineChartEl" class="mini-chart" />
+        </div>
+      </el-card>
+
+      <el-card class="bar-panel premium-card">
+        <template #header>
+          <div class="card-header">
+            <div class="card-header__title">
+              <el-icon><Icons.Histogram /></el-icon>
+              <span>订单完成情况（近 7 天）</span>
+            </div>
+          </div>
+        </template>
+        <div class="chart-compact">
+          <div ref="barChartEl" class="mini-chart" />
+        </div>
+      </el-card>
+    </div>
   </div>
 </template>
 
@@ -70,8 +108,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts/core'
-import { PieChart } from 'echarts/charts'
-import { LegendComponent, TooltipComponent, TitleComponent } from 'echarts/components'
+import { BarChart, LineChart, PieChart } from 'echarts/charts'
+import { GridComponent, LegendComponent, TooltipComponent, TitleComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import * as Icons from '@element-plus/icons-vue'
 
@@ -79,14 +117,34 @@ import { dashboardApi } from '@/api/modules/dashboard'
 import type { DashboardMetrics } from '@/api/types'
 import { connectHub, type HubSocket } from '@/realtime/ws'
 
-echarts.use([PieChart, TooltipComponent, LegendComponent, TitleComponent, CanvasRenderer])
+echarts.use([
+  PieChart,
+  LineChart,
+  BarChart,
+  TooltipComponent,
+  LegendComponent,
+  TitleComponent,
+  GridComponent,
+  CanvasRenderer,
+])
 
 const metrics = ref<DashboardMetrics | null>(null)
 const chartEl = ref<HTMLDivElement | null>(null)
 const chartInstance = ref<echarts.ECharts | null>(null)
+const lineChartEl = ref<HTMLDivElement | null>(null)
+const lineChartInstance = ref<echarts.ECharts | null>(null)
+const barChartEl = ref<HTMLDivElement | null>(null)
+const barChartInstance = ref<echarts.ECharts | null>(null)
 const sockets = ref<HubSocket[]>([])
 let resizeHandler: (() => void) | null = null
 let disposed = false
+let refreshTimer: number | null = null
+
+function trendFor(key: keyof NonNullable<DashboardMetrics['trends']>) {
+  const t = metrics.value?.trends?.[key]
+  if (!t) return { pct: 0, direction: 'flat' as const, label: '较前一周期' }
+  return t
+}
 
 const kpis = computed(() => [
   {
@@ -96,8 +154,9 @@ const kpis = computed(() => [
     glowColor: 'rgba(59, 130, 246, 0.4)',
     iconBg: 'rgba(59, 130, 246, 0.1)',
     iconColor: '#3b82f6',
-    trend: 12,
-    trendClass: 'up'
+    trend: trendFor('drones_total').pct,
+    trendClass: trendFor('drones_total').direction === 'flat' ? 'neutral' : trendFor('drones_total').direction,
+    trendLabel: trendFor('drones_total').label,
   },
   {
     label: '活跃航线',
@@ -106,8 +165,9 @@ const kpis = computed(() => [
     glowColor: 'rgba(16, 185, 129, 0.4)',
     iconBg: 'rgba(16, 185, 129, 0.1)',
     iconColor: '#10b981',
-    trend: 5,
-    trendClass: 'up'
+    trend: trendFor('drones_in_flight').pct,
+    trendClass: trendFor('drones_in_flight').direction === 'flat' ? 'neutral' : trendFor('drones_in_flight').direction,
+    trendLabel: trendFor('drones_in_flight').label,
   },
   {
     label: '全站订单',
@@ -116,8 +176,9 @@ const kpis = computed(() => [
     glowColor: 'rgba(99, 102, 241, 0.4)',
     iconBg: 'rgba(99, 102, 241, 0.1)',
     iconColor: '#6366f1',
-    trend: -2,
-    trendClass: 'down'
+    trend: trendFor('orders_total').pct,
+    trendClass: trendFor('orders_total').direction === 'flat' ? 'neutral' : trendFor('orders_total').direction,
+    trendLabel: trendFor('orders_total').label,
   },
   {
     label: '系统告警',
@@ -126,18 +187,25 @@ const kpis = computed(() => [
     glowColor: 'rgba(244, 63, 94, 0.4)',
     iconBg: 'rgba(244, 63, 94, 0.1)',
     iconColor: '#f43f5e',
-    trend: 0,
-    trendClass: 'neutral'
+    trend: trendFor('alerts_unacknowledged').pct,
+    trendClass:
+      trendFor('alerts_unacknowledged').direction === 'flat'
+        ? 'neutral'
+        : trendFor('alerts_unacknowledged').direction,
+    trendLabel: trendFor('alerts_unacknowledged').label,
   },
 ])
 
-const recentActivities = ref([
-  { text: '无人机 #DR-092 已起飞', time: '刚刚', type: 'success' },
-  { text: '订单 #ORD-8820 支付成功', time: '2分钟前', type: 'info' },
-  { text: '站点 [中心湖区] 库存低于阈值', time: '5分钟前', type: 'warning' },
-  { text: '气象预警: 局部阵风可能影响飞行', time: '12分钟前', type: 'danger' },
-  { text: '新无人机 LACC-05 成功接入系统', time: '25分钟前', type: 'info' },
-])
+const recentActivities = ref<Array<{ text: string; time: string; type: 'success' | 'info' | 'warning' | 'danger' }>>(
+  [],
+)
+
+function pushActivity(
+  item: { text: string; type: 'success' | 'info' | 'warning' | 'danger' },
+  time = '刚刚',
+) {
+  recentActivities.value = [{ ...item, time }, ...recentActivities.value].slice(0, 12)
+}
 
 const chartData = computed(() => {
   const map = metrics.value?.orders_by_status ?? {}
@@ -171,12 +239,35 @@ async function refreshMetrics() {
         series: [{ data: chartData.value }],
       })
     }
+    if (!disposed && lineChartInstance.value) {
+      lineChartInstance.value.setOption({ xAxis: { data: orderHourlyLabels.value }, series: [{ data: orderHourlyCounts.value }] })
+    }
+    if (!disposed && barChartInstance.value) {
+      barChartInstance.value.setOption({
+        xAxis: { data: orderDailyLabels.value },
+        series: [
+          { data: orderDailyCreated.value },
+          { data: orderDailyDelivered.value },
+          { data: orderDailyCancelled.value },
+        ],
+      })
+    }
   } catch (e) {
     if (!disposed) {
       ElMessage.error('加载仪表盘数据失败')
     }
   }
 }
+
+const orderHourly = computed(() => metrics.value?.series?.orders_hourly ?? [])
+const orderHourlyLabels = computed(() => orderHourly.value.map((r) => r.ts))
+const orderHourlyCounts = computed(() => orderHourly.value.map((r) => r.count))
+
+const orderDaily = computed(() => metrics.value?.series?.orders_daily ?? [])
+const orderDailyLabels = computed(() => orderDaily.value.map((r) => r.date))
+const orderDailyCreated = computed(() => orderDaily.value.map((r) => r.created))
+const orderDailyDelivered = computed(() => orderDaily.value.map((r) => r.delivered))
+const orderDailyCancelled = computed(() => orderDaily.value.map((r) => r.cancelled))
 
 function initChart() {
   if (disposed || !chartEl.value) return
@@ -233,13 +324,73 @@ function initChart() {
   window.addEventListener('resize', resizeHandler)
 }
 
+function initLineChart() {
+  if (disposed || !lineChartEl.value) return
+  lineChartInstance.value?.dispose()
+  lineChartInstance.value = echarts.init(lineChartEl.value)
+  lineChartInstance.value.setOption({
+    grid: { left: 40, right: 20, top: 20, bottom: 30 },
+    tooltip: { trigger: 'axis' },
+    xAxis: { type: 'category', data: orderHourlyLabels.value, axisLabel: { color: '#64748b', rotate: 0 } },
+    yAxis: { type: 'value', axisLabel: { color: '#64748b' }, splitLine: { lineStyle: { color: 'rgba(15,23,42,0.06)' } } },
+    series: [
+      {
+        type: 'line',
+        smooth: true,
+        data: orderHourlyCounts.value,
+        areaStyle: { color: 'rgba(99,102,241,0.12)' },
+        lineStyle: { width: 3, color: '#6366f1' },
+        itemStyle: { color: '#6366f1' },
+        symbol: 'circle',
+        symbolSize: 6,
+      },
+    ],
+  })
+}
+
+function initBarChart() {
+  if (disposed || !barChartEl.value) return
+  barChartInstance.value?.dispose()
+  barChartInstance.value = echarts.init(barChartEl.value)
+  barChartInstance.value.setOption({
+    grid: { left: 40, right: 20, top: 30, bottom: 30 },
+    tooltip: { trigger: 'axis' },
+    legend: { top: 0, left: 0, textStyle: { color: '#64748b' } },
+    xAxis: { type: 'category', data: orderDailyLabels.value, axisLabel: { color: '#64748b' } },
+    yAxis: { type: 'value', axisLabel: { color: '#64748b' }, splitLine: { lineStyle: { color: 'rgba(15,23,42,0.06)' } } },
+    series: [
+      { name: '新增', type: 'bar', data: orderDailyCreated.value, itemStyle: { color: '#3b82f6' }, barMaxWidth: 22 },
+      { name: '送达', type: 'bar', data: orderDailyDelivered.value, itemStyle: { color: '#10b981' }, barMaxWidth: 22 },
+      { name: '取消', type: 'bar', data: orderDailyCancelled.value, itemStyle: { color: '#f43f5e' }, barMaxWidth: 22 },
+    ],
+  })
+}
+
 onMounted(async () => {
   try {
     await refreshMetrics()
     initChart()
+    initLineChart()
+    initBarChart()
+
+    refreshTimer = window.setInterval(refreshMetrics, 10_000)
     sockets.value = [
-      connectHub('/ws/orders', { onMessage: refreshMetrics }),
-      connectHub('/ws/drones', { onMessage: refreshMetrics }),
+      connectHub('/ws/orders', {
+        onMessage: (msg) => {
+          if (msg?.type === 'order_event' && msg?.summary) {
+            pushActivity({ text: String(msg.summary), type: 'info' })
+          }
+          refreshMetrics()
+        },
+      }),
+      connectHub('/ws/drones', {
+        onMessage: (msg) => {
+          if (msg?.type === 'telemetry') {
+            pushActivity({ text: `无人机 #${msg.drone_id} 上报遥测`, type: 'success' })
+          }
+          refreshMetrics()
+        },
+      }),
     ]
   } catch (e: any) {
     ElMessage.error('仪表盘初始化失败')
@@ -257,7 +408,17 @@ onBeforeUnmount(() => {
   try {
     chartInstance.value?.dispose()
   } catch {}
+  try {
+    lineChartInstance.value?.dispose()
+    barChartInstance.value?.dispose()
+  } catch {}
+  if (refreshTimer) {
+    window.clearInterval(refreshTimer)
+    refreshTimer = null
+  }
   chartInstance.value = null
+  lineChartInstance.value = null
+  barChartInstance.value = null
 })
 </script>
 
@@ -362,6 +523,21 @@ onBeforeUnmount(() => {
   gap: 24px;
 }
 
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.chart-compact {
+  height: 320px;
+}
+
+.mini-chart {
+  width: 100%;
+  height: 100%;
+}
+
 .premium-card {
   :deep(.el-card__header) {
     border-bottom: 1px solid rgba(15, 23, 42, 0.05);
@@ -432,6 +608,12 @@ onBeforeUnmount(() => {
   padding: 10px 0;
 }
 
+.activity-empty {
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 6px 0;
+}
+
 .activity-item {
   display: flex;
   gap: 16px;
@@ -482,5 +664,6 @@ onBeforeUnmount(() => {
 @media (max-width: 1280px) {
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .main-grid { grid-template-columns: 1fr; }
+  .charts-grid { grid-template-columns: 1fr; }
 }
 </style>

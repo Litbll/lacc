@@ -144,7 +144,7 @@ onMounted(load)
       </el-table-column>
     </el-table>
 
-    <el-dialog v-model="dialogOpen" :title="dialogTitle" width="640px" @closed="resetForm">
+    <el-dialog v-model="dialogOpen" :title="dialogTitle" width="640px" @closed="resetForm" append-to-body align-center>
       <el-form label-width="96px">
         <el-form-item label="名称">
           <el-input v-model="form.name" placeholder="例如：浦东冷链仓" />
@@ -219,4 +219,3 @@ onMounted(load)
   overflow: hidden;
 }
 </style>
-

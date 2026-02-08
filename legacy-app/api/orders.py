@@ -3,7 +3,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
-from sqlalchemy import desc, insert, select, update
+from sqlalchemy import desc, insert, select, update, func
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.core.security import get_current_admin
@@ -17,6 +17,7 @@ from app.db.tables import (
     order_items,
     orders,
     payments,
+    products,
     route_points,
     routes,
     users,
@@ -254,6 +255,14 @@ async def update_status(
                 raise HTTPException(status_code=409, detail=str(e))
             raise
 
+        # Increase product sales when an order is completed (delivered)
+        for it in items:
+            await conn.execute(
+                update(products)
+                .where(products.c.id == int(it["product_id"]))
+                .values(sales=products.c.sales + int(it["quantity"]))
+            )
+
     if (
         next_status == "cancelled"
         and previous_status != "cancelled"
@@ -422,4 +431,27 @@ async def submit_feedback(order_id: int, payload: FeedbackCreate, conn: AsyncCon
     fb_id = res.lastrowid
     result = await conn.execute(select(feedback).where(feedback.c.id == fb_id))
     fb = result.mappings().first()
+
+    # Recalculate product average rating for all products in this order.
+    product_ids_result = await conn.execute(
+        select(order_items.c.product_id).where(order_items.c.order_id == order_id).distinct()
+    )
+    product_ids = [int(r[0]) for r in product_ids_result.all()]
+    if product_ids:
+        avg_result = await conn.execute(
+            select(
+                order_items.c.product_id.label("product_id"),
+                func.avg(feedback.c.rating).label("avg_rating"),
+            )
+            .select_from(feedback.join(order_items, feedback.c.order_id == order_items.c.order_id))
+            .where(order_items.c.product_id.in_(product_ids))
+            .group_by(order_items.c.product_id)
+        )
+        for row in avg_result.mappings().all():
+            await conn.execute(
+                update(products)
+                .where(products.c.id == int(row["product_id"]))
+                .values(rating=float(row["avg_rating"] or 0))
+            )
+
     return {"ok": True, "data": jsonable_encoder(fb)}

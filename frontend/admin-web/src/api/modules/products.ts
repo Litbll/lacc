@@ -1,7 +1,16 @@
 import { http } from '@/api/http'
 import type { ApiEnvelope, Product } from '@/api/types'
 
-export type ProductCreate = Omit<Product, 'id' | 'created_at' | 'updated_at'>
+export type ProductCreate = {
+  name: string
+  category: string
+  price: number
+  stock: number
+  cold_chain_type: string
+  description: string
+  image_url: string | null
+}
+
 export type ProductUpdate = Partial<ProductCreate>
 
 export const productsApi = {
