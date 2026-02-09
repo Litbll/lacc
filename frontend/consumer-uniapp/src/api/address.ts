@@ -41,38 +41,33 @@ export interface AddressUpdate {
  * 获取地址列表
  */
 export function getAddressList(): Promise<Address[]> {
-  return get<{ ok: boolean; data: Address[] }>('/addresses', undefined, true)
-    .then(res => res.data || []);
+  return get<Address[]>('/addresses', undefined, true);
 }
 
 /**
  * 创建地址
  */
 export function createAddress(data: AddressCreate): Promise<Address> {
-  return post<{ ok: boolean; data: Address }>('/addresses', data, true)
-    .then(res => res.data);
+  return post<Address>('/addresses', data, true);
 }
 
 /**
  * 更新地址
  */
 export function updateAddress(id: number, data: AddressUpdate): Promise<Address> {
-  return put<{ ok: boolean; data: Address }>(`/addresses/${id}`, data, true)
-    .then(res => res.data);
+  return put<Address>(`/addresses/${id}`, data, true);
 }
 
 /**
  * 删除地址
  */
 export function deleteAddress(id: number): Promise<void> {
-  return del<{ ok: boolean }>(`/addresses/${id}`, true)
-    .then(() => {});
+  return del<void>(`/addresses/${id}`, true);
 }
 
 /**
  * 设置默认地址
  */
 export function setDefaultAddress(id: number): Promise<Address> {
-  return post<{ ok: boolean; data: Address }>(`/addresses/${id}/set-default`, {}, true)
-    .then(res => res.data);
+  return post<Address>(`/addresses/${id}/set-default`, {}, true);
 }

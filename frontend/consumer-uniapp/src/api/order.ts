@@ -1,17 +1,27 @@
 import { get, post } from '@/utils/request';
 
-export interface OrderItem {
+export interface AddressCreate {
+    name: string;
+    phone: string;
+    province?: string;
+    city: string;
+    district: string;
+    detail: string;
+}
+
+export interface OrderItemInput {
     product_id: number;
     quantity: number;
-    price: number;
 }
 
 export interface CreateOrderRequest {
-    address_id: number;
-    items: OrderItem[];
-    delivery_slot_id?: number;
-    cold_chain_mode: string; // 'FRESH' | 'FROZEN'
-    remark?: string;
+    user_id: number;
+    items: OrderItemInput[];
+    address: AddressCreate;
+    appointment_slot_id: number;
+    cold_chain_type: string; // cold | frozen | normal
+    payment_method: string; // online | cod ...
+    notes?: string;
 }
 
 export interface Order {
@@ -19,28 +29,45 @@ export interface Order {
     user_id: number;
     order_no: string;
     status: string;
-    total_amount: number;
+    total_price: number;
     delivery_fee: number;
-    address_id: number;
-    delivery_slot_id?: number;
-    cold_chain_mode: string;
+    appointment_slot_id?: number;
+    cold_chain_type: string;
+    payment_method: string;
     drone_id?: number;
-    remark?: string;
+    notes?: string;
+    ship_name: string;
+    ship_phone: string;
+    ship_city: string;
+    ship_district: string;
+    ship_detail: string;
+    ship_lat: number;
+    ship_lng: number;
     created_at: string;
     updated_at: string;
+}
+
+export interface AppointmentSlot {
+    id: number;
+    slot_date: string;
+    start_time: string;
+    end_time: string;
+    capacity: number;
+    remaining: number;
+    recommended: string;
 }
 
 /**
  * 创建订单
  */
 export function createOrder(data: CreateOrderRequest): Promise<Order> {
-    return post<Order>('/orders', data, true);
+    return post<Order>('/orders/create', data, true);
 }
 
 /**
  * 获取订单列表
  */
-export function getOrderList(params?: { status?: string }): Promise<Order[]> {
+export function getOrderList(params?: { status?: string; limit?: number; offset?: number }): Promise<Order[]> {
     return get<Order[]>('/orders', params, true);
 }
 
@@ -52,8 +79,8 @@ export function getOrderDetail(id: number): Promise<Order> {
 }
 
 /**
- * 获取配送时段列表
+ * 获取可用配送时段
  */
-export function getDeliverySlots(date?: string): Promise<any[]> {
-    return get<any[]>('/orders/delivery-slots', { date });
+export function getAvailableSlots(date?: string): Promise<{ date: string; slots: AppointmentSlot[] }> {
+    return get<{ date: string; slots: AppointmentSlot[] }>('/appointments/available', { date });
 }

@@ -29,11 +29,11 @@
           <view class="order-summary">
             <view class="summary-row">
               <text class="summary-label">配送方式</text>
-              <text class="summary-value">{{ order.cold_chain_mode === 'FROZEN' ? '冷冻' : '冷藏' }}</text>
+              <text class="summary-value">{{ order.cold_chain_type === 'frozen' ? '冷冻' : '冷藏' }}</text>
             </view>
             <view class="summary-row">
               <text class="summary-label">订单金额</text>
-              <text class="summary-amount">¥{{ order.total_amount?.toFixed(2) || '0.00' }}</text>
+              <text class="summary-amount">¥{{ order.total_price?.toFixed(2) || '0.00' }}</text>
             </view>
           </view>
 
@@ -41,27 +41,27 @@
             <text class="order-time">{{ formatTime(order.created_at) }}</text>
             <view class="order-actions">
               <button 
-                v-if="order.status === 'pending_pay'" 
+                v-if="order.status === 'created'" 
                 class="btn-primary"
                 @click.stop="payOrder(order)"
               >立即支付</button>
               <button 
-                v-if="order.status === 'delivering'" 
+                v-if="['dispatched', 'in_transit'].includes(order.status)" 
                 class="btn-primary"
                 @click.stop="trackOrder(order)"
               >查看物流</button>
               <button 
-                v-if="order.status === 'pending_review'" 
+                v-if="order.status === 'delivered'" 
                 class="btn-primary"
                 @click.stop="reviewOrder(order)"
               >去评价</button>
               <button 
-                v-if="['pending_pay', 'pending_accept'].includes(order.status)" 
+                v-if="['created', 'pending', 'paid'].includes(order.status)" 
                 class="btn-default"
                 @click.stop="cancelOrder(order)"
               >取消订单</button>
               <button 
-                v-if="order.status === 'completed'" 
+                v-if="order.status === 'delivered'" 
                 class="btn-default"
                 @click.stop="buyAgain(order)"
               >再次购买</button>
@@ -99,21 +99,21 @@ const pageSize = 10;
 
 const statusTabs = [
   { label: '全部', value: 'all', count: 0 },
-  { label: '待付款', value: 'pending_pay', count: 2 },
-  { label: '待接单', value: 'pending_accept', count: 0 },
-  { label: '配送中', value: 'delivering', count: 1 },
-  { label: '待评价', value: 'pending_review', count: 0 },
-  { label: '售后', value: 'after_sale', count: 0 },
+  { label: '待支付', value: 'created', count: 0 },
+  { label: '已支付', value: 'paid', count: 0 },
+  { label: '配送中', value: 'in_transit', count: 0 },
+  { label: '已送达', value: 'delivered', count: 0 },
+  { label: '已取消', value: 'cancelled', count: 0 },
 ];
 
 const statusMap: Record<string, { text: string; color: string }> = {
-  pending_pay: { text: '待付款', color: '#f43f5e' },
-  pending_accept: { text: '待接单', color: '#f59e0b' },
-  delivering: { text: '配送中', color: '#6366f1' },
-  pending_review: { text: '待评价', color: '#10b981' },
-  completed: { text: '已完成', color: '#64748b' },
+  created: { text: '待支付', color: '#f43f5e' },
+  pending: { text: '待处理', color: '#f59e0b' },
+  paid: { text: '已支付', color: '#10b981' },
+  dispatched: { text: '已派单', color: '#3b82f6' },
+  in_transit: { text: '配送中', color: '#6366f1' },
+  delivered: { text: '已送达', color: '#10b981' },
   cancelled: { text: '已取消', color: '#94a3b8' },
-  after_sale: { text: '售后中', color: '#ef4444' },
 };
 
 onLoad((options: any) => {
@@ -149,13 +149,18 @@ async function fetchOrders(isRefresh = false) {
       orderList.value = [];
     }
     
-    const params: any = { page: page.value, pageSize };
     if (currentStatus.value !== 'all') {
-      params.status = currentStatus.value;
+      // handled below
     }
     
-  const res = await getOrderList(params.status ? { status: params.status } : undefined);
-
+    const limit = pageSize;
+    const offset = (page.value - 1) * pageSize;
+    const res = await getOrderList({
+      status: currentStatus.value === 'all' ? undefined : currentStatus.value,
+      limit,
+      offset,
+    });
+    
     if (isRefresh) {
       orderList.value = res;
     } else {

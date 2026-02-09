@@ -4,7 +4,7 @@ networks:
 
 services:
   minio:
-    image: minio/minio:RELEASE.2025-01-20T14-49-07Z
+    image: minio/minio:latest
     command: server /data --console-address ":9001"
     ports:
       - "9000:9000"
@@ -17,7 +17,7 @@ services:
     networks: [ coldchain-net ]
 
   minio-init:
-    image: minio/mc:RELEASE.2025-01-17T23-03-00Z
+    image: minio/mc:latest
     depends_on:
       - minio
     entrypoint:
@@ -77,6 +77,7 @@ services:
       MYSQL_ROOT_PASSWORD: "${MYSQL_PASSWORD:-1234}"
     volumes:
       - ../db/schema.mysql.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      - mysql-data:/var/lib/mysql
     networks: [ coldchain-net ]
     healthcheck:
       test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
@@ -220,3 +221,4 @@ services:
 
 volumes:
   minio-data:
+  mysql-data:

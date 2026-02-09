@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '@/utils/request';
+import { getApiBaseUrl } from '@/utils/request';
 
 type UploadOptions = {
   url: string;
@@ -23,7 +23,7 @@ export function uploadFile<T = any>(options: UploadOptions): Promise<T> {
 
   return new Promise((resolve, reject) => {
     uni.uploadFile({
-      url: `${API_BASE_URL}${url}`,
+      url: `${getApiBaseUrl()}${url}`,
       filePath,
       name,
       formData,
@@ -61,4 +61,3 @@ export function uploadFile<T = any>(options: UploadOptions): Promise<T> {
     });
   });
 }
-

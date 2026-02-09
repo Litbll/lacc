@@ -157,6 +157,29 @@ docker compose -f .\infrastructure\docker-compose.yml logs -f api-backend
 
 ---
 
+## 图片存储（MinIO + MySQL 对应关系）
+
+本项目把“二进制图片文件”存到 MinIO，把“业务数据与图片引用”存到 MySQL：
+
+- 商品图片（公开访问）
+  - MinIO：上传到 `lacc-public`
+  - MySQL：`products.image_url` 存公开 URL（管理端新建/编辑商品时自动写入）
+  - 访问：直接用 `image_url` 打开即可（匿名可读）
+- 用户头像（登录后访问）
+  - MinIO：上传到 `lacc-private`
+  - MySQL：`user_profiles.avatar_object_key` 存对象 key
+  - 访问：小程序登录后调用后端拿 **10 分钟有效** 的预签名 URL（`GET /api/v1/files/avatar/url`）
+
+相关后端接口（Swagger：`http://localhost:8000/docs`）：
+- `POST /api/v1/files/public-image`：上传商品图片（需要管理端 Token）
+- `POST /api/v1/files/avatar`：上传头像（需要用户 Token）
+- `GET /api/v1/files/avatar/url`：获取头像预签名 URL（需要用户 Token）
+
+环境变量（Compose 已注入到 `api-backend`，见 `infrastructure/docker-compose.yml`）：
+- `MINIO_ENDPOINT` / `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY`
+- `MINIO_PUBLIC_BUCKET` / `MINIO_PRIVATE_BUCKET`
+- `MINIO_PUBLIC_BASE_URL`（用于拼公开 URL，比如 `http://localhost:9000/lacc-public`）
+
 ## 启动管理端（Vue 3）
 
 ### 0) Node.js
@@ -229,6 +252,13 @@ npm.cmd run dev:mp-weixin
 
 然后使用微信开发者工具打开 uni-app 输出目录（命令行会提示，通常在 `dist/dev/mp-weixin`）。
 
+如果小程序控制台出现 `ERR_CONNECTION_REFUSED`：
+- 先确认后端已启动：浏览器打开 `http://127.0.0.1:8000/api/v1/health`
+- 微信开发者工具：`详情` → `本地设置` 勾选 `不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书`
+- 本项目小程序默认请求基址为 `http://127.0.0.1:8000/api/v1`（避免 `localhost` 在部分环境解析异常）
+- 真机联调时：需要改成你电脑的局域网 IP（例如 `http://192.168.1.10:8000/api/v1`），并在小程序里设置覆盖值：
+  - 运行一次：`uni.setStorageSync('api_base_url', 'http://你的IP:8000/api/v1')`，然后重启小程序
+
 ---
 
 ## 本机不装 Docker（可选）
@@ -300,6 +330,66 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 - 打开 DevTools → Console，看是否有真实的前端报错（若有，请把完整堆栈贴出来）
 
 ---
+
+## 宝塔面板（外网部署推荐流程）
+
+目标：只开放 `80/443`，其余端口都只监听本机，通过宝塔 Nginx 反向代理对外提供服务。
+
+### 1) 服务器与域名
+- ECS/轻量均可（建议 Ubuntu 22.04）
+- 解析 3 个域名到服务器公网 IP：
+  - `api.xxx.com`（后端）
+  - `admin.xxx.com`（管理端）
+  - `s3.xxx.com`（MinIO 9000：商品图片公开访问）
+- 安全组只放行：`22`、`80`、`443`
+
+### 2) 用 Docker Compose 启动（宝塔终端执行）
+把项目上传/拉到服务器后，进入仓库根目录执行：
+
+```bash
+docker compose -f infrastructure/docker-compose.yml -f infrastructure/docker-compose.bt.yml up -d --build
+```
+
+说明：
+- `infrastructure/docker-compose.bt.yml` 会把端口绑定到 `127.0.0.1`，避免直接暴露到公网。
+- MySQL 已使用数据卷持久化（见 `infrastructure/docker-compose.yml` 的 `mysql-data`）。
+
+验证：
+- 服务器本机：`curl http://127.0.0.1:8000/api/v1/health`
+
+### 3) 宝塔配置 Nginx 站点 + HTTPS
+在宝塔新增 3 个站点并申请 Let’s Encrypt 证书：
+
+1) `api.xxx.com` → 反向代理到 `http://127.0.0.1:8000`（开启 WebSocket）
+2) `s3.xxx.com` → 反向代理到 `http://127.0.0.1:9000`
+3) `admin.xxx.com` → 静态站点（`frontend/admin-web/dist`）
+
+管理端构建（服务器或本机构建后上传 `dist` 均可）：
+```bash
+cd frontend/admin-web
+npm ci
+VITE_API_BASE=https://api.xxx.com npm run build
+```
+
+并在宝塔站点里开启 SPA 重写（History 模式），常用规则：
+```nginx
+location / {
+  try_files $uri $uri/ /index.html;
+}
+```
+
+重要：为了让“商品图片 URL”对外可用，请在服务器 `.env` 里设置：
+```ini
+MINIO_PUBLIC_BASE_URL=https://s3.xxx.com
+```
+然后重启 `api-backend` 容器。
+
+### 4) 微信小程序外网访问
+- 微信公众平台配置合法域名：
+  - `request 合法域名`：`https://api.xxx.com`
+  - `downloadFile 合法域名`：`https://s3.xxx.com`（商品图片）
+- 小程序端 API 基址改为：`https://api.xxx.com/api/v1`
+  - 支持覆盖：`uni.setStorageSync('api_base_url', 'https://api.xxx.com/api/v1')`
 
 ## 方案2：让 Docker 服务写入「本机 MySQL(3306)」
 

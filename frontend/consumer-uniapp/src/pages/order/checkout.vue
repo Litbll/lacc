@@ -19,11 +19,17 @@
         </view>
         <view class="address-details">
           <view class="user-line">
-            <text class="name">{{ address.name }}</text>
-            <text class="phone">{{ address.phone }}</text>
-            <view class="tag-mini">默认</view>
+            <text class="name">{{ selectedAddress?.name || '请选择收货地址' }}</text>
+            <text class="phone">{{ selectedAddress?.phone || '' }}</text>
+            <view v-if="selectedAddress?.is_default === 'Y'" class="tag-mini">默认</view>
           </view>
-          <text class="full-addr">{{ address.detail }}</text>
+          <text class="full-addr">
+            {{
+              selectedAddress
+                ? `${selectedAddress.province}${selectedAddress.city}${selectedAddress.district}${selectedAddress.detail}`
+                : '点击选择或新增地址'
+            }}
+          </text>
         </view>
         <uni-icons type="right" size="14" color="#94a3b8"></uni-icons>
       </view>
@@ -156,13 +162,14 @@
         <view class="time-slots">
           <view 
             v-for="t in timeSlots" 
-            :key="t" 
+            :key="t.id" 
             class="time-chip"
-            :class="{ active: deliveryTime === t }"
+            :class="{ active: selectedSlotId === t.id }"
             @click="selectTime(t)"
           >
-            <text class="t-text">{{ t }}</text>
-            <view class="recom">智能推荐</view>
+            <text class="t-text">{{ t.label }}</text>
+            <view class="recom" v-if="t.isRecommended">推荐</view>
+            <view class="recom" v-else>余量 {{ t.remaining }}</view>
           </view>
         </view>
       </view>
@@ -173,21 +180,19 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { getSelectedItems, clearCart } from '@/utils/cart';
-import { createOrder } from '@/api/order';
+import { createOrder, getAvailableSlots, type AppointmentSlot } from '@/api/order';
 import { useSystemInfo } from '@/hooks/useSystemInfo';
+import { getAddressList, type Address } from '@/api/address';
 
 const { statusBarHeight } = useSystemInfo();
 
 const showTimePicker = ref(false);
 const deliveryTime = ref('');
-const coldChainMode = ref('FRESH');
+const selectedSlotId = ref<number | null>(null);
+const coldChainMode = ref<'cold' | 'frozen'>('cold');
 const firstOrderDiscount = ref(true);
 
-const address = ref({
-  name: '王小城',
-  phone: '138****6688',
-  detail: '山东省济南市历下区中润世纪中心 A座 12F'
-});
+const selectedAddress = ref<Address | null>(null);
 
 const remark = ref('');
 const loading = ref(false);
@@ -201,11 +206,12 @@ const droneFee = ref(12);
 const totalAmount = computed(() => productTotal.value + droneFee.value);
 
 const tempModes = [
-  { label: '保鲜 2-8℃', val: 'FRESH' },
-  { label: '冷冻 < -18℃', val: 'FROZEN' }
+  { label: '冷藏 2-8℃', val: 'cold' as const },
+  { label: '冷冻 < -18℃', val: 'frozen' as const },
 ];
 
-const timeSlots = ['今天 14:00 - 15:00', '今天 15:00 - 16:00', '今天 16:00 - 17:00'];
+type SlotOption = AppointmentSlot & { label: string; isRecommended: boolean };
+const timeSlots = ref<SlotOption[]>([]);
 
 onMounted(() => {
   const items = getSelectedItems();
@@ -215,17 +221,67 @@ onMounted(() => {
     return;
   }
   orderItems.value = items;
+  loadDefaultAddress();
+  loadSlots();
 });
 
 function goBack() { uni.navigateBack(); }
-function changeAddress() { uni.showToast({ title: '地址管理维护中', icon: 'none' }); }
-function selectTime(t: string) {
-  deliveryTime.value = t;
+function changeAddress() { uni.navigateTo({ url: '/pages/user/address-list' }); }
+function selectTime(t: SlotOption) {
+  selectedSlotId.value = t.id;
+  deliveryTime.value = t.label;
   showTimePicker.value = false;
 }
 
+async function loadDefaultAddress() {
+  try {
+    const list = await getAddressList();
+    selectedAddress.value = list.find(a => a.is_default === 'Y') || list[0] || null;
+  } catch (e) {
+    console.error('加载地址失败:', e);
+  }
+}
+
+function formatSlotLabel(slot: AppointmentSlot) {
+  const s = new Date(slot.start_time);
+  const e = new Date(slot.end_time);
+  const isToday = (() => {
+    const now = new Date();
+    return s.getFullYear() === now.getFullYear() && s.getMonth() === now.getMonth() && s.getDate() === now.getDate();
+  })();
+  const day = isToday ? '今天' : `${s.getMonth() + 1}月${s.getDate()}日`;
+  const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return `${day} ${hhmm(s)} - ${hhmm(e)}`;
+}
+
+async function loadSlots() {
+  try {
+    const res = await getAvailableSlots();
+    const slots = Array.isArray(res?.slots) ? res.slots : [];
+    timeSlots.value = slots.map((s) => ({
+      ...s,
+      label: formatSlotLabel(s),
+      isRecommended: String(s.recommended || '') === 'Y',
+    }));
+
+    const first =
+      timeSlots.value.find(s => s.isRecommended && s.remaining > 0) ||
+      timeSlots.value.find(s => s.remaining > 0);
+    if (first) {
+      selectedSlotId.value = first.id;
+      deliveryTime.value = first.label;
+    }
+  } catch (e) {
+    console.error('加载时段失败:', e);
+  }
+}
+
 async function submitOrder() {
-  if (!deliveryTime.value) {
+  if (!selectedAddress.value) {
+    uni.showToast({ title: '请先选择收货地址', icon: 'none' });
+    return;
+  }
+  if (!selectedSlotId.value) {
     uni.showToast({ title: '请选择配送时段', icon: 'none' });
     return;
   }
@@ -235,17 +291,32 @@ async function submitOrder() {
   uni.showLoading({ title: '安全提交中...' });
 
   try {
+    const userInfo = uni.getStorageSync('userInfo') || {};
+    const userId = Number(userInfo.id || 0);
+    if (!userId) {
+      uni.showToast({ title: '请先登录', icon: 'none' });
+      uni.navigateTo({ url: '/pages/auth/login' });
+      return;
+    }
+
     const orderData = {
-      address_id: 1,
-      items: orderItems.value.map(item => ({
+      user_id: userId,
+      items: orderItems.value.map((item) => ({
         product_id: item.product.id,
         quantity: item.quantity,
-        price: item.product.price
       })),
-      cold_chain_mode: coldChainMode.value,
-      remark: remark.value,
-      delivery_time: deliveryTime.value,
-      total_amount: totalAmount.value - (firstOrderDiscount.value ? droneFee.value : 0)
+      address: {
+        name: selectedAddress.value.name,
+        phone: selectedAddress.value.phone,
+        province: selectedAddress.value.province,
+        city: selectedAddress.value.city,
+        district: selectedAddress.value.district,
+        detail: selectedAddress.value.detail,
+      },
+      appointment_slot_id: selectedSlotId.value,
+      cold_chain_type: coldChainMode.value,
+      payment_method: 'online',
+      notes: remark.value,
     };
 
     const res = await createOrder(orderData);

@@ -5,7 +5,12 @@
  * - 兼容后端返回：{ ok: true, data } / { code, message, data } / 直接数组
  */
 
-export const API_BASE_URL = 'http://localhost:8000/api/v1';
+const DEFAULT_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+
+export function getApiBaseUrl(): string {
+    const override = uni.getStorageSync('api_base_url');
+    return typeof override === 'string' && override.trim() ? override.trim() : DEFAULT_API_BASE_URL;
+}
 
 let isRedirectingToLogin = false;
 function redirectToLoginOnce() {
@@ -70,7 +75,7 @@ export function request<T = any>(options: RequestOptions): Promise<T> {
 
     return new Promise((resolve, reject) => {
         uni.request({
-            url: `${API_BASE_URL}${url}`,
+            url: `${getApiBaseUrl()}${url}`,
             method,
             data,
             header: {
