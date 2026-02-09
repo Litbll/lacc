@@ -353,6 +353,9 @@ docker compose -f infrastructure/docker-compose.yml -f infrastructure/docker-com
 说明：
 - `infrastructure/docker-compose.bt.yml` 会把端口绑定到 `127.0.0.1`，避免直接暴露到公网。
 - MySQL 已使用数据卷持久化（见 `infrastructure/docker-compose.yml` 的 `mysql-data`）。
+- 如果服务器无法访问 Docker Hub（`registry-1.docker.io` 超时/拒绝），请在服务器 `.env` 里设置 `PYTHON_IMAGE` 使用阿里云镜像后再构建：
+  - 推荐先测试：`docker pull registry.cn-hangzhou.aliyuncs.com/library/python:3.12-slim`
+  - 然后在 `.env` 增加：`PYTHON_IMAGE=registry.cn-hangzhou.aliyuncs.com/library/python:3.12-slim`
 
 验证：
 - 服务器本机：`curl http://127.0.0.1:8000/api/v1/health`
