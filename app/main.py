@@ -16,6 +16,7 @@ from app.api import (
     cart,
     delivery_points,
     drones,
+    files,
     health,
     inventory,
     memberships,
@@ -56,6 +57,7 @@ app.include_router(routes.router, prefix=settings.api_v1_prefix)
 app.include_router(users.router, prefix=settings.api_v1_prefix)
 app.include_router(memberships.router, prefix=settings.api_v1_prefix)
 app.include_router(alerts.router, prefix=settings.api_v1_prefix)
+app.include_router(files.router, prefix=settings.api_v1_prefix)
 app.include_router(admin_metrics.router, prefix=settings.api_v1_prefix)
 app.include_router(admin_rbac.router, prefix=settings.api_v1_prefix)
 app.include_router(delivery_points.router, prefix=settings.api_v1_prefix)
