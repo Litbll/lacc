@@ -2,23 +2,32 @@ from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends
 from fastapi.encoders import jsonable_encoder
-from sqlalchemy import case, func, select
+from sqlalchemy import case, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.core.security import get_current_admin
 from app.db.session import get_db
-from app.db.tables import cold_chain_alerts, delivery_points, drone_telemetry, drones, order_items, orders, products
+from app.db.tables import (
+    cold_chain_alerts,
+    delivery_points,
+    drone_telemetry,
+    drones,
+    order_items,
+    orders,
+    payments,
+    products,
+)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
-def _pct_change(current: int, previous: int) -> float:
+def _pct_change(current: float, previous: float) -> float:
     if previous <= 0:
         return 0.0 if current <= 0 else 100.0
     return round(((current - previous) / previous) * 100.0, 2)
 
 
-def _trend(current: int, previous: int, compare_label: str) -> dict:
+def _trend(current: float, previous: float, compare_label: str) -> dict:
     pct = _pct_change(current, previous)
     direction = "flat"
     if pct > 0:
@@ -49,6 +58,13 @@ async def metrics(conn: AsyncConnection = Depends(get_db), _admin=Depends(get_cu
             )
         ).scalar()
         or 0
+    )
+
+    sales_total = float(
+        (
+            await conn.execute(select(func.sum(payments.c.amount)).where(payments.c.status == "paid"))
+        ).scalar()
+        or 0.0
     )
 
     # Trend windows
@@ -111,6 +127,82 @@ async def metrics(conn: AsyncConnection = Depends(get_db), _admin=Depends(get_cu
         or 0
     )
 
+    sales_7d = float(
+        (
+            await conn.execute(
+                select(func.sum(payments.c.amount)).where(
+                    payments.c.status == "paid",
+                    payments.c.updated_at >= last_7d_start,
+                )
+            )
+        ).scalar()
+        or 0.0
+    )
+    sales_prev_7d = float(
+        (
+            await conn.execute(
+                select(func.sum(payments.c.amount)).where(
+                    payments.c.status == "paid",
+                    payments.c.updated_at >= prev_7d_start,
+                    payments.c.updated_at < last_7d_start,
+                )
+            )
+        ).scalar()
+        or 0.0
+    )
+
+    delivered_7d = int(
+        (
+            await conn.execute(
+                select(func.count(orders.c.id)).where(
+                    orders.c.status == "delivered",
+                    orders.c.updated_at >= last_7d_start,
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    on_time_7d = int(
+        (
+            await conn.execute(
+                select(func.count(orders.c.id)).where(
+                    orders.c.status == "delivered",
+                    orders.c.updated_at >= last_7d_start,
+                    or_(orders.c.eta_at.is_(None), orders.c.updated_at <= orders.c.eta_at),
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    on_time_rate = round((on_time_7d / delivered_7d) * 100.0, 2) if delivered_7d else 0.0
+
+    delivered_prev_7d = int(
+        (
+            await conn.execute(
+                select(func.count(orders.c.id)).where(
+                    orders.c.status == "delivered",
+                    orders.c.updated_at >= prev_7d_start,
+                    orders.c.updated_at < last_7d_start,
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    on_time_prev_7d = int(
+        (
+            await conn.execute(
+                select(func.count(orders.c.id)).where(
+                    orders.c.status == "delivered",
+                    orders.c.updated_at >= prev_7d_start,
+                    orders.c.updated_at < last_7d_start,
+                    or_(orders.c.eta_at.is_(None), orders.c.updated_at <= orders.c.eta_at),
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    on_time_rate_prev = round((on_time_prev_7d / delivered_prev_7d) * 100.0, 2) if delivered_prev_7d else 0.0
+
     # Estimate "in flight" activity by telemetry in last 5 minutes vs previous 5 minutes
     last_5m_start = now - timedelta(minutes=5)
     prev_5m_start = now - timedelta(minutes=10)
@@ -143,6 +235,8 @@ async def metrics(conn: AsyncConnection = Depends(get_db), _admin=Depends(get_cu
         "drones_in_flight": _trend(active_flight_5m, active_flight_prev_5m, "较前 5 分钟（活跃飞行）"),
         "orders_total": _trend(orders_24h, orders_prev_24h, "较前 24 小时（新增订单）"),
         "alerts_unacknowledged": _trend(alerts_24h, alerts_prev_24h, "较前 24 小时（新增告警）"),
+        "sales_total": _trend(sales_7d, sales_prev_7d, "较前 7 天（销售额）"),
+        "on_time_rate": _trend(on_time_rate, on_time_rate_prev, "较前 7 天（按时率）"),
     }
 
     # Series: orders hourly (last 24h)
@@ -217,7 +311,7 @@ async def metrics(conn: AsyncConnection = Depends(get_db), _admin=Depends(get_cu
     top_products_result = await conn.execute(
         select(products.c.id, products.c.name, products.c.sales, products.c.rating)
         .order_by(products.c.sales.desc())
-        .limit(8)
+        .limit(3)
     )
     top_products = [
         {"id": int(r["id"]), "name": str(r["name"]), "sales": int(r["sales"]), "rating": float(r["rating"])}
@@ -235,7 +329,7 @@ async def metrics(conn: AsyncConnection = Depends(get_db), _admin=Depends(get_cu
         .where(orders.c.created_at >= last_7d_start)
         .group_by(delivery_points.c.id, delivery_points.c.name)
         .order_by(func.count(orders.c.id).desc())
-        .limit(8)
+        .limit(3)
     )
     top_delivery_points = [
         {"id": int(r["id"]), "name": str(r["name"]), "orders_7d": int(r["orders_7d"] or 0)}
@@ -260,6 +354,8 @@ async def metrics(conn: AsyncConnection = Depends(get_db), _admin=Depends(get_cu
         "orders_total": orders_total,
         "orders_by_status": orders_by_status,
         "alerts_unacknowledged": alerts_unack,
+        "sales_total": sales_total,
+        "on_time_rate": on_time_rate,
         "trends": trends,
         "series": {
             "orders_hourly": orders_hourly,

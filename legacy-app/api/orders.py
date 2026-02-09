@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
@@ -29,7 +29,7 @@ from app.services.cold_chain_service import check_temperature
 from app.services.drone_service import assign_drone, update_drone_status
 from app.services.inventory_service import confirm_out_for_order, release_for_order, reserve_for_order
 from app.services.order_service import create_order
-from app.services.route_service import create_route
+from app.services.route_service import create_route, upsert_route
 from app.realtime.manager import order_hub
 from app.utils.geo import haversine_m
 
@@ -123,6 +123,18 @@ class DispatchRequest(BaseModel):
     delivery_point_id: int | None = None
 
 
+class OrderAddressUpdate(BaseModel):
+    ship_name: str | None = None
+    ship_phone: str | None = None
+    ship_city: str | None = None
+    ship_district: str | None = None
+    ship_detail: str | None = None
+    ship_lat: float | None = None
+    ship_lng: float | None = None
+    priority: str | None = None
+    reason: str | None = None
+
+
 async def select_delivery_point_candidates(conn: AsyncConnection, order: dict) -> list[dict]:
     result = await conn.execute(
         select(delivery_points.c.id, delivery_points.c.name, delivery_points.c.lat, delivery_points.c.lng)
@@ -209,7 +221,15 @@ async def dispatch_order(
         start_lng=float(selected_point.get("lng") or drone.get("lng") or order["ship_lng"]),
         dest_lat=float(order["ship_lat"]),
         dest_lng=float(order["ship_lng"]),
+        cold_chain_type=str(order.get("cold_chain_type") or ""),
     )
+
+    await conn.execute(
+        update(orders)
+        .where(orders.c.id == order_id)
+        .values(eta_at=datetime.utcnow() + timedelta(minutes=int(route["eta_minutes"])))
+    )
+    order = await load_order(conn, order_id)
 
     await order_hub.broadcast(
         str(order_id),
@@ -410,6 +430,79 @@ async def update_tracking(order_id: int, payload: TrackingUpdateRequest, conn: A
         },
     )
     return {"ok": True, "data": jsonable_encoder(telemetry_payload)}
+
+
+@router.post("/{order_id}/address")
+async def update_order_address(
+    order_id: int,
+    payload: OrderAddressUpdate,
+    conn: AsyncConnection = Depends(get_db),
+    _admin=Depends(get_current_admin),
+) -> dict:
+    order = await load_order(conn, order_id)
+    updates = {}
+    for field in ["ship_name", "ship_phone", "ship_city", "ship_district", "ship_detail", "ship_lat", "ship_lng"]:
+        value = getattr(payload, field)
+        if value is not None:
+            updates[field] = value
+    if not updates:
+        raise HTTPException(status_code=400, detail="No address changes")
+
+    updates["updated_at"] = datetime.utcnow()
+    await conn.execute(update(orders).where(orders.c.id == order_id).values(**updates))
+    order = await load_order(conn, order_id)
+
+    if order.get("drone_id") and order["status"] in {"dispatched", "in_transit"}:
+        telemetry_result = await conn.execute(
+            select(drone_telemetry)
+            .where(drone_telemetry.c.drone_id == order["drone_id"])
+            .order_by(desc(drone_telemetry.c.recorded_at))
+            .limit(1)
+        )
+        telemetry = telemetry_result.mappings().first()
+
+        start_lat = telemetry["lat"] if telemetry else order["ship_lat"]
+        start_lng = telemetry["lng"] if telemetry else order["ship_lng"]
+        if order.get("origin_delivery_point_id") and not telemetry:
+            point_result = await conn.execute(
+                select(delivery_points.c.lat, delivery_points.c.lng).where(
+                    delivery_points.c.id == order["origin_delivery_point_id"]
+                )
+            )
+            point = point_result.mappings().first()
+            if point:
+                start_lat = point["lat"]
+                start_lng = point["lng"]
+
+        route = await upsert_route(
+            conn,
+            order_id=order_id,
+            drone_id=int(order["drone_id"]),
+            start_lat=float(start_lat),
+            start_lng=float(start_lng),
+            dest_lat=float(order["ship_lat"]),
+            dest_lng=float(order["ship_lng"]),
+            cold_chain_type=str(order.get("cold_chain_type") or ""),
+            priority=payload.priority,
+        )
+        await conn.execute(update(orders).where(orders.c.id == order_id).values(eta_at=route["eta_at"]))
+
+        await order_hub.broadcast(
+            str(order_id),
+            {
+                "type": "route_replanned",
+                "order_id": order_id,
+                "drone_id": order["drone_id"],
+                "route": route,
+                "reason": payload.reason,
+            },
+        )
+        await order_hub.broadcast(
+            "orders",
+            {"type": "order_event", "summary": f"Order {order['order_no']} address updated, route replanned"},
+        )
+
+    return {"ok": True, "data": jsonable_encoder(order)}
 
 
 @router.post("/{order_id}/feedback")

@@ -160,6 +160,25 @@ onMounted(load)
   gap: 12px;
 }
 
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-header__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text-main);
+
+  .el-icon {
+    color: var(--primary);
+  }
+}
+
 .order-no {
   font-family: monospace;
   font-weight: 600;

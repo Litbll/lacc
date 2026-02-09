@@ -22,6 +22,13 @@ export function getCart(): CartItem[] {
 }
 
 /**
+ * 兼容旧代码：获取购物车条目
+ */
+export function getCartItems(): CartItem[] {
+    return getCart();
+}
+
+/**
  * 保存购物车
  */
 function saveCart(cart: CartItem[]): void {

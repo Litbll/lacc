@@ -68,7 +68,7 @@ async def list_flows(
     return {"ok": True, "data": jsonable_encoder(result.mappings().all())}
 
 
-@router.get("/{product_id}")
+@router.get("/{product_id:int}")
 async def get_product_inventory(
     product_id: int,
     conn: AsyncConnection = Depends(get_db),

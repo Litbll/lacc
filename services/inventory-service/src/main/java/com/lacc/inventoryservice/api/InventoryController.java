@@ -6,6 +6,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+
 import java.util.List;
 
 @RestController
@@ -33,5 +36,15 @@ public class InventoryController {
     public ResponseEntity<Void> deductStock(@RequestBody InventoryDto.StockDeductRequest request) {
         inventoryService.deductStock(request);
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/products/categories")
+    public ResponseEntity<List<InventoryDto.ProductCategoryResponse>> getCategories() {
+        List<InventoryDto.ProductCategoryResponse> categories = Arrays.asList(
+                new InventoryDto.ProductCategoryResponse("fruit", "水果"),
+                new InventoryDto.ProductCategoryResponse("seafood", "海鲜"),
+                new InventoryDto.ProductCategoryResponse("dairy", "乳制品"),
+                new InventoryDto.ProductCategoryResponse("meat", "肉类"));
+        return ResponseEntity.ok(categories);
     }
 }

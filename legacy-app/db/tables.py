@@ -61,11 +61,58 @@ admin_accounts = Table(
     Column("username", String(64), nullable=False),
     Column("display_name", String(64), nullable=False),
     Column("role", String(32), nullable=False),
+    Column("department_id", Integer, nullable=True),
+    Column("supervisor_id", Integer, nullable=True),
     Column("hashed_password", String(255), nullable=False),
     Column("is_active", Boolean, nullable=False),
     Column("last_login_at", DateTime, nullable=True),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
+)
+
+departments = Table(
+    "departments",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("name", String(64), nullable=False),
+    Column("parent_id", Integer, nullable=True),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+roles = Table(
+    "roles",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("code", String(64), nullable=False),
+    Column("name", String(64), nullable=False),
+    Column("description", String(255), nullable=True),
+    Column("is_system", Boolean, nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+permissions = Table(
+    "permissions",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("code", String(128), nullable=False),
+    Column("name", String(64), nullable=False),
+    Column("description", String(255), nullable=True),
+)
+
+role_permissions = Table(
+    "role_permissions",
+    metadata,
+    Column("role_id", Integer, primary_key=True),
+    Column("permission_id", Integer, primary_key=True),
+)
+
+admin_account_roles = Table(
+    "admin_account_roles",
+    metadata,
+    Column("admin_account_id", Integer, primary_key=True),
+    Column("role_id", Integer, primary_key=True),
 )
 
 users = Table(
@@ -115,6 +162,19 @@ products = Table(
     Column("updated_at", DateTime, nullable=False),
 )
 
+product_categories = Table(
+    "product_categories",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("code", String(64), nullable=False),
+    Column("name", String(64), nullable=False),
+    Column("description", String(255), nullable=True),
+    Column("is_active", Boolean, nullable=False),
+    Column("sort_order", Integer, nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
 carts = Table(
     "carts",
     metadata,
@@ -140,6 +200,7 @@ drones = Table(
     metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
     Column("drone_code", String(32), nullable=False),
+    Column("sn_code", String(64), nullable=False),
     Column("status", String(24), nullable=False),
     Column("battery_pct", Integer, nullable=False),
     Column("payload_capacity_kg", Float, nullable=False),

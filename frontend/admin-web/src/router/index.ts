@@ -39,6 +39,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '商品管理', icon: 'Goods' },
       },
       {
+        path: 'product-categories',
+        name: 'productCategories',
+        component: () => import('@/modules/products/views/ProductCategoryView.vue'),
+        meta: { title: '分类管理', icon: 'CollectionTag' },
+      },
+      {
         path: 'delivery-points',
         name: 'deliveryPoints',
         component: () => import('@/modules/delivery-points/views/DeliveryPointListView.vue'),
@@ -73,6 +79,30 @@ const routes: RouteRecordRaw[] = [
         name: 'alerts',
         component: () => import('@/modules/alerts/views/AlertListView.vue'),
         meta: { title: '告警中心', icon: 'Warning' },
+      },
+      {
+        path: 'system/employees',
+        name: 'systemEmployees',
+        component: () => import('@/modules/system/views/EmployeeManagementView.vue'),
+        meta: { title: '员工管理', icon: 'UserFilled' },
+      },
+      {
+        path: 'system/consumers',
+        name: 'systemConsumers',
+        component: () => import('@/modules/system/views/ConsumerManagementView.vue'),
+        meta: { title: '消费者管理', icon: 'User' },
+      },
+      {
+        path: 'system/roles',
+        name: 'systemRoles',
+        component: () => import('@/modules/system/views/RoleManagementView.vue'),
+        meta: { title: '角色权限', icon: 'Key' },
+      },
+      {
+        path: 'system/departments',
+        name: 'systemDepartments',
+        component: () => import('@/modules/system/views/DepartmentManagementView.vue'),
+        meta: { title: '部门管理', icon: 'Menu' },
       },
     ],
   },

@@ -10,45 +10,48 @@ services:
       args:
         PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
         PIP_TRUSTED_HOST: pypi.tuna.tsinghua.edu.cn
-    ports: ["8000:8000"]
+    ports: [ "8000:8000" ]
     environment:
-      DATABASE_URL: mysql+asyncmy://root:1234@mysql:3306/yszc
-      REDIS_URL: redis://redis:6379/0
-      SECRET_KEY: change-this
+      # 数据库切换说明：
+      # - 默认连 compose 内的 mysql 服务（mysql:3306）
+      # - 如需连本机 MySQL(3306)：在仓库根目录创建 .env，设置 MYSQL_HOST=host.docker.internal、MYSQL_PORT=3306
+      DATABASE_URL: "${DATABASE_URL:-mysql+asyncmy://${MYSQL_USER:-root}:${MYSQL_PASSWORD:-1234}@${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/${MYSQL_DB:-yszc}?charset=utf8mb4}"
+      REDIS_URL: "${REDIS_URL:-redis://redis:6379/0}"
+      SECRET_KEY: "${SECRET_KEY:-change-this}"
     depends_on:
       mysql:
         condition: service_healthy
       redis:
         condition: service_started
-    networks: [coldchain-net]
+    networks: [ coldchain-net ]
 
   mysql:
     image: mysql:8.0
-    ports: ["3307:3306"]
+    ports: [ "${MYSQL_DOCKER_PORT:-3307}:3306" ]
     environment:
-      MYSQL_DATABASE: yszc
-      MYSQL_ROOT_PASSWORD: 1234
+      MYSQL_DATABASE: "${MYSQL_DB:-yszc}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_PASSWORD:-1234}"
     volumes:
       - ../db/schema.mysql.sql:/docker-entrypoint-initdb.d/schema.sql:ro
-    networks: [coldchain-net]
+    networks: [ coldchain-net ]
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
       interval: 10s
       timeout: 5s
       retries: 10
 
   redis:
     image: redis:7-alpine
-    ports: ["6379:6379"]
-    networks: [coldchain-net]
+    ports: [ "6379:6379" ]
+    networks: [ coldchain-net ]
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.6.1
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
-    ports: ["2181:2181"]
-    networks: [coldchain-net]
+    ports: [ "2181:2181" ]
+    networks: [ coldchain-net ]
 
   kafka:
     image: confluentinc/cp-kafka:7.6.1
@@ -65,71 +68,69 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-    networks: [coldchain-net]
+    networks: [ coldchain-net ]
 
   mqtt:
     image: eclipse-mosquitto:2
-    ports: ["1883:1883"]
-    networks: [coldchain-net]
+    ports: [ "1883:1883" ]
+    networks: [ coldchain-net ]
 
   gateway-service:
     build: ../services/gateway-service
-    ports: ["8080:8080"]
+    ports: [ "8080:8080" ]
     environment:
       SPRING_PROFILES_ACTIVE: dev
-      SPRING_CLOUD_GATEWAY_ROUTES_0_URI: lb://auth-service
-      SPRING_CLOUD_GATEWAY_ROUTES_0_PREDICATES_0: Path=/api/v1/auth/**
     depends_on:
       - auth-service
-    networks: [coldchain-net]
+    networks: [ coldchain-net ]
 
   auth-service:
     build: ../services/auth-service
-    ports: ["8004:8080"]
+    ports: [ "8004:8080" ]
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/yszc?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: 1234
+      SPRING_DATASOURCE_URL: "jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/${MYSQL_DB:-yszc}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8&useUnicode=true"
+      SPRING_DATASOURCE_USERNAME: "${MYSQL_USER:-root}"
+      SPRING_DATASOURCE_PASSWORD: "${MYSQL_PASSWORD:-1234}"
     depends_on:
       mysql:
         condition: service_healthy
-    networks: [coldchain-net]
+    networks: [ coldchain-net ]
 
   order-service:
     build: ../services/order-service
-    ports: ["8001:8080"]
+    ports: [ "8001:8080" ]
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/yszc?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: 1234
+      SPRING_DATASOURCE_URL: "jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/${MYSQL_DB:-yszc}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8&useUnicode=true"
+      SPRING_DATASOURCE_USERNAME: "${MYSQL_USER:-root}"
+      SPRING_DATASOURCE_PASSWORD: "${MYSQL_PASSWORD:-1234}"
     depends_on:
       mysql:
         condition: service_healthy
-    networks: [coldchain-net]
+    networks: [ coldchain-net ]
 
   inventory-service:
     build: ../services/inventory-service
-    ports: ["8002:8080"]
+    ports: [ "8002:8080" ]
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/yszc?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: 1234
+      SPRING_DATASOURCE_URL: "jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/${MYSQL_DB:-yszc}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8&useUnicode=true"
+      SPRING_DATASOURCE_USERNAME: "${MYSQL_USER:-root}"
+      SPRING_DATASOURCE_PASSWORD: "${MYSQL_PASSWORD:-1234}"
     depends_on:
       mysql:
         condition: service_healthy
-    networks: [coldchain-net]
+    networks: [ coldchain-net ]
 
   payment-service:
     build: ../services/payment-service
-    ports: ["8003:8080"]
+    ports: [ "8003:8080" ]
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/yszc?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: 1234
+      SPRING_DATASOURCE_URL: "jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/${MYSQL_DB:-yszc}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8&useUnicode=true"
+      SPRING_DATASOURCE_USERNAME: "${MYSQL_USER:-root}"
+      SPRING_DATASOURCE_PASSWORD: "${MYSQL_PASSWORD:-1234}"
     depends_on:
       mysql:
         condition: service_healthy
-    networks: [coldchain-net]
+    networks: [ coldchain-net ]
 
   analytics-service-python:
     build:
@@ -137,13 +138,13 @@ services:
       args:
         PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
         PIP_TRUSTED_HOST: pypi.tuna.tsinghua.edu.cn
-    ports: ["8101:8000"]
+    ports: [ "8101:8000" ]
     environment:
-      DATABASE_URL: mysql+asyncmy://root:1234@mysql:3306/yszc
+      DATABASE_URL: "${ANALYTICS_DATABASE_URL:-mysql+asyncmy://${MYSQL_USER:-root}:${MYSQL_PASSWORD:-1234}@${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/${MYSQL_DB:-yszc}?charset=utf8mb4}"
     depends_on:
       mysql:
         condition: service_healthy
-    networks: [coldchain-net]
+    networks: [ coldchain-net ]
 
   route-service-python:
     build:
@@ -151,13 +152,13 @@ services:
       args:
         PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
         PIP_TRUSTED_HOST: pypi.tuna.tsinghua.edu.cn
-    ports: ["8102:8000"]
+    ports: [ "8102:8000" ]
     environment:
-      DATABASE_URL: mysql+asyncmy://root:1234@mysql:3306/yszc
+      DATABASE_URL: "${ROUTE_DATABASE_URL:-mysql+asyncmy://${MYSQL_USER:-root}:${MYSQL_PASSWORD:-1234}@${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/${MYSQL_DB:-yszc}?charset=utf8mb4}"
     depends_on:
       mysql:
         condition: service_healthy
-    networks: [coldchain-net]
+    networks: [ coldchain-net ]
 
   iot-service-python:
     build:
@@ -165,10 +166,10 @@ services:
       args:
         PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
         PIP_TRUSTED_HOST: pypi.tuna.tsinghua.edu.cn
-    ports: ["8103:8000"]
+    ports: [ "8103:8000" ]
     environment:
-      DATABASE_URL: mysql+asyncmy://root:1234@mysql:3306/yszc
+      DATABASE_URL: "${IOT_DATABASE_URL:-mysql+asyncmy://${MYSQL_USER:-root}:${MYSQL_PASSWORD:-1234}@${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/${MYSQL_DB:-yszc}?charset=utf8mb4}"
     depends_on:
       mysql:
         condition: service_healthy
-    networks: [coldchain-net]
+    networks: [ coldchain-net ]

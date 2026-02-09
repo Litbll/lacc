@@ -5,8 +5,46 @@ export type AdminAccount = {
   username: string
   display_name: string
   role: string
+  role_codes?: string[]
+  permissions?: string[]
   is_active: boolean
   last_login_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type Department = {
+  id: number
+  name: string
+  parent_id: number | null
+  created_at: string
+  updated_at: string
+}
+
+export type Role = {
+  id: number
+  code: string
+  name: string
+  description: string | null
+  is_system: boolean
+  created_at: string
+  updated_at: string
+  permission_codes?: string[]
+}
+
+export type Employee = AdminAccount & {
+  department?: { id: number; name: string } | null
+  roles?: Array<{ id: number; code: string; name: string }>
+  department_id?: number | null
+  supervisor_id?: number | null
+}
+
+export type ConsumerUser = {
+  id: number
+  name: string
+  phone: string
+  email: string | null
+  is_active: boolean
   created_at: string
   updated_at: string
 }
@@ -33,6 +71,17 @@ export type Product = {
   sales: number
   description: string
   image_url: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type ProductCategory = {
+  id: number
+  code: string
+  name: string
+  description: string | null
+  is_active: boolean
+  sort_order: number
   created_at: string
   updated_at: string
 }
@@ -77,6 +126,7 @@ export type OrderDetail = Order & { items: OrderItem[] }
 export type Drone = {
   id: number
   drone_code: string
+  sn_code: string
   status: string
   battery_pct: number | null
   payload_capacity_kg: number | null
@@ -120,8 +170,10 @@ export type DashboardMetrics = {
   orders_total: number
   orders_by_status: Record<string, number>
   alerts_unacknowledged: number
+  sales_total: number
+  on_time_rate: number
   trends?: Record<
-    'drones_total' | 'drones_in_flight' | 'orders_total' | 'alerts_unacknowledged',
+    'drones_total' | 'drones_in_flight' | 'orders_total' | 'alerts_unacknowledged' | 'sales_total' | 'on_time_rate',
     { pct: number; direction: 'up' | 'down' | 'flat'; label: string }
   >
   series?: {

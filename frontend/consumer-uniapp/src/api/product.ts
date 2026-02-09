@@ -1,4 +1,4 @@
-import { get } from '@/utils/request';
+﻿import { get } from '@/utils/request';
 
 export interface Product {
     id: number;
@@ -13,30 +13,30 @@ export interface Product {
     image_url?: string;
     created_at: string;
     updated_at: string;
-    // UI display properties
     color?: string;
     emoji?: string;
     subtitle?: string;
     isNew?: boolean;
 }
 
-/**
- * 获取商品列表
- */
-export function getProducts(params?: { category?: string; keyword?: string }): Promise<Product[]> {
-    return get<Product[]>('/products', params);
+export interface ProductCategory {
+    id: number | null;
+    code: string;
+    name: string;
 }
 
-/**
- * 获取商品详情
- */
+export function getProducts(params?: { category?: string; keyword?: string }): Promise<Product[]> {
+    const query = {
+        category: params?.category,
+        search: params?.keyword,
+    };
+    return get<Product[]>('/products/list', query);
+}
+
 export function getProductById(id: number): Promise<Product> {
     return get<Product>(`/products/${id}`);
 }
 
-/**
- * 获取分类列表
- */
-export function getCategories(): Promise<string[]> {
-    return get<string[]>('/products/categories');
+export function getCategories(): Promise<ProductCategory[]> {
+    return get<ProductCategory[]>('/products/categories');
 }

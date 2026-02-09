@@ -1,3 +1,6 @@
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +19,19 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60 * 24
     allowed_origins: list[str] = ["*"]
     timezone: str = "Asia/Shanghai"
+
+    @field_validator("database_url")
+    @classmethod
+    def _ensure_mysql_charset(cls, value: str) -> str:
+        if not value or not value.startswith("mysql"):
+            return value
+        parts = urlsplit(value)
+        query = dict(parse_qsl(parts.query, keep_blank_values=True))
+        if "charset" not in query:
+            query["charset"] = "utf8mb4"
+            parts = parts._replace(query=urlencode(query))
+            return urlunsplit(parts)
+        return value
 
 
 settings = Settings()

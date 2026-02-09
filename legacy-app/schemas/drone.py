@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 class DroneOut(BaseModel):
     id: int
     drone_code: str
+    sn_code: str
     status: str
     battery_pct: int
     payload_capacity_kg: float
@@ -22,6 +23,18 @@ class DroneOut(BaseModel):
 class DroneUpdate(BaseModel):
     status: str | None = None
     battery_pct: int | None = Field(default=None, ge=0, le=100)
+    lat: float | None = None
+    lng: float | None = None
+    altitude_m: float | None = None
+    speed_mps: float | None = None
+
+
+class DroneCreate(BaseModel):
+    drone_code: str = Field(..., min_length=1, max_length=32)
+    sn_code: str = Field(..., min_length=1, max_length=64)
+    status: str = Field("idle", min_length=1, max_length=24)
+    battery_pct: int = Field(100, ge=0, le=100)
+    payload_capacity_kg: float = Field(1, ge=0)
     lat: float | None = None
     lng: float | None = None
     altitude_m: float | None = None

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.core.security import get_current_admin
 from app.db.session import get_db
-from app.db.tables import products
+from app.db.tables import product_categories, products
 
 router = APIRouter(prefix="/products")
 
@@ -62,7 +62,38 @@ async def list_products(
     return {"ok": True, "data": jsonable_encoder(data)}
 
 
-@router.get("/{product_id}")
+@router.get("")
+async def list_products_alias(
+    category: str | None = None,
+    search: str | None = None,
+    sort: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    return await list_products(category, search, sort, limit, offset, conn)
+
+
+@router.get("/categories")
+async def list_product_categories(conn: AsyncConnection = Depends(get_db)) -> dict:
+    result = await conn.execute(
+        select(product_categories)
+        .where(product_categories.c.is_active.is_(True))
+        .order_by(product_categories.c.sort_order, product_categories.c.id)
+    )
+    rows = [dict(r) for r in result.mappings().all()]
+    if not rows:
+        fallback = await conn.execute(
+            select(products.c.category)
+            .distinct()
+            .order_by(products.c.category)
+        )
+        rows = [{"id": None, "code": str(r[0]), "name": str(r[0])} for r in fallback.all()]
+    payload = [{"id": r.get("id"), "code": r.get("code"), "name": r.get("name")} for r in rows]
+    return {"ok": True, "data": jsonable_encoder(payload)}
+
+
+@router.get("/{product_id:int}")
 async def get_product(product_id: int, conn: AsyncConnection = Depends(get_db)) -> dict:
     result = await conn.execute(select(products).where(products.c.id == product_id))
     product = result.mappings().first()
@@ -98,7 +129,7 @@ async def create_product(
     return {"ok": True, "data": jsonable_encoder(result.mappings().first())}
 
 
-@router.patch("/{product_id}")
+@router.patch("/{product_id:int}")
 async def update_product(
     product_id: int,
     payload: ProductUpdate,
@@ -124,7 +155,7 @@ async def update_product(
     return {"ok": True, "data": jsonable_encoder(result.mappings().first())}
 
 
-@router.delete("/{product_id}")
+@router.delete("/{product_id:int}")
 async def delete_product(
     product_id: int,
     conn: AsyncConnection = Depends(get_db),

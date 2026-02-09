@@ -1,4 +1,4 @@
-{
+﻿{
   "pages": [
     {
       "path": "pages/index/index",
@@ -49,6 +49,20 @@
       "style": {
         "navigationBarTitleText": "个人中心",
         "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/auth/login",
+      "style": {
+        "navigationBarTitleText": "登录",
+        "navigationBarBackgroundColor": "#f8fafc"
+      }
+    },
+    {
+      "path": "pages/auth/register",
+      "style": {
+        "navigationBarTitleText": "注册",
+        "navigationBarBackgroundColor": "#f8fafc"
       }
     }
   ],

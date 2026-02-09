@@ -38,4 +38,13 @@ public class InventoryDto {
         private Integer stock;
         private String coldChainType;
     }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class ProductCategoryResponse {
+        private String code;
+        private String name;
+    }
 }

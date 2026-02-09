@@ -23,9 +23,8 @@
       </div>
     </div>
 
-    <!-- Main Content Grid -->
-    <div class="main-grid">
-      <!-- Chart Panel -->
+    <!-- Triple Grid -->
+    <div class="triple-grid">
       <el-card class="chart-panel premium-card">
         <template #header>
           <div class="card-header">
@@ -45,33 +44,6 @@
         </div>
       </el-card>
 
-      <!-- Recent Activity Panel -->
-      <el-card class="activity-panel premium-card">
-        <template #header>
-          <div class="card-header">
-            <div class="card-header__title">
-              <el-icon><Icons.Memo /></el-icon>
-              <span>实时系统日志</span>
-            </div>
-          <el-tag size="small" type="success" effect="dark" round>实时</el-tag>
-          </div>
-        </template>
-        <div class="activity-list">
-          <div v-if="recentActivities.length === 0" class="activity-empty">
-            暂无动态，等待实时事件推送…
-          </div>
-          <div v-for="(item, i) in recentActivities" :key="i" class="activity-item">
-            <div class="activity-item__dot" :class="item.type"></div>
-            <div class="activity-item__content">
-              <div class="activity-item__text">{{ item.text }}</div>
-              <div class="activity-item__time">{{ item.time }}</div>
-            </div>
-          </div>
-        </div>
-      </el-card>
-    </div>
-
-    <div class="charts-grid">
       <el-card class="trend-panel premium-card">
         <template #header>
           <div class="card-header">
@@ -87,6 +59,52 @@
         </div>
       </el-card>
 
+      <el-card class="premium-card">
+        <template #header>
+          <div class="card-header">
+            <div class="card-header__title">
+              <el-icon><Icons.Goods /></el-icon>
+              <span>热销商品 TOP 3</span>
+            </div>
+          </div>
+        </template>
+        <el-table :data="topProducts" size="small" height="150" stripe>
+          <el-table-column prop="name" label="商品" min-width="160" show-overflow-tooltip />
+          <el-table-column prop="sales" label="销量" width="90" align="right" />
+          <el-table-column label="评分" width="140">
+            <template #default="{ row }">
+              <el-rate :model-value="Number(row.rating || 0)" disabled allow-half />
+            </template>
+          </el-table-column>
+        </el-table>
+      </el-card>
+    </div>
+
+    <div class="secondary-grid">
+      <el-card class="activity-panel premium-card">
+        <template #header>
+          <div class="card-header">
+            <div class="card-header__title">
+              <el-icon><Icons.Memo /></el-icon>
+              <span>实时系统日志</span>
+            </div>
+            <el-tag size="small" type="success" effect="dark" round>实时</el-tag>
+          </div>
+        </template>
+        <div class="activity-list">
+          <div v-if="recentActivities.length === 0" class="activity-empty">
+            暂无动态，等待实时事件推送…
+          </div>
+          <div v-for="(item, i) in recentActivities" :key="i" class="activity-item">
+            <div class="activity-item__dot" :class="item.type"></div>
+            <div class="activity-item__content">
+              <div class="activity-item__text">{{ item.text }}</div>
+              <div class="activity-item__time">{{ item.time }}</div>
+            </div>
+          </div>
+        </div>
+      </el-card>
+
       <el-card class="bar-panel premium-card">
         <template #header>
           <div class="card-header">
@@ -98,6 +116,37 @@
         </template>
         <div class="chart-compact">
           <div ref="barChartEl" class="mini-chart" />
+        </div>
+      </el-card>
+    </div>
+
+    <div class="support-grid">
+      <el-card class="premium-card">
+        <template #header>
+          <div class="card-header">
+            <div class="card-header__title">
+              <el-icon><Icons.MagicStick /></el-icon>
+              <span>冷链温湿度（近 60 分钟）</span>
+            </div>
+          </div>
+        </template>
+        <div class="chart-compact">
+          <div ref="telemetryChartEl" class="mini-chart" />
+        </div>
+      </el-card>
+
+      <el-card class="premium-card">
+        <template #header>
+          <div class="card-header">
+            <div class="card-header__title">
+              <el-icon><Icons.Location /></el-icon>
+              <span>订单热力（近 2 小时）</span>
+            </div>
+          </div>
+        </template>
+        <div class="heatmap-box">
+          <AMapContainer :zoom="11" view-mode="2D" @map-ready="onHeatMapReady" />
+          <div v-if="orderHeatPoints.length === 0" class="heatmap-empty">暂无订单坐标数据</div>
         </div>
       </el-card>
     </div>
@@ -116,6 +165,7 @@ import * as Icons from '@element-plus/icons-vue'
 import { dashboardApi } from '@/api/modules/dashboard'
 import type { DashboardMetrics } from '@/api/types'
 import { connectHub, type HubSocket } from '@/realtime/ws'
+import AMapContainer from '@/components/AMapContainer.vue'
 
 echarts.use([
   PieChart,
@@ -135,10 +185,14 @@ const lineChartEl = ref<HTMLDivElement | null>(null)
 const lineChartInstance = ref<echarts.ECharts | null>(null)
 const barChartEl = ref<HTMLDivElement | null>(null)
 const barChartInstance = ref<echarts.ECharts | null>(null)
+const telemetryChartEl = ref<HTMLDivElement | null>(null)
+const telemetryChartInstance = ref<echarts.ECharts | null>(null)
 const sockets = ref<HubSocket[]>([])
 let resizeHandler: (() => void) | null = null
 let disposed = false
 let refreshTimer: number | null = null
+let heatMapLayer: any = null
+let heatMapReady = false
 
 function trendFor(key: keyof NonNullable<DashboardMetrics['trends']>) {
   const t = metrics.value?.trends?.[key]
@@ -146,20 +200,39 @@ function trendFor(key: keyof NonNullable<DashboardMetrics['trends']>) {
   return t
 }
 
+const currencyFormatter = new Intl.NumberFormat('zh-CN', {
+  style: 'currency',
+  currency: 'CNY',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+function numberOrZero(value?: number | null) {
+  return Number.isFinite(value as number) ? Number(value) : 0
+}
+
+function formatCurrency(value?: number | null) {
+  return currencyFormatter.format(numberOrZero(value))
+}
+
+function formatPercent(value?: number | null) {
+  return `${numberOrZero(value).toFixed(1)}%`
+}
+
 const kpis = computed(() => [
   {
-    label: '无人机集群',
-    value: metrics.value?.drones_total ?? '0',
-    icon: Icons.Guide,
+    label: '销售额',
+    value: formatCurrency(metrics.value?.sales_total),
+    icon: Icons.Coin,
     glowColor: 'rgba(59, 130, 246, 0.4)',
     iconBg: 'rgba(59, 130, 246, 0.1)',
     iconColor: '#3b82f6',
-    trend: trendFor('drones_total').pct,
-    trendClass: trendFor('drones_total').direction === 'flat' ? 'neutral' : trendFor('drones_total').direction,
-    trendLabel: trendFor('drones_total').label,
+    trend: trendFor('sales_total').pct,
+    trendClass: trendFor('sales_total').direction === 'flat' ? 'neutral' : trendFor('sales_total').direction,
+    trendLabel: trendFor('sales_total').label,
   },
   {
-    label: '活跃航线',
+    label: '在飞无人机',
     value: metrics.value?.drones_in_flight ?? '0',
     icon: Icons.Van,
     glowColor: 'rgba(16, 185, 129, 0.4)',
@@ -181,18 +254,18 @@ const kpis = computed(() => [
     trendLabel: trendFor('orders_total').label,
   },
   {
-    label: '系统告警',
-    value: metrics.value?.alerts_unacknowledged ?? '0',
-    icon: Icons.Bell,
+    label: '按时率',
+    value: formatPercent(metrics.value?.on_time_rate),
+    icon: Icons.Clock,
     glowColor: 'rgba(244, 63, 94, 0.4)',
     iconBg: 'rgba(244, 63, 94, 0.1)',
     iconColor: '#f43f5e',
-    trend: trendFor('alerts_unacknowledged').pct,
+    trend: trendFor('on_time_rate').pct,
     trendClass:
-      trendFor('alerts_unacknowledged').direction === 'flat'
+      trendFor('on_time_rate').direction === 'flat'
         ? 'neutral'
-        : trendFor('alerts_unacknowledged').direction,
-    trendLabel: trendFor('alerts_unacknowledged').label,
+        : trendFor('on_time_rate').direction,
+    trendLabel: trendFor('on_time_rate').label,
   },
 ])
 
@@ -252,6 +325,15 @@ async function refreshMetrics() {
         ],
       })
     }
+    if (!disposed && telemetryChartInstance.value) {
+      telemetryChartInstance.value.setOption({
+        xAxis: { data: coldChainLabels.value },
+        series: [{ data: coldChainTemp.value }, { data: coldChainHumidity.value }],
+      })
+    }
+    if (!disposed && heatMapReady) {
+      updateHeatMap()
+    }
   } catch (e) {
     if (!disposed) {
       ElMessage.error('加载仪表盘数据失败')
@@ -268,6 +350,14 @@ const orderDailyLabels = computed(() => orderDaily.value.map((r) => r.date))
 const orderDailyCreated = computed(() => orderDaily.value.map((r) => r.created))
 const orderDailyDelivered = computed(() => orderDaily.value.map((r) => r.delivered))
 const orderDailyCancelled = computed(() => orderDaily.value.map((r) => r.cancelled))
+
+const coldChainSeries = computed(() => metrics.value?.series?.cold_chain_telemetry ?? [])
+const coldChainLabels = computed(() => coldChainSeries.value.map((r) => r.ts))
+const coldChainTemp = computed(() => coldChainSeries.value.map((r) => r.avg_temp))
+const coldChainHumidity = computed(() => coldChainSeries.value.map((r) => r.avg_humidity))
+
+const topProducts = computed(() => metrics.value?.top?.products ?? [])
+const orderHeatPoints = computed(() => metrics.value?.top?.order_heat_points ?? [])
 
 function initChart() {
   if (disposed || !chartEl.value) return
@@ -288,19 +378,19 @@ function initChart() {
       textStyle: { color: '#1e293b' },
       extraCssText: 'box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-radius: 8px; border: none;'
     },
-    legend: { 
-      orient: 'vertical',
-      right: '5%',
-      top: 'center',
-      itemWidth: 12,
-      itemHeight: 12,
+    legend: {
+      orient: 'horizontal',
+      left: 'center',
+      bottom: 6,
+      itemWidth: 10,
+      itemHeight: 10,
       icon: 'circle'
     },
     series: [
       {
         type: 'pie',
         radius: ['62%', '85%'],
-        center: ['35%', '50%'],
+        center: ['50%', '50%'],
         avoidLabelOverlap: false,
         itemStyle: {
           borderRadius: 10,
@@ -320,8 +410,6 @@ function initChart() {
       }
     ]
   })
-  resizeHandler = () => chartInstance.value?.resize()
-  window.addEventListener('resize', resizeHandler)
 }
 
 function initLineChart() {
@@ -366,12 +454,66 @@ function initBarChart() {
   })
 }
 
+function initTelemetryChart() {
+  if (disposed || !telemetryChartEl.value) return
+  telemetryChartInstance.value?.dispose()
+  telemetryChartInstance.value = echarts.init(telemetryChartEl.value)
+  telemetryChartInstance.value.setOption({
+    grid: { left: 40, right: 20, top: 30, bottom: 30 },
+    tooltip: { trigger: 'axis' },
+    legend: { top: 0, left: 0, textStyle: { color: '#64748b' } },
+    xAxis: { type: 'category', data: coldChainLabels.value, axisLabel: { color: '#64748b' } },
+    yAxis: { type: 'value', axisLabel: { color: '#64748b' }, splitLine: { lineStyle: { color: 'rgba(15,23,42,0.06)' } } },
+    series: [
+      {
+        name: '温度(℃)',
+        type: 'line',
+        smooth: true,
+        data: coldChainTemp.value,
+        lineStyle: { width: 2, color: '#3b82f6' },
+        itemStyle: { color: '#3b82f6' },
+        symbolSize: 5,
+      },
+      {
+        name: '湿度(%)',
+        type: 'line',
+        smooth: true,
+        data: coldChainHumidity.value,
+        lineStyle: { width: 2, color: '#10b981' },
+        itemStyle: { color: '#10b981' },
+        symbolSize: 5,
+      },
+    ],
+  })
+}
+
+function onHeatMapReady({ AMap, map }: { AMap: any; map: any }) {
+  try {
+    heatMapLayer = new AMap.HeatMap(map, {
+      radius: 25,
+      opacity: [0, 0.8],
+      gradient: { 0.3: 'rgb(0, 255, 255)', 0.5: 'rgb(0, 110, 255)', 0.7: 'rgb(100, 0, 255)', 1.0: 'rgb(255, 0, 0)' },
+    })
+    heatMapReady = true
+    updateHeatMap()
+  } catch (e) {
+    console.error('heatmap init failed', e)
+  }
+}
+
+function updateHeatMap() {
+  if (!heatMapLayer) return
+  const data = orderHeatPoints.value.map((p) => ({ lng: p.lng, lat: p.lat, count: 1 }))
+  heatMapLayer.setDataSet({ data, max: 5 })
+}
+
 onMounted(async () => {
   try {
     await refreshMetrics()
     initChart()
     initLineChart()
     initBarChart()
+    initTelemetryChart()
 
     refreshTimer = window.setInterval(refreshMetrics, 10_000)
     sockets.value = [
@@ -392,6 +534,14 @@ onMounted(async () => {
         },
       }),
     ]
+
+    resizeHandler = () => {
+      chartInstance.value?.resize()
+      lineChartInstance.value?.resize()
+      barChartInstance.value?.resize()
+      telemetryChartInstance.value?.resize()
+    }
+    window.addEventListener('resize', resizeHandler)
   } catch (e: any) {
     ElMessage.error('仪表盘初始化失败')
   }
@@ -411,6 +561,7 @@ onBeforeUnmount(() => {
   try {
     lineChartInstance.value?.dispose()
     barChartInstance.value?.dispose()
+    telemetryChartInstance.value?.dispose()
   } catch {}
   if (refreshTimer) {
     window.clearInterval(refreshTimer)
@@ -419,6 +570,7 @@ onBeforeUnmount(() => {
   chartInstance.value = null
   lineChartInstance.value = null
   barChartInstance.value = null
+  telemetryChartInstance.value = null
 })
 </script>
 
@@ -426,7 +578,7 @@ onBeforeUnmount(() => {
 .dashboard {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
   animation: fadeIn 0.6s ease-out;
 }
 
@@ -439,13 +591,13 @@ onBeforeUnmount(() => {
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
+  gap: 12px;
 }
 
 .kpi-card {
   background: var(--app-card-bg);
-  border-radius: 20px;
-  padding: 24px;
+  border-radius: 16px;
+  padding: 16px;
   border: 1px solid var(--app-border);
   position: relative;
   overflow: hidden;
@@ -467,7 +619,7 @@ onBeforeUnmount(() => {
   }
 
   &:hover {
-    transform: translateY(-5px);
+    transform: translateY(-3px);
     box-shadow: var(--shadow-lg);
     border-color: hsla(var(--primary-h), var(--primary-s), var(--primary-l), 0.2);
     
@@ -489,9 +641,9 @@ onBeforeUnmount(() => {
   }
 
   &__value {
-    font-size: 32px;
+    font-size: 26px;
     font-weight: 800;
-    margin: 8px 0;
+    margin: 6px 0;
     color: var(--text-main);
   }
 
@@ -508,8 +660,8 @@ onBeforeUnmount(() => {
   }
 
   &__icon-box {
-    width: 52px;
-    height: 52px;
+    width: 44px;
+    height: 44px;
     border-radius: 14px;
     display: grid;
     place-items: center;
@@ -517,20 +669,26 @@ onBeforeUnmount(() => {
 }
 
 /* Main Content Grid */
-.main-grid {
+.triple-grid {
   display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 24px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
 }
 
-.charts-grid {
+.secondary-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 24px;
+  gap: 16px;
+}
+
+.support-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
 }
 
 .chart-compact {
-  height: 320px;
+  height: 180px;
 }
 
 .mini-chart {
@@ -541,7 +699,7 @@ onBeforeUnmount(() => {
 .premium-card {
   :deep(.el-card__header) {
     border-bottom: 1px solid rgba(15, 23, 42, 0.05);
-    padding: 20px 24px;
+    padding: 14px 16px;
   }
 }
 
@@ -565,7 +723,7 @@ onBeforeUnmount(() => {
 }
 
 .chart-container {
-  height: 400px;
+  height: 200px;
   position: relative;
   display: flex;
   align-items: center;
@@ -579,14 +737,14 @@ onBeforeUnmount(() => {
 
 .chart-overlay {
   position: absolute;
-  left: 35%;
+  left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
   text-align: center;
   pointer-events: none;
   
   &__val {
-    font-size: 36px;
+    font-size: 20px;
     font-weight: 800;
     color: var(--text-main);
     line-height: 1;
@@ -604,8 +762,8 @@ onBeforeUnmount(() => {
 .activity-list {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 10px 0;
+  gap: 8px;
+  padding: 4px 0;
 }
 
 .activity-empty {
@@ -616,7 +774,7 @@ onBeforeUnmount(() => {
 
 .activity-item {
   display: flex;
-  gap: 16px;
+  gap: 12px;
   position: relative;
 
   &::before {
@@ -624,7 +782,7 @@ onBeforeUnmount(() => {
     position: absolute;
     left: 4px;
     top: 20px;
-    bottom: -20px;
+    bottom: -12px;
     width: 2px;
     background: rgba(15, 23, 42, 0.03);
   }
@@ -649,7 +807,7 @@ onBeforeUnmount(() => {
   }
 
   &__text {
-    font-size: 14px;
+    font-size: 13px;
     color: var(--text-main);
     font-weight: 500;
   }
@@ -661,9 +819,33 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (max-width: 1280px) {
+.heatmap-box {
+  position: relative;
+  height: 180px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0b1220;
+}
+
+.heatmap-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(148, 163, 184, 0.95);
+  font-size: 13px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(11, 18, 32, 0.05), rgba(11, 18, 32, 0.2));
+}
+
+@media (max-width: 1440px) {
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-  .main-grid { grid-template-columns: 1fr; }
-  .charts-grid { grid-template-columns: 1fr; }
+  .triple-grid { grid-template-columns: 1fr; }
+  .secondary-grid { grid-template-columns: 1fr; }
+  .support-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 1024px) {
+  .triple-grid { grid-template-columns: 1fr; }
 }
 </style>

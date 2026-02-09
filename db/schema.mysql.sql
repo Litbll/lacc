@@ -1,3 +1,4 @@
+
 -- Low-Altitude Cold-Chain Logistics Platform
 -- MySQL 8.0+ schema (utf8mb4)
 --
@@ -13,7 +14,28 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- ----------------------------
--- Admin accounts
+-- Departments (for employees)
+-- ----------------------------
+DROP TABLE IF EXISTS `departments`;
+CREATE TABLE `departments` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(64) NOT NULL,
+  `parent_id` INT NULL,
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_departments_name` (`name`),
+  KEY `ix_departments_parent_id` (`parent_id`),
+  CONSTRAINT `fk_departments_parent_id` FOREIGN KEY (`parent_id`) REFERENCES `departments` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `departments` (`name`)
+VALUES
+('市场部'), ('采购部'), ('财务部'), ('配送管理部'), ('仓储部'), ('技术部')
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
+
+-- ----------------------------
+-- Admin accounts (employees)
 -- ----------------------------
 DROP TABLE IF EXISTS `admin_accounts`;
 CREATE TABLE `admin_accounts` (
@@ -21,6 +43,8 @@ CREATE TABLE `admin_accounts` (
   `username` VARCHAR(64) NOT NULL,
   `display_name` VARCHAR(64) NOT NULL DEFAULT '管理员',
   `role` VARCHAR(32) NOT NULL DEFAULT 'admin',
+  `department_id` INT NULL,
+  `supervisor_id` INT NULL,
   `hashed_password` VARCHAR(255) NOT NULL,
   `is_active` TINYINT(1) NOT NULL DEFAULT 1,
   `last_login_at` DATETIME(6) NULL,
@@ -28,7 +52,11 @@ CREATE TABLE `admin_accounts` (
   `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_admin_accounts_username` (`username`),
-  KEY `ix_admin_accounts_username` (`username`)
+  KEY `ix_admin_accounts_username` (`username`),
+  KEY `ix_admin_accounts_department_id` (`department_id`),
+  KEY `ix_admin_accounts_supervisor_id` (`supervisor_id`),
+  CONSTRAINT `fk_admin_accounts_department_id` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_admin_accounts_supervisor_id` FOREIGN KEY (`supervisor_id`) REFERENCES `admin_accounts` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `admin_accounts` (`username`, `display_name`, `role`, `hashed_password`, `is_active`)
@@ -39,6 +67,100 @@ ON DUPLICATE KEY UPDATE
   `role` = VALUES(`role`),
   `hashed_password` = VALUES(`hashed_password`),
   `is_active` = VALUES(`is_active`);
+
+-- ----------------------------
+-- RBAC (roles & permissions)
+-- ----------------------------
+DROP TABLE IF EXISTS `admin_account_roles`;
+DROP TABLE IF EXISTS `role_permissions`;
+DROP TABLE IF EXISTS `permissions`;
+DROP TABLE IF EXISTS `roles`;
+
+CREATE TABLE `roles` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(64) NOT NULL,
+  `name` VARCHAR(64) NOT NULL,
+  `description` VARCHAR(255) NULL,
+  `is_system` TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_roles_code` (`code`),
+  KEY `ix_roles_code` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `permissions` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(128) NOT NULL,
+  `name` VARCHAR(64) NOT NULL,
+  `description` VARCHAR(255) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_permissions_code` (`code`),
+  KEY `ix_permissions_code` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `role_permissions` (
+  `role_id` INT NOT NULL,
+  `permission_id` INT NOT NULL,
+  PRIMARY KEY (`role_id`, `permission_id`),
+  KEY `ix_role_permissions_permission_id` (`permission_id`),
+  CONSTRAINT `fk_role_permissions_role_id` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_role_permissions_permission_id` FOREIGN KEY (`permission_id`) REFERENCES `permissions` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `admin_account_roles` (
+  `admin_account_id` INT NOT NULL,
+  `role_id` INT NOT NULL,
+  PRIMARY KEY (`admin_account_id`, `role_id`),
+  KEY `ix_admin_account_roles_role_id` (`role_id`),
+  CONSTRAINT `fk_admin_account_roles_admin_account_id` FOREIGN KEY (`admin_account_id`) REFERENCES `admin_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_admin_account_roles_role_id` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `roles` (`code`, `name`, `description`, `is_system`)
+VALUES
+('super_admin', '超级管理员', '拥有全部权限', 1),
+('market_manager', '市场部经理', '市场部负责人，可管理本部门员工与活动', 1),
+('market_staff', '市场部员工', '负责活动执行、上新等', 1),
+('procurement_manager', '采购部经理', '采购负责人，可审批采购', 1),
+('procurement_staff', '采购部员工', '负责采购执行', 1),
+('finance_manager', '财务部经理', '财务负责人，可查看与导出财务报表', 1),
+('finance_staff', '财务部员工', '负责对账与日常财务处理', 1),
+('delivery_manager', '配送管理部主管', '配送负责人，可调度无人机与配送任务', 1),
+('delivery_staff', '配送调度员', '负责派单与异常处理', 1),
+('warehouse_manager', '仓储管理员', '负责入库/出库/盘点', 1)
+ON DUPLICATE KEY UPDATE
+  `name` = VALUES(`name`),
+  `description` = VALUES(`description`),
+  `is_system` = VALUES(`is_system`);
+
+INSERT INTO `permissions` (`code`, `name`, `description`)
+VALUES
+('system:rbac:read', '查看角色权限', '查看角色/权限/分配关系'),
+('system:rbac:write', '管理角色权限', '创建/编辑角色与权限分配'),
+('system:employee:manage', '管理员工', '创建/编辑/禁用员工账号'),
+('system:consumer:manage', '管理消费者', '查看/禁用/重置消费者账号'),
+('market:manage', '市场管理', '活动/优惠券/会员/上新等'),
+('procurement:manage', '采购管理', '采购申请/审批/采购单'),
+('finance:manage', '财务管理', '收入成本/利润报表/对账'),
+('delivery:manage', '配送管理', '无人机/配送任务/冷链监控'),
+('warehouse:manage', '仓储管理', '库存/入库/出库/流水')
+ON DUPLICATE KEY UPDATE
+  `name` = VALUES(`name`),
+  `description` = VALUES(`description`);
+
+-- 超级管理员：全量权限
+INSERT IGNORE INTO `role_permissions` (`role_id`, `permission_id`)
+SELECT r.id, p.id
+FROM roles r, permissions p
+WHERE r.code = 'super_admin';
+
+-- 默认把 admin 账号绑定为超级管理员（若已存在则忽略）
+INSERT IGNORE INTO `admin_account_roles` (`admin_account_id`, `role_id`)
+SELECT a.id, r.id
+FROM admin_accounts a
+JOIN roles r ON r.code = 'super_admin'
+WHERE a.username = 'admin';
 
 -- ----------------------------
 -- Users & addresses
@@ -81,6 +203,35 @@ CREATE TABLE `addresses` (
 -- ----------------------------
 -- Products
 -- ----------------------------
+DROP TABLE IF EXISTS `product_categories`;
+CREATE TABLE `product_categories` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(64) NOT NULL,
+  `name` VARCHAR(64) NOT NULL,
+  `description` VARCHAR(255) NULL,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `sort_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_product_categories_code` (`code`),
+  UNIQUE KEY `uq_product_categories_name` (`name`),
+  KEY `ix_product_categories_active` (`is_active`),
+  KEY `ix_product_categories_sort` (`sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `product_categories` (`code`, `name`, `description`, `is_active`, `sort_order`)
+VALUES
+('fruit', '水果', '新鲜水果与果切', 1, 10),
+('seafood', '海鲜', '海鲜水产与冷链海产', 1, 20),
+('dairy', '乳制品', '牛奶/酸奶/奶酪', 1, 30),
+('meat', '肉类', '禽畜肉与冷冻肉制品', 1, 40)
+ON DUPLICATE KEY UPDATE
+  `name` = VALUES(`name`),
+  `description` = VALUES(`description`),
+  `is_active` = VALUES(`is_active`),
+  `sort_order` = VALUES(`sort_order`);
+
 DROP TABLE IF EXISTS `products`;
 CREATE TABLE `products` (
   `id` INT NOT NULL AUTO_INCREMENT,
@@ -99,6 +250,19 @@ CREATE TABLE `products` (
   KEY `ix_products_name` (`name`),
   KEY `ix_products_category` (`category`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `products` (
+  `name`, `category`, `price`, `stock`, `cold_chain_type`, `rating`, `sales`, `description`, `image_url`
+)
+VALUES
+('智利车厘子 2kg', 'fruit', 169.00, 320, 'cold', 4.8, 120, '新鲜直达，适合礼赠与家庭分享', NULL),
+('阳澄湖大闸蟹 8只装', 'seafood', 268.00, 120, 'cold', 4.7, 86, '鲜活保鲜，冷链直送', NULL),
+('三文鱼刺身 500g', 'seafood', 128.00, 210, 'cold', 4.6, 98, '深海原切，冷链锁鲜', NULL),
+('安佳纯牛奶 12盒', 'dairy', 58.00, 500, 'normal', 4.5, 220, '日常家庭补给', NULL),
+('进口黄油 250g', 'dairy', 32.50, 260, 'cold', 4.4, 75, '烘焙常备', NULL),
+('黑猪五花肉 1kg', 'meat', 68.00, 180, 'cold', 4.6, 140, '肉质细嫩，适合煎炒炖煮', NULL),
+('牛排组合 1kg', 'meat', 158.00, 140, 'frozen', 4.7, 112, '原切牛排组合', NULL),
+('草莓礼盒 1.5kg', 'fruit', 99.00, 260, 'cold', 4.5, 95, '颗粒饱满，香甜多汁', NULL);
 
 -- ----------------------------
 -- Carts
@@ -140,6 +304,7 @@ DROP TABLE IF EXISTS `drones`;
 CREATE TABLE `drones` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `drone_code` VARCHAR(32) NOT NULL,
+  `sn_code` VARCHAR(64) NOT NULL,
   `status` VARCHAR(24) NOT NULL,
   `battery_pct` INT NOT NULL,
   `payload_capacity_kg` DOUBLE NOT NULL,
@@ -152,9 +317,18 @@ CREATE TABLE `drones` (
   `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_drones_drone_code` (`drone_code`),
+  UNIQUE KEY `uq_drones_sn_code` (`sn_code`),
   KEY `ix_drones_drone_code` (`drone_code`),
   KEY `ix_drones_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `drones` (`drone_code`, `sn_code`, `status`, `battery_pct`, `payload_capacity_kg`, `lat`, `lng`, `altitude_m`, `speed_mps`, `last_seen_at`)
+VALUES
+('DR-001', 'SN-LACC-DR-0001', 'idle', 86, 2.5, 39.909, 116.397, 0, 0, NOW()),
+('DR-002', 'SN-LACC-DR-0002', 'maintenance', 45, 3.0, 39.904, 116.405, 0, 0, NOW()),
+('DR-003', 'SN-LACC-DR-0003', 'in_flight', 72, 2.0, 39.915, 116.389, 120, 12.5, NOW()),
+('DR-004', 'SN-LACC-DR-0004', 'idle', 95, 1.8, 39.908, 116.412, 0, 0, NOW()),
+('DR-005', 'SN-LACC-DR-0005', 'offline', 12, 2.2, NULL, NULL, NULL, NULL, NULL);
 
 CREATE TABLE `drone_telemetry` (
   `id` INT NOT NULL AUTO_INCREMENT,

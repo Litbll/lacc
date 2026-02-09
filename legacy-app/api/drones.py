@@ -7,7 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.db.session import get_db
 from app.db.tables import drone_telemetry, drones, orders
-from app.schemas.drone import DroneUpdate, TelemetryCreate
+from app.schemas.drone import DroneCreate, DroneUpdate, TelemetryCreate
+from app.core.rbac import require_permissions
 from app.services.cold_chain_service import check_temperature
 from app.realtime.manager import drone_hub, order_hub
 
@@ -18,6 +19,25 @@ router = APIRouter(prefix="/drones")
 async def list_drones(conn: AsyncConnection = Depends(get_db)) -> dict:
     result = await conn.execute(select(drones))
     return {"ok": True, "data": jsonable_encoder(result.mappings().all())}
+
+@router.post("")
+async def create_drone(
+    payload: DroneCreate,
+    conn: AsyncConnection = Depends(get_db),
+    _ctx=Depends(require_permissions(["delivery:manage"])),
+) -> dict:
+    now = datetime.utcnow()
+    values = payload.model_dump()
+    values["created_at"] = now
+    values["updated_at"] = now
+    values["last_seen_at"] = None
+    try:
+        result = await conn.execute(insert(drones).values(**values))
+    except Exception:
+        raise HTTPException(status_code=400, detail="无人机编号可能已存在")
+    drone_id = int(result.lastrowid)
+    row = (await conn.execute(select(drones).where(drones.c.id == drone_id))).mappings().first()
+    return {"ok": True, "data": jsonable_encoder(row)}
 
 
 @router.get("/{drone_id}")
@@ -31,7 +51,10 @@ async def get_drone(drone_id: int, conn: AsyncConnection = Depends(get_db)) -> d
 
 @router.patch("/{drone_id}")
 async def update_drone(
-    drone_id: int, payload: DroneUpdate, conn: AsyncConnection = Depends(get_db)
+    drone_id: int,
+    payload: DroneUpdate,
+    conn: AsyncConnection = Depends(get_db),
+    _ctx=Depends(require_permissions(["delivery:manage"])),
 ) -> dict:
     result = await conn.execute(select(drones.c.id).where(drones.c.id == drone_id))
     if not result.first():

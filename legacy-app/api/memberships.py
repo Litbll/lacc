@@ -3,6 +3,7 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.core.security import get_current_user
 from app.db.session import get_db
 from app.db.tables import memberships, orders
 
@@ -23,7 +24,7 @@ def calc_tier(spend: float) -> str:
     return "bronze"
 
 
-@router.get("/{user_id}")
+@router.get("/{user_id:int}")
 async def get_membership(user_id: int, conn: AsyncConnection = Depends(get_db)) -> dict:
     result = await conn.execute(
         select(func.sum(orders.c.total_price)).where(
@@ -50,3 +51,11 @@ async def get_membership(user_id: int, conn: AsyncConnection = Depends(get_db)) 
     result = await conn.execute(select(memberships).where(memberships.c.user_id == user_id).limit(1))
     membership = result.mappings().first()
     return {"ok": True, "data": jsonable_encoder(membership)}
+
+
+@router.get("/me")
+async def get_my_membership(
+    user: dict = Depends(get_current_user),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    return await get_membership(int(user["id"]), conn)

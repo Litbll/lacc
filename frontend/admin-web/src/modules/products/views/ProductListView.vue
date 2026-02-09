@@ -3,8 +3,9 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as Icons from '@element-plus/icons-vue'
 
+import { productCategoriesApi } from '@/api/modules/productCategories'
 import { productsApi, type ProductCreate, type ProductUpdate } from '@/api/modules/products'
-import type { Product } from '@/api/types'
+import type { Product, ProductCategory } from '@/api/types'
 import { parseCsv, toCsv } from '@/utils/csv'
 import { downloadText } from '@/utils/download'
 
@@ -17,12 +18,17 @@ const filters = reactive({
   sort: '',
 })
 
-const categories = [
+const categories = ref<ProductCategory[]>([])
+const categoryFilterOptions = computed(() => [
   { label: '全部', value: '' },
-  { label: '水果', value: 'fruit' },
-  { label: '海鲜', value: 'seafood' },
-  { label: '乳制品', value: 'dairy' },
-  { label: '肉类', value: 'meat' },
+  ...categories.value.filter((c) => c.is_active).map((c) => ({ label: c.name, value: c.code })),
+])
+const categoryOptions = computed(() => categories.value.filter((c) => c.is_active))
+
+const coldChainOptions = [
+  { label: '常温', value: 'normal' },
+  { label: '冷藏', value: 'cold' },
+  { label: '冷冻', value: 'frozen' },
 ]
 
 const sortOptions = [
@@ -33,6 +39,10 @@ const sortOptions = [
 ]
 
 const filtered = computed(() => rows.value)
+const categoryLabelMap = computed(() => Object.fromEntries(categories.value.map((c) => [c.code, c.name])))
+const coldChainLabelMap = computed(() =>
+  Object.fromEntries(coldChainOptions.map((c) => [c.value, c.label])),
+)
 
 const dialogOpen = ref(false)
 const dialogTitle = ref('新建商品')
@@ -47,6 +57,8 @@ const form = reactive<ProductCreate>({
   description: '',
   image_url: null,
 })
+
+const imageInputRef = ref<HTMLInputElement | null>(null)
 
 function resetForm() {
   form.name = ''
@@ -76,6 +88,32 @@ function openEdit(p: Product) {
   form.description = p.description || ''
   form.image_url = p.image_url ?? null
   dialogOpen.value = true
+}
+
+function triggerImagePick() {
+  imageInputRef.value?.click()
+}
+
+async function onPickImageFile(evt: Event) {
+  const input = evt.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  if (!file.type.startsWith('image/')) {
+    ElMessage.warning('请选择图片文件')
+    input.value = ''
+    return
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    ElMessage.warning('图片大小请控制在 2MB 以内')
+    input.value = ''
+    return
+  }
+  const reader = new FileReader()
+  reader.onload = () => {
+    form.image_url = String(reader.result || '')
+  }
+  reader.readAsDataURL(file)
+  input.value = ''
 }
 
 async function submit() {
@@ -132,11 +170,12 @@ function openImport() {
 }
 
 function downloadTemplate() {
+  const sampleCategory = categories.value.find((c) => c.is_active)?.code || 'fruit'
   const headers = ['name', 'category', 'price', 'stock', 'cold_chain_type', 'description', 'image_url']
   const example = [
     {
       name: '示例商品',
-      category: 'fruit',
+      category: sampleCategory,
       price: 12.5,
       stock: 100,
       cold_chain_type: 'cold',
@@ -229,13 +268,18 @@ function exportCurrent() {
 async function load() {
   loading.value = true
   try {
-    rows.value = await productsApi.list({
-      search: filters.search || undefined,
-      category: filters.category || undefined,
-      sort: filters.sort || undefined,
-      limit: 200,
-      offset: 0,
-    })
+    const [categoryList, productList] = await Promise.all([
+      productCategoriesApi.list({ active_only: true }),
+      productsApi.list({
+        search: filters.search || undefined,
+        category: filters.category || undefined,
+        sort: filters.sort || undefined,
+        limit: 200,
+        offset: 0,
+      }),
+    ])
+    categories.value = categoryList
+    rows.value = productList
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.detail || '加载商品失败')
   } finally {
@@ -254,7 +298,7 @@ onMounted(load)
         <div class="filters">
           <el-input v-model="filters.search" placeholder="搜索商品名" clearable @change="load" />
           <el-select v-model="filters.category" placeholder="分类" @change="load">
-            <el-option v-for="c in categories" :key="c.value" :label="c.label" :value="c.value" />
+            <el-option v-for="c in categoryFilterOptions" :key="c.value" :label="c.label" :value="c.value" />
           </el-select>
           <el-select v-model="filters.sort" placeholder="排序" @change="load">
             <el-option v-for="s in sortOptions" :key="s.value" :label="s.label" :value="s.value" />
@@ -270,8 +314,16 @@ onMounted(load)
     <el-table :data="filtered" v-loading="loading" stripe height="calc(100vh - 220px)">
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="name" label="名称" min-width="180" />
-      <el-table-column prop="category" label="分类" width="120" />
-      <el-table-column prop="cold_chain_type" label="冷链类型" width="120" />
+      <el-table-column prop="category" label="分类" width="120">
+        <template #default="{ row }">
+          {{ categoryLabelMap[row.category] || row.category || '—' }}
+        </template>
+      </el-table-column>
+      <el-table-column prop="cold_chain_type" label="冷链类型" width="120">
+        <template #default="{ row }">
+          {{ coldChainLabelMap[row.cold_chain_type] || row.cold_chain_type || '—' }}
+        </template>
+      </el-table-column>
       <el-table-column label="价格" width="120">
         <template #default="{ row }">¥{{ Number(row.price).toFixed(2) }}</template>
       </el-table-column>
@@ -299,26 +351,53 @@ onMounted(load)
         <el-input v-model="form.name" placeholder="商品名称" />
       </el-form-item>
       <el-form-item label="分类">
-        <el-input v-model="form.category" placeholder="例如：fruit / seafood / dairy / meat" />
+        <el-select v-model="form.category" placeholder="选择分类" style="width: 100%">
+          <el-option v-for="c in categoryOptions" :key="c.code" :label="c.name" :value="c.code" />
+        </el-select>
       </el-form-item>
       <el-form-item label="冷链类型">
-        <el-input v-model="form.cold_chain_type" placeholder="例如：cold / frozen / normal" />
+        <el-select v-model="form.cold_chain_type" placeholder="选择冷链类型" style="width: 100%">
+          <el-option v-for="c in coldChainOptions" :key="c.value" :label="c.label" :value="c.value" />
+        </el-select>
       </el-form-item>
-      <el-form-item label="价格/库存">
-        <div class="grid2">
-          <el-input-number v-model="form.price" :min="0" :precision="2" controls-position="right" style="width: 100%" />
-          <el-input-number v-model="form.stock" :min="0" controls-position="right" style="width: 100%" />
+      <el-form-item label="价格">
+        <el-input-number
+          v-model="form.price"
+          :min="0"
+          :precision="2"
+          controls-position="right"
+          style="width: 100%"
+        />
+      </el-form-item>
+      <el-form-item label="库存">
+        <el-input-number v-model="form.stock" :min="0" controls-position="right" style="width: 100%" />
+      </el-form-item>
+      <el-form-item label="销量">
+        <el-input
+          :model-value="String(editingId == null ? 0 : (rows.find(r => r.id === editingId)?.sales ?? 0))"
+          disabled
+        />
+      </el-form-item>
+      <el-form-item label="评分">
+        <div class="form-stack">
+          <div class="rate-row">
+            <el-rate :model-value="Number(editingId == null ? 0 : (rows.find(r => r.id === editingId)?.rating ?? 0))" disabled allow-half />
+            <span class="rate-val">
+              {{ Number(editingId == null ? 0 : (rows.find(r => r.id === editingId)?.rating ?? 0)).toFixed(1) }}
+            </span>
+          </div>
+          <div class="hint">销量随订单完成自动累计；评分按用户评价自动计算平均值。</div>
         </div>
       </el-form-item>
-      <el-form-item label="销量/评分">
-        <div class="grid2">
-          <el-input :model-value="String(editingId == null ? 0 : (rows.find(r => r.id === editingId)?.sales ?? 0))" disabled />
-          <el-rate :model-value="Number(editingId == null ? 0 : (rows.find(r => r.id === editingId)?.rating ?? 0))" disabled allow-half />
+      <el-form-item label="图片">
+        <div class="image-row">
+          <el-input v-model="form.image_url" placeholder="支持粘贴链接或上传图片" clearable />
+          <input ref="imageInputRef" type="file" accept="image/*" @change="onPickImageFile" />
+          <el-button :icon="Icons.Upload" class="upload-btn" @click="triggerImagePick">上传图片</el-button>
         </div>
-        <div class="hint">销量随订单完成自动累计；评分按用户评价自动计算平均值。</div>
-      </el-form-item>
-      <el-form-item label="图片URL">
-        <el-input v-model="form.image_url" placeholder="可选" clearable />
+        <div v-if="form.image_url" class="image-preview">
+          <img :src="form.image_url" alt="预览" />
+        </div>
       </el-form-item>
       <el-form-item label="描述">
         <el-input v-model="form.description" type="textarea" :rows="4" placeholder="可选" />
@@ -365,10 +444,18 @@ onMounted(load)
 
       <el-table v-if="importItems.length" :data="importItems.slice(0, 20)" size="small" height="280">
         <el-table-column prop="name" label="名称" min-width="160" />
-        <el-table-column prop="category" label="分类" width="120" />
+        <el-table-column prop="category" label="分类" width="120">
+          <template #default="{ row }">
+            {{ categoryLabelMap[row.category] || row.category || '—' }}
+          </template>
+        </el-table-column>
         <el-table-column prop="price" label="价格" width="120" />
         <el-table-column prop="stock" label="库存" width="120" />
-        <el-table-column prop="cold_chain_type" label="冷链" width="120" />
+        <el-table-column prop="cold_chain_type" label="冷链" width="120">
+          <template #default="{ row }">
+            {{ coldChainLabelMap[row.cold_chain_type] || row.cold_chain_type || '—' }}
+          </template>
+        </el-table-column>
       </el-table>
       <div v-if="importItems.length > 20" class="hint">仅预览前 20 条，实际会导入全部。</div>
     </div>
@@ -403,6 +490,46 @@ onMounted(load)
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   width: 100%;
+}
+.image-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  width: 100%;
+  align-items: center;
+}
+.image-row input[type='file'] {
+  display: none;
+}
+.upload-btn {
+  border-radius: 12px;
+}
+.image-preview {
+  margin-top: 10px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(15, 23, 42, 0.02);
+  max-width: 240px;
+}
+.image-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.rate-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rate-val {
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.7);
 }
 .hint {
   font-size: 12px;

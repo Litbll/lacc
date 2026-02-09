@@ -2,7 +2,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api import admin, admin_metrics, alerts, appointments, auth, cart, delivery_points, drones, health, inventory, memberships, orders, payments, products, routes, users
+from app.api import admin, admin_metrics, admin_rbac, alerts, appointments, auth, cart, delivery_points, drones, health, inventory, memberships, orders, payments, product_categories, products, routes, users
 from app.core.config import settings
 from app.realtime.manager import drone_hub, order_hub
 
@@ -21,6 +21,7 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 app.include_router(health.router, prefix=settings.api_v1_prefix)
 app.include_router(auth.router, prefix=settings.api_v1_prefix)
 app.include_router(products.router, prefix=settings.api_v1_prefix)
+app.include_router(product_categories.router, prefix=settings.api_v1_prefix)
 app.include_router(cart.router, prefix=settings.api_v1_prefix)
 app.include_router(appointments.router, prefix=settings.api_v1_prefix)
 app.include_router(orders.router, prefix=settings.api_v1_prefix)
@@ -30,6 +31,7 @@ app.include_router(users.router, prefix=settings.api_v1_prefix)
 app.include_router(memberships.router, prefix=settings.api_v1_prefix)
 app.include_router(alerts.router, prefix=settings.api_v1_prefix)
 app.include_router(admin_metrics.router, prefix=settings.api_v1_prefix)
+app.include_router(admin_rbac.router, prefix=settings.api_v1_prefix)
 app.include_router(delivery_points.router, prefix=settings.api_v1_prefix)
 app.include_router(inventory.router, prefix=settings.api_v1_prefix)
 app.include_router(payments.router, prefix=settings.api_v1_prefix)

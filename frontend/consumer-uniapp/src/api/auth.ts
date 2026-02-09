@@ -1,9 +1,16 @@
-import { post, get } from '@/utils/request';
+﻿import { post, get } from '@/utils/request';
 
 export interface LoginRequest {
     phone: string;
     password?: string;
-    code?: string; // 验证码
+    code?: string;
+}
+
+export interface RegisterRequest {
+    name: string;
+    phone: string;
+    password: string;
+    email?: string;
 }
 
 export interface User {
@@ -20,32 +27,24 @@ export interface LoginResponse {
     user: User;
 }
 
-/**
- * 手机号登录
- */
 export function login(data: LoginRequest): Promise<LoginResponse> {
-    return post<LoginResponse>('/auth/login', data);
+    return post<LoginResponse>('/auth/user/login', data);
 }
 
-/**
- * 获取用户信息
- */
+export function register(data: RegisterRequest): Promise<LoginResponse> {
+    return post<LoginResponse>('/auth/user/register', data);
+}
+
 export function getUserInfo(): Promise<User> {
-    return get<User>('/auth/me', undefined, true);
+    return get<User>('/auth/user/me', undefined, true);
 }
 
-/**
- * 退出登录
- */
 export function logout(): Promise<void> {
     uni.removeStorageSync('token');
     uni.removeStorageSync('userInfo');
     return Promise.resolve();
 }
 
-/**
- * 检查登录状态
- */
 export function isLoggedIn(): boolean {
     return !!uni.getStorageSync('token');
 }

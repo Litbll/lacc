@@ -1,6 +1,18 @@
 import { http } from '@/api/http'
 import type { ApiEnvelope, Drone, DroneTelemetry } from '@/api/types'
 
+export type DroneCreate = {
+  drone_code: string
+  sn_code: string
+  status: string
+  battery_pct: number
+  payload_capacity_kg: number
+  lat?: number | null
+  lng?: number | null
+  altitude_m?: number | null
+  speed_mps?: number | null
+}
+
 export const dronesApi = {
   async list(): Promise<Drone[]> {
     const resp = await http.get<ApiEnvelope<Drone[]>>('/api/v1/drones')
@@ -14,5 +26,8 @@ export const dronesApi = {
     const resp = await http.get<ApiEnvelope<DroneTelemetry[]>>(`/api/v1/drones/${id}/telemetry`)
     return resp.data.data
   },
+  async create(payload: DroneCreate): Promise<Drone> {
+    const resp = await http.post<ApiEnvelope<Drone>>('/api/v1/drones', payload)
+    return resp.data.data
+  },
 }
-

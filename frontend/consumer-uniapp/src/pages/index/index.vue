@@ -1,103 +1,112 @@
 <template>
   <view class="container fade-in">
-    <!-- Custom Header: More Stylized -->
+    <!-- Custom Header: More Stylized and Responsive -->
     <view class="header" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="header__content">
         <view class="brand-line">
-          <text class="brand-main">LACC</text>
-          <text class="brand-sub">低空冷链物流</text>
+          <view class="logo-box">
+            <uni-icons type="paperplane-filled" size="24" color="#6366f1"></uni-icons>
+          </view>
+          <view class="text-group">
+            <text class="brand-main">LACC</text>
+            <text class="brand-sub">济南同城 · 鲜活直达</text>
+          </view>
         </view>
         <view class="search-bar glass-light">
-          <uni-icons type="search" size="16" color="#94a3b8"></uni-icons>
-          <text class="placeholder">搜索济南同城鲜活直达...</text>
+          <uni-icons type="search" size="18" color="#94a3b8"></uni-icons>
+          <input class="search-input" placeholder="搜索全球鲜味，低空直送..." placeholder-style="color: #94a3b8; font-size: 26rpx;" />
         </view>
       </view>
     </view>
 
-    <!-- Enhanced Banner: Mesh Gradient Style -->
+    <!-- Enhanced Banner: Dynamic Mesh Gradient -->
     <view class="banner-area">
-      <swiper class="swiper" circular autoplay interval="5000">
+      <swiper class="swiper" circular autoplay interval="6000" indicator-dots indicator-active-color="#fff">
         <swiper-item v-for="(item, index) in banners" :key="index">
           <view class="banner-item" :style="{ background: item.gradient }">
-            <view class="mesh-pattern"></view>
-            <view class="banner-text">
-              <view class="tag-mini">{{ item.tag }}</view>
-              <text class="title">{{ item.title }}</text>
-              <text class="desc">{{ item.desc }}</text>
-              <view class="btn-launch">
-                <text>立即抢购</text>
-                <uni-icons type="right" color="#fff" size="12"></uni-icons>
+            <view class="overlay-mesh"></view>
+            <view class="banner-content">
+              <view class="glass-tag">{{ item.tag }}</view>
+              <view class="title-group">
+                <text class="title">{{ item.title }}</text>
+                <text class="desc">{{ item.desc }}</text>
+              </view>
+              <view class="action-btn">
+                <text>探索鲜活</text>
+                <view class="arrow-circle">
+                  <uni-icons type="right" color="#6366f1" size="12"></uni-icons>
+                </view>
               </view>
             </view>
-            <view class="uav-shadow">🛸</view>
+            <view class="floating-uav">🛸</view>
           </view>
         </swiper-item>
       </swiper>
     </view>
 
-    <!-- Categories: Gradients and Better Typography -->
-    <view class="cate-grid">
-      <view class="cate-item" v-for="c in categories" :key="c.name" @click="handleCateClick(c)">
-        <view class="icon-wrapper" :style="{ background: c.gradient }">
-          <text class="emoji-icon">{{ c.emoji }}</text>
-        </view>
-        <text class="name">{{ c.name }}</text>
-      </view>
-    </view>
-
-    <!-- Promotion Section -->
-    <view class="promo-section">
-      <LaccCard :glass="true" margin="0" padding="false" class="promo-card">
-        <view class="promo-content">
-          <view class="text-side">
-            <text class="p-title">新人专享</text>
-            <text class="p-desc">首单免无人机快递费</text>
+    <!-- Categories: Premium Rounded Cards -->
+    <view class="cate-container">
+      <scroll-view class="cate-scroll" scroll-x shows-horizontal-scroll-indicator="false">
+        <view class="cate-list">
+          <view class="cate-card" v-for="c in categories" :key="c.code" @click="handleCateClick(c)">
+            <view class="icon-box" :style="{ background: c.gradient }">
+              <text class="emoji">{{ c.emoji }}</text>
+            </view>
+            <text class="label">{{ c.name }}</text>
           </view>
-          <view class="p-btn">去领券</view>
         </view>
-      </LaccCard>
+      </scroll-view>
     </view>
 
-    <!-- Hot Products: Expanded and Refined -->
-    <view class="section-header">
-      <view class="left">
-        <text class="title">热门推荐</text>
-        <view class="dot-active"></view>
+    <!-- Hot Products: Modern Grid -->
+    <view class="section-title-box">
+      <view class="title-left">
+        <view class="accent-line"></view>
+        <text class="title">今日推荐</text>
       </view>
-      <text class="more">全部商品 ></text>
+      <text class="more-link" @click="goToAll">查看全部</text>
     </view>
 
     <view class="product-grid">
-      <LaccCard 
+      <view 
         v-for="p in products" 
         :key="p.id" 
-        class="product-card" 
-        :glass="true" 
-        :hover="true"
-        :padding="false"
+        class="card-wrapper"
+        @click="goToDetail(p)"
       >
-        <view class="product-img" :style="{ background: p.color }">
-          <view class="tag-status" v-if="p.isNew">新品</view>
-          <view class="delivery-badge">2H达</view>
-          <text class="img-emoji">{{ p.emoji }}</text>
-        </view>
-        <view class="product-info">
-          <text class="p-name">{{ p.name }}</text>
-          <text class="p-subtitle">{{ p.subtitle }}</text>
-          <view class="p-bottom">
-            <view class="price-box">
-              <text class="currency">¥</text>
-              <text class="value">{{ p.price }}</text>
-            </view>
-            <view class="cart-btn" @click.stop="handleAddToCart(p)">
-              <uni-icons type="plus-filled" color="#6366f1" size="24"></uni-icons>
+        <LaccCard 
+          class="product-card" 
+          :glass="true" 
+          :hover="true"
+          :padding="false"
+        >
+          <view class="img-container" :style="{ background: p.color }">
+            <image v-if="p.image_url" class="main-img" :src="p.image_url" mode="aspectFill"></image>
+            <text v-else class="emoji-placeholder">{{ p.emoji }}</text>
+            <view class="badge-new" v-if="p.isNew">NEW</view>
+            <view class="time-tag">30MIN ⚡</view>
+          </view>
+          <view class="card-info">
+            <text class="name">{{ p.name }}</text>
+            <text class="subtitle">{{ p.subtitle }}</text>
+            <view class="price-row">
+              <view class="price-val">
+                <text class="unit">¥</text>
+                <text class="num">{{ p.price }}</text>
+              </view>
+              <view class="add-cart" @click.stop="handleAddToCart(p)">
+                <uni-icons type="plus" color="#fff" size="16"></uni-icons>
+              </view>
             </view>
           </view>
-        </view>
-      </LaccCard>
+        </LaccCard>
+      </view>
     </view>
 
-    <view class="load-more">—— 已经到底啦 ——</view>
+    <view class="footer-status">
+      <view class="dot"></view>
+      <text>为您甄选全球源头好货</text>
+    </view>
     <view class="safe-area"></view>
   </view>
 </template>
@@ -106,10 +115,10 @@
 import { ref, onMounted } from 'vue';
 import LaccCard from '@/components/LaccCard.vue';
 import { useSystemInfo } from '@/hooks/useSystemInfo';
-import { getProducts, type Product } from '@/api/product';
+import { getCategories, getProducts, type Product, type ProductCategory } from '@/api/product';
 import { addToCart } from '@/utils/cart';
 
-const { statusBarHeight, navHeight, safeAreaBottom } = useSystemInfo();
+const { statusBarHeight } = useSystemInfo();
 
 const loading = ref(false);
 const products = ref<Product[]>([]);
@@ -117,44 +126,57 @@ const products = ref<Product[]>([]);
 const banners = [
   { 
     title: '济南空域全域覆盖', 
-    desc: '低空冷链直达，锁住每一分鲜活', 
+    desc: '低空直达，锁住每一分鲜活', 
     tag: '科技赋能',
-    gradient: 'linear-gradient(135deg, #6366f1, #818cf8)' 
+    gradient: 'linear-gradient(135deg, #4f46e5, #818cf8)' 
   },
   { 
-    title: '生鲜果蔬 1小时达', 
+    title: '海鲜生鲜 1小时达', 
     desc: '无人机配送，告别堵车焦虑', 
-    tag: '极速物流',
-    gradient: 'linear-gradient(135deg, #10b981, #34d399)' 
+    tag: '快如闪电',
+    gradient: 'linear-gradient(135deg, #059669, #34d399)' 
   }
 ];
 
-const categories = [
-  { name: '时令鲜果', emoji: '🍎', gradient: 'linear-gradient(to bottom, #ff9a9e, #fad0c4)' },
-  { name: '肉禽蛋奶', emoji: '🥩', gradient: 'linear-gradient(to bottom, #ffecd2, #fcb69f)' },
-  { name: '海鲜水产', emoji: '🦞', gradient: 'linear-gradient(to bottom, #a1c4fd, #c2e9fb)' },
-  { name: '基地蔬菜', emoji: '🥬', gradient: 'linear-gradient(to bottom, #84fab0, #8fd3f4)' },
-  { name: '乳品烘焙', emoji: '🍞', gradient: 'linear-gradient(to bottom, #fccb90, #d57eeb)' }
+const categories = ref<Array<ProductCategory & { emoji: string; gradient: string }>>([]);
+
+const categoryStyles: Record<string, { emoji: string; gradient: string }> = {
+  fruit: { emoji: '🍎', gradient: 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)' },
+  seafood: { emoji: '🦞', gradient: 'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)' },
+  dairy: { emoji: '🥛', gradient: 'linear-gradient(135deg, #fccb90 0%, #d57eeb 100%)' },
+  meat: { emoji: '🥩', gradient: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)' },
+};
+
+const fallbackStyles = [
+  { emoji: '🥗', gradient: 'linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)' },
+  { emoji: '🥐', gradient: 'linear-gradient(135deg, #ffd3a5 0%, #fd6585 100%)' },
 ];
 
+async function loadCategories() {
+  try {
+    const data = await getCategories();
+    categories.value = data.map((c, index) => {
+      const style = categoryStyles[c.code] || fallbackStyles[index % fallbackStyles.length];
+      return { ...c, ...style };
+    });
+  } catch (error) {
+    console.error('Failed to load categories:', error);
+  }
+}
 
-
-// 加载商品数据
 async function loadProducts() {
   loading.value = true;
   try {
     const data = await getProducts();
-    // 为每个商品添加展示属性
     products.value = data.map((p, index) => ({
       ...p,
-      color: ['#fff1f2', '#eff6ff', '#fffbeb', '#fef2f2', '#f0fdf4', '#fff7ed'][index % 6],
-      emoji: ['🍎', '🐟', '🥝', '🐑', '🥗', '🍺'][index % 6],
-      subtitle: p.description.substring(0, 20),
-      isNew: p.sales < 100
+      color: ['#f8fafc', '#f1f5f9', '#f8fafc', '#f1f5f9'][index % 4],
+      emoji: ['🍒', '🦀', '🐟', '🥛', '🧀', '🥩'][index % 6],
+      subtitle: p.description.length > 15 ? p.description.substring(0, 15) + '...' : p.description,
+      isNew: index < 2
     }));
   } catch (error) {
     console.error('Failed to load products:', error);
-    uni.showToast({ title: '加载商品失败', icon: 'none' });
   } finally {
     loading.value = false;
   }
@@ -162,305 +184,322 @@ async function loadProducts() {
 
 function handleAddToCart(product: Product) {
   addToCart(product, 1);
+  uni.showToast({ title: '已加入购物车', icon: 'none' });
 }
 
 function handleCateClick(c: any) {
+  uni.setStorageSync('selectedCategoryCode', c.code);
+  uni.switchTab({ url: '/pages/category/category' });
+}
+
+function goToDetail(p: Product) {
+  uni.navigateTo({ url: `/pages/goods/detail?id=${p.id}` });
+}
+
+function goToAll() {
   uni.switchTab({ url: '/pages/category/category' });
 }
 
 onMounted(() => {
+  loadCategories();
   loadProducts();
 });
 </script>
 
 <style lang="scss" scoped>
 .container {
-  padding-bottom: 30rpx;
-  background-color: $app-bg;
+  min-height: 100vh;
+  background-color: #f8fafc;
+  padding-bottom: 60rpx;
 }
 
 .header {
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(10px);
-  padding: 20rpx 40rpx;
   position: sticky;
   top: 0;
   z-index: 100;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  padding: 20rpx 40rpx;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.03);
   
   &__content {
     display: flex;
     flex-direction: column;
-    gap: 20rpx;
+    gap: 24rpx;
   }
 }
 
 .brand-line {
   display: flex;
-  align-items: baseline;
-  gap: 12rpx;
+  align-items: center;
+  gap: 20rpx;
   
-  .brand-main {
-    font-size: 42rpx;
-    font-weight: 900;
-    color: #1e1b4b;
-    letter-spacing: -1rpx;
-    background: linear-gradient(to right, #6366f1, #3b82f6);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+  .logo-box {
+    width: 72rpx;
+    height: 72rpx;
+    background: #e0e7ff;
+    border-radius: 20rpx;
+    display: grid;
+    place-items: center;
   }
-  .brand-sub {
-    font-size: 22rpx;
-    color: #64748b;
-    font-weight: 600;
+  
+  .text-group {
+    display: flex;
+    flex-direction: column;
+    .brand-main {
+      font-size: 40rpx;
+      font-weight: 900;
+      color: #1e1b4b;
+      line-height: 1;
+      letter-spacing: 1px;
+    }
+    .brand-sub {
+      font-size: 20rpx;
+      color: #64748b;
+      font-weight: 600;
+      margin-top: 4rpx;
+    }
   }
 }
 
 .search-bar {
   display: flex;
   align-items: center;
-  gap: 16rpx;
-  height: 80rpx;
-  padding: 0 30rpx;
+  gap: 20rpx;
+  height: 84rpx;
+  padding: 0 32rpx;
   background: #f1f5f9;
-  border-radius: 40rpx;
-  border: 1px solid rgba(0, 0, 0, 0.02);
+  border-radius: 42rpx;
   
-  .placeholder {
+  .search-input {
+    flex: 1;
     font-size: 26rpx;
-    color: #94a3b8;
+    color: #1e1b4b;
   }
 }
 
 .banner-area {
   padding: 30rpx 40rpx;
   .swiper {
-    height: 340rpx;
-    border-radius: 40rpx;
+    height: 380rpx;
+    border-radius: 48rpx;
     overflow: hidden;
-    box-shadow: 0 20rpx 50rpx rgba(99, 102, 241, 0.2);
+    box-shadow: 0 30rpx 60rpx rgba(99, 102, 241, 0.15);
   }
   
   .banner-item {
     height: 100%;
     position: relative;
     padding: 60rpx;
-    overflow: hidden;
+    display: flex;
+    align-items: center;
     
-    .mesh-pattern {
+    .overlay-mesh {
       position: absolute;
       inset: 0;
-      background-image: radial-gradient(circle at 2px 2px, rgba(255,255,255,0.1) 1px, transparent 0);
-      background-size: 24px 24px;
+      background-image: radial-gradient(circle at 2px 2px, rgba(255,255,255,0.15) 1px, transparent 0);
+      background-size: 32px 32px;
     }
 
-    .banner-text {
+    .banner-content {
       position: relative;
       z-index: 2;
       color: #fff;
       
-      .tag-mini {
+      .glass-tag {
         display: inline-block;
-        padding: 4rpx 16rpx;
-        background: rgba(255,255,255,0.2);
-        border-radius: 8rpx;
-        font-size: 18rpx;
-        margin-bottom: 20rpx;
-        font-weight: 700;
+        padding: 6rpx 20rpx;
+        background: rgba(255,255,255,0.25);
+        backdrop-filter: blur(4px);
+        border-radius: 12rpx;
+        font-size: 20rpx;
+        font-weight: 800;
+        margin-bottom: 24rpx;
+        border: 1px solid rgba(255,255,255,0.1);
       }
       
-      .title { font-size: 48rpx; font-weight: 900; display: block; line-height: 1.2; text-shadow: 0 4rpx 12rpx rgba(0,0,0,0.1); }
+      .title { font-size: 52rpx; font-weight: 900; display: block; line-height: 1.1; }
       .desc { font-size: 24rpx; margin-top: 16rpx; display: block; opacity: 0.9; }
       
-      .btn-launch {
-        margin-top: 30rpx;
+      .action-btn {
+        margin-top: 40rpx;
         display: inline-flex;
         align-items: center;
-        gap: 8rpx;
-        padding: 12rpx 32rpx;
+        gap: 16rpx;
+        padding: 10rpx 10rpx 10rpx 32rpx;
         background: #fff;
         color: #1e1b4b;
         border-radius: 99rpx;
         font-size: 24rpx;
-        font-weight: 700;
+        font-weight: 800;
+        
+        .arrow-circle {
+          width: 44rpx;
+          height: 44rpx;
+          background: #f1f5f9;
+          border-radius: 22rpx;
+          display: grid;
+          place-items: center;
+        }
       }
     }
     
-    .uav-shadow {
+    .floating-uav {
       position: absolute;
-      right: -20rpx;
-      bottom: -20rpx;
-      font-size: 240rpx;
-      opacity: 0.15;
-      transform: rotate(-15deg);
+      right: 20rpx;
+      bottom: 20rpx;
+      font-size: 180rpx;
+      opacity: 0.2;
+      transform: rotate(-10deg);
+      filter: blur(1px);
     }
   }
 }
 
-.cate-grid {
-  display: flex;
-  justify-content: space-between;
-  padding: 10rpx 40rpx 30rpx;
-  
-  .cate-item {
+.cate-container {
+  padding: 20rpx 0 40rpx;
+  .cate-scroll {
+    white-space: nowrap;
+    padding: 0 40rpx;
+  }
+  .cate-list {
+    display: inline-flex;
+    gap: 32rpx;
+  }
+  .cate-card {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 16rpx;
     
-    .icon-wrapper {
-      width: 104rpx;
-      height: 104rpx;
-      border-radius: 36rpx;
+    .icon-box {
+      width: 120rpx;
+      height: 120rpx;
+      border-radius: 44rpx;
       display: grid;
       place-items: center;
-      box-shadow: 0 12rpx 24rpx rgba(0,0,0,0.06);
-      border: 1px solid rgba(255,255,255,0.8);
-      
-      .emoji-icon { font-size: 48rpx; }
+      box-shadow: 0 16rpx 32rpx rgba(0,0,0,0.05);
+      border: 4rpx solid #fff;
+      .emoji { font-size: 56rpx; }
     }
     
-    .name {
+    .label {
       font-size: 24rpx;
       font-weight: 700;
-      color: #475569;
+      color: #334155;
     }
   }
 }
 
-.promo-section {
-  padding: 0 40rpx 40rpx;
-  
-  .promo-card {
-    background: linear-gradient(to right, #fff, #f8fafc);
-  }
-  
-  .promo-content {
-    padding: 30rpx 40rpx;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    
-    .p-title { font-size: 28rpx; font-weight: 800; color: #1e1b4b; display: block; }
-    .p-desc { font-size: 22rpx; color: #64748b; margin-top: 4rpx; }
-    
-    .p-btn {
-      padding: 12rpx 32rpx;
-      background: #1e1b4b;
-      color: #fff;
-      border-radius: 99rpx;
-      font-size: 22rpx;
-      font-weight: 700;
-    }
-  }
-}
-
-.section-header {
+.section-title-box {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 40rpx 30rpx;
+  padding: 0 44rpx 32rpx;
   
-  .left {
+  .title-left {
     display: flex;
     align-items: center;
-    gap: 12rpx;
-    .title { font-size: 34rpx; font-weight: 900; color: #1e1b4b; }
-    .dot-active { width: 12rpx; height: 12rpx; background: $primary; border-radius: 6rpx; }
+    gap: 16rpx;
+    .accent-line { width: 8rpx; height: 32rpx; background: #6366f1; border-radius: 4rpx; }
+    .title { font-size: 36rpx; font-weight: 900; color: #0f172a; }
   }
-  .more { font-size: 24rpx; color: $text-muted; font-weight: 600; }
+  .more-link { font-size: 24rpx; color: #64748b; font-weight: 600; }
 }
 
 .product-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  padding: 0 30rpx;
-  gap: 16rpx;
+  padding: 0 32rpx;
+  gap: 24rpx;
+}
+
+.card-wrapper {
+  perspective: 1000px;
 }
 
 .product-card {
+  border-radius: 40rpx;
   overflow: hidden;
-  border: none;
-  box-shadow: 0 20rpx 40rpx rgba(0,0,0,0.03);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  
+  &:active { transform: scale(0.96); }
 }
 
-.product-img {
-  height: 280rpx;
+.img-container {
+  height: 320rpx;
   position: relative;
   display: grid;
   place-items: center;
   
-  .img-emoji { font-size: 100rpx; }
-
-  .tag-status {
+  .main-img { width: 100%; height: 100%; }
+  .emoji-placeholder { font-size: 110rpx; }
+  
+  .badge-new {
     position: absolute;
-    top: 20rpx;
-    left: 20rpx;
-    background: $primary;
+    top: 24rpx;
+    left: 24rpx;
+    padding: 4rpx 16rpx;
+    background: #6366f1;
     color: #fff;
     font-size: 18rpx;
-    font-weight: 800;
-    padding: 4rpx 16rpx;
-    border-radius: 8rpx;
+    font-weight: 900;
+    border-radius: 10rpx;
   }
   
-  .delivery-badge {
+  .time-tag {
     position: absolute;
-    bottom: 20rpx;
-    right: 20rpx;
+    bottom: 24rpx;
+    right: 24rpx;
+    padding: 6rpx 16rpx;
     background: rgba(255,255,255,0.9);
     backdrop-filter: blur(4px);
-    color: #1e1b4b;
+    border-radius: 30rpx;
     font-size: 18rpx;
     font-weight: 800;
-    padding: 6rpx 12rpx;
-    border-radius: 8rpx;
+    color: #1e1b4b;
   }
 }
 
-.product-info {
+.card-info {
   padding: 24rpx;
   
-  .p-name {
-    font-size: 28rpx;
-    font-weight: 800;
-    color: #1e1b4b;
-    display: block;
-    line-height: 1.2;
-  }
+  .name { font-size: 30rpx; font-weight: 900; color: #1e1b4b; display: block; }
+  .subtitle { font-size: 22rpx; color: #94a3b8; display: block; margin-top: 8rpx; }
   
-  .p-subtitle {
-    font-size: 20rpx;
-    color: #94a3b8;
-    margin-top: 8rpx;
-    display: block;
-  }
-  
-  .p-bottom {
-    margin-top: 30rpx;
+  .price-row {
+    margin-top: 32rpx;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    
+    .price-val {
+      .unit { font-size: 24rpx; color: #6366f1; font-weight: 800; }
+      .num { font-size: 44rpx; color: #6366f1; font-weight: 900; margin-left: 4rpx; }
+    }
+    
+    .add-cart {
+      width: 64rpx;
+      height: 64rpx;
+      background: #6366f1;
+      border-radius: 20rpx;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8rpx 20rpx rgba(99, 102, 241, 0.3);
+    }
   }
+}
+
+.footer-status {
+  padding: 80rpx 0 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20rpx;
   
-  .price-box {
-    display: flex;
-    align-items: baseline;
-    gap: 4rpx;
-    .currency { font-size: 20rpx; color: $primary; font-weight: 800; }
-    .value { font-size: 38rpx; color: $primary; font-weight: 900; }
-  }
+  .dot { width: 10rpx; height: 10rpx; background: #cbd5e1; border-radius: 5rpx; }
+  text { font-size: 22rpx; color: #94a3b8; font-weight: 600; letter-spacing: 2rpx; }
 }
 
-.load-more {
-  text-align: center;
-  padding: 60rpx 0;
-  font-size: 24rpx;
-  color: #cbd5e1;
-  font-weight: 600;
-}
-
-.safe-area { 
-  height: 40rpx; 
-  @include safe-bottom;
-}
+.safe-area { @include safe-bottom; height: 40rpx; }
 </style>

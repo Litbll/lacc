@@ -120,9 +120,11 @@ function handleLogout() {
       <section class="content">
         <router-view v-slot="{ Component }">
           <transition name="fade" mode="out-in">
-            <ErrorBoundary :key="String(route.fullPath)">
-              <component :is="Component" />
-            </ErrorBoundary>
+            <div class="route-container" :key="String(route.fullPath)">
+              <ErrorBoundary>
+                <component :is="Component" />
+              </ErrorBoundary>
+            </div>
           </transition>
         </router-view>
       </section>
@@ -136,6 +138,10 @@ function handleLogout() {
   height: 100vh;
   background-color: var(--app-bg);
   overflow: hidden;
+}
+
+.route-container {
+  min-height: 100%;
 }
 
 .sider {

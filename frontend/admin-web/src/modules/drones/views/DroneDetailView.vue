@@ -11,6 +11,7 @@
       <div class="detail-info">
         <el-descriptions v-if="drone" :column="2" border>
           <el-descriptions-item label="编号">{{ drone.drone_code }}</el-descriptions-item>
+          <el-descriptions-item label="S/N码">{{ drone.sn_code }}</el-descriptions-item>
           <el-descriptions-item label="状态">
             <el-tag :type="drone.status === 'FLYING' ? 'success' : 'info'">{{ drone.status }}</el-tag>
           </el-descriptions-item>
