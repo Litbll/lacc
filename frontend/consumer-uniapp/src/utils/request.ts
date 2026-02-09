@@ -5,7 +5,7 @@
  * - 兼容后端返回：{ ok: true, data } / { code, message, data } / 直接数组
  */
 
-const BASE_URL = 'http://localhost:8000/api/v1';
+export const API_BASE_URL = 'http://localhost:8000/api/v1';
 
 let isRedirectingToLogin = false;
 function redirectToLoginOnce() {
@@ -44,7 +44,7 @@ function extractErrorMessage(payload: any, status: number): string {
             // FastAPI validation errors: { detail: [ { msg } ... ] }
             if (Array.isArray(payload.detail)) {
                 const msgs = payload.detail
-                    .map((d) => (d && typeof d.msg === 'string' ? d.msg : ''))
+                    .map((d: any) => (d && typeof d.msg === 'string' ? d.msg : ''))
                     .filter(Boolean);
                 if (msgs.length) return msgs.join('；');
             }
@@ -70,7 +70,7 @@ export function request<T = any>(options: RequestOptions): Promise<T> {
 
     return new Promise((resolve, reject) => {
         uni.request({
-            url: `${BASE_URL}${url}`,
+            url: `${API_BASE_URL}${url}`,
             method,
             data,
             header: {

@@ -12,10 +12,10 @@
             <text class="brand-sub">济南同城 · 鲜活直达</text>
           </view>
         </view>
-        <view class="search-bar glass-light">
-          <uni-icons type="search" size="18" color="#94a3b8"></uni-icons>
-          <input class="search-input" placeholder="搜索全球鲜味，低空直送..." placeholder-style="color: #94a3b8; font-size: 26rpx;" />
-        </view>
+      <view class="search-bar glass-light">
+        <uni-icons type="search" size="18" color="#94a3b8"></uni-icons>
+        <input class="search-input" placeholder="搜索全球鲜味，低空直送..." placeholder-style="color: #94a3b8; font-size: 26rpx;" />
+      </view>
       </view>
     </view>
 
@@ -31,8 +31,8 @@
                 <text class="title">{{ item.title }}</text>
                 <text class="desc">{{ item.desc }}</text>
               </view>
-              <view class="action-btn">
-                <text>探索鲜活</text>
+              <view class="action-btn pressable">
+                <text>立即选购</text>
                 <view class="arrow-circle">
                   <uni-icons type="right" color="#6366f1" size="12"></uni-icons>
                 </view>
@@ -48,7 +48,7 @@
     <view class="cate-container">
       <scroll-view class="cate-scroll" scroll-x shows-horizontal-scroll-indicator="false">
         <view class="cate-list">
-          <view class="cate-card" v-for="c in categories" :key="c.code" @click="handleCateClick(c)">
+          <view class="cate-card pressable" v-for="c in categories" :key="c.code" @click="handleCateClick(c)">
             <view class="icon-box" :style="{ background: c.gradient }">
               <text class="emoji">{{ c.emoji }}</text>
             </view>
@@ -64,7 +64,7 @@
         <view class="accent-line"></view>
         <text class="title">今日推荐</text>
       </view>
-      <text class="more-link" @click="goToAll">查看全部</text>
+      <text class="more-link pressable" @click="goToAll">查看全部</text>
     </view>
 
     <view class="product-grid">
@@ -83,8 +83,8 @@
           <view class="img-container" :style="{ background: p.color }">
             <image v-if="p.image_url" class="main-img" :src="p.image_url" mode="aspectFill"></image>
             <text v-else class="emoji-placeholder">{{ p.emoji }}</text>
-            <view class="badge-new" v-if="p.isNew">NEW</view>
-            <view class="time-tag">30MIN ⚡</view>
+            <view class="badge-new" v-if="p.isNew">新品</view>
+            <view class="time-tag">30分钟极速达</view>
           </view>
           <view class="card-info">
             <text class="name">{{ p.name }}</text>
@@ -94,9 +94,7 @@
                 <text class="unit">¥</text>
                 <text class="num">{{ p.price }}</text>
               </view>
-              <view class="add-cart" @click.stop="handleAddToCart(p)">
-                <uni-icons type="plus" color="#fff" size="16"></uni-icons>
-              </view>
+              <image class="add-cart-icon" src="/static/icons/add_shopping_carts.png" mode="aspectFit" @click.stop="handleAddToCart(p)"></image>
             </view>
           </view>
         </LaccCard>
@@ -217,10 +215,10 @@ onMounted(() => {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
+  background: rgba(248, 250, 252, 0.85);
+  backdrop-filter: blur(14px) saturate(160%);
   padding: 20rpx 40rpx;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+  border-bottom: 1px solid rgba(2, 6, 23, 0.04);
   
   &__content {
     display: flex;
@@ -474,18 +472,15 @@ onMounted(() => {
     align-items: center;
     
     .price-val {
-      .unit { font-size: 24rpx; color: #6366f1; font-weight: 800; }
-      .num { font-size: 44rpx; color: #6366f1; font-weight: 900; margin-left: 4rpx; }
+      .unit { font-size: 24rpx; color: #6366f1; font-weight: 600; }
+      .num { font-size: 40rpx; color: #6366f1; font-weight: 700; margin-left: 4rpx; }
     }
     
-    .add-cart {
-      width: 64rpx;
-      height: 64rpx;
-      background: #6366f1;
-      border-radius: 20rpx;
-      display: grid;
-      place-items: center;
-      box-shadow: 0 8rpx 20rpx rgba(99, 102, 241, 0.3);
+    .add-cart-icon {
+      width: 56rpx;
+      height: 56rpx;
+      transition: transform 0.2s ease;
+      &:active { transform: scale(0.9); }
     }
   }
 }

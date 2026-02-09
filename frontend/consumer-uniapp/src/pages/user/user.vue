@@ -1,9 +1,12 @@
 ﻿<template>
-+  <view class="container fade-in">
-    <!-- Hero Header (压缩高度) -->
+  <view class="container fade-in">
+    <!-- Immersive Header (Compressed Height) -->
     <view class="user-hero" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="hero-overlay"></view>
-
+      <view class="hero-bg">
+        <view class="mesh-1"></view>
+        <view class="mesh-2"></view>
+      </view>
+      
       <view class="header-nav">
         <text class="page-title">个人中心</text>
         <view class="top-icons">
@@ -12,55 +15,55 @@
         </view>
       </view>
 
-      <view class="user-info-section" @click="checkLogin">
-        <view class="avatar-box">
-          <view class="avatar-rim"></view>
+      <view class="user-info-section" @click="handleAvatarClick">
+        <view class="avatar-group">
+          <view class="avatar-glow"></view>
           <view class="avatar glass-light">
-            <text class="emoji">{{ avatarEmoji }}</text>
+            <image v-if="avatarUrl" class="avatar-img" :src="avatarUrl" mode="aspectFill" />
+            <text v-else class="emoji">{{ avatarEmoji }}</text>
           </view>
         </view>
 
-        <view class="user-text">
+        <view class="user-meta">
           <text class="name">{{ displayName }}</text>
-          <view class="membership-badge" v-if="userInfo && membership">
-            <uni-icons type="vip-filled" size="14" color="#fcd34d"></uni-icons>
-            <text>{{ tierLabel }} · 积分 {{ pointsText }}</text>
+          <view class="badge-row" v-if="userInfo && membership">
+            <view class="tier-tag">
+              <uni-icons type="vip-filled" size="12" color="#fcd34d"></uni-icons>
+              <text>{{ tierLabel }}</text>
+            </view>
           </view>
-          <text v-else class="login-prompt">济南同城 · 低空直送 · 点击立即登录</text>
+          <text v-else class="login-tips">探索极速鲜活之旅</text>
         </view>
       </view>
 
-      <view class="stats-grid">
-        <view class="stat-card glass-light">
-          <text class="val">￥{{ balanceText }}</text>
-          <text class="label">我的余额</text>
-        </view>
-        <view class="stat-card glass-light">
-          <text class="val">{{ couponsText }}</text>
-          <text class="label">优惠券</text>
-        </view>
-        <view class="stat-card glass-light">
-          <text class="val">{{ pointsText }}</text>
-          <text class="label">鲜活积分</text>
+      <!-- Stats Pill Overlay -->
+      <view class="stats-pills">
+        <view class="pill glass-light" v-for="s in [
+          { val: '¥' + balanceText, label: '账户余额' },
+          { val: couponsText, label: '优惠券' },
+          { val: pointsText, label: '鲜活积分' }
+        ]" :key="s.label">
+          <text class="v">{{ s.val }}</text>
+          <text class="l">{{ s.label }}</text>
         </view>
       </view>
     </view>
 
     <view class="main-body">
-      <!-- 我的订单 -->
-      <view class="section-card glass shadow-sm">
-        <view class="section-header">
-          <text class="s-title">我的订单</text>
-          <view class="s-more" @click="goToOrders('all')">
-            <text>全部订单</text>
-            <uni-icons type="right" size="12" color="#94a3b8"></uni-icons>
+      <!-- Order Quick Entry -->
+      <view class="feature-card glass-modern">
+        <view class="card-head">
+          <text class="title">我的订单</text>
+          <view class="more" @click="goToOrders('all')">
+            <text>查看全部</text>
+            <uni-icons type="right" size="10" color="#94a3b8"></uni-icons>
           </view>
         </view>
-
-        <view class="order-status-bar">
-          <view class="status-item" v-for="s in orderStatus" :key="s.label" @click="goToOrders(s.type)">
-            <view class="icon-wrap">
-              <text class="icon-emoji">{{ s.emoji }}</text>
+        
+        <view class="order-grid">
+          <view class="grid-item" v-for="s in orderStatus" :key="s.label" @click="goToOrders(s.type)">
+            <view class="icon-sq">
+              <text class="emoji">{{ s.emoji }}</text>
               <view class="badge" v-if="userInfo && s.count > 0">{{ s.count }}</view>
             </view>
             <text class="label">{{ s.label }}</text>
@@ -68,36 +71,39 @@
         </view>
       </view>
 
-      <!-- 会员卡 banner -->
-      <view class="vip-card">
-        <view class="vip-glow"></view>
-        <view class="vip-info">
-          <text class="v-title">LACC 尊享月卡</text>
-          <text class="v-desc">无人机全城配送 0 元起 · 极速加急特权</text>
-        </view>
-        <view class="v-btn" @click="checkLogin">立即领券</view>
-      </view>
-
-      <!-- 功能菜单 -->
-      <view class="menu-group">
-        <view class="menu-item glass shadow-sm" v-for="(m, index) in menus" :key="index" @click="handleMenuClick(m)">
-          <view class="m-left">
-            <view class="m-icon-box" :style="{ background: m.color }">
-              <uni-icons :type="m.icon" size="18" color="#fff"></uni-icons>
-            </view>
-            <text class="m-label">{{ m.label }}</text>
+      <!-- Premium Membership Banner -->
+      <view class="vip-banner shadow-premium">
+        <view class="vip-content">
+          <view class="vip-text">
+            <text class="t1">LACC 尊享月卡</text>
+            <text class="t2">获享无人机 0 元配送起</text>
           </view>
-          <uni-icons type="right" size="14" color="#cbd5e1"></uni-icons>
+        <view class="vip-btn pressable" @click="checkLogin">立即开启</view>
+        </view>
+        <view class="uav-shadow">🛸</view>
+      </view>
+
+      <!-- Tool Grid (Newly Designed) -->
+      <view class="tools-section">
+        <text class="tool-title">常用工具</text>
+        <view class="tool-grid">
+          <view class="tool-pill glass" v-for="(m, index) in menus" :key="index" @click="handleMenuClick(m)">
+            <image class="tool-icon-img" :src="m.icon" mode="aspectFit"></image>
+            <text class="tool-label">{{ m.label }}</text>
+          </view>
         </view>
       </view>
 
-      <view class="logout-btn-wrap" v-if="userInfo">
-        <view class="logout-btn" @click="handleLogout">退出登录</view>
+      <view class="logout-section" v-if="userInfo">
+        <view class="btn-logout pressable" @click="handleLogout">
+          <uni-icons type="undo-filled" size="18" color="#f43f5e"></uni-icons>
+          <text>退出登录</text>
+        </view>
       </view>
     </view>
 
-    <view class="footer-note">—— 济南低空冷链 · 守护每一份鲜活 ——</view>
-    <view class="safe-area-pad"></view>
+    <view class="footer-sign">LACC · 低空冷链 · 济南同城</view>
+    <view class="safe-bottom"></view>
   </view>
 </template>
 
@@ -107,28 +113,30 @@ import { onShow } from '@dcloudio/uni-app';
 import { useSystemInfo } from '@/hooks/useSystemInfo';
 import { getUserInfo, isLoggedIn, logout, type User } from '@/api/auth';
 import { getMyMembership, type Membership } from '@/api/membership';
+import { getMyAvatarUrl, uploadMyAvatar } from '@/api/files';
 
 const { statusBarHeight } = useSystemInfo();
 
 const userInfo = ref<User | null>(null);
 const membership = ref<Membership | null>(null);
-const stats = ref({ balance: 0, coupons: 0, points: 0 });
+const avatarUrl = ref<string>('');
+const stats = ref({ balance: 0.0, coupons: 0, points: 0 });
 
 const orderStatus = [
   { label: '待付款', emoji: '💳', type: 'pending', count: 0 },
   { label: '待接单', emoji: '📦', type: 'wait', count: 0 },
-  { label: '配送中', emoji: '🛩️', type: 'shipping', count: 0 },
-  { label: '已完成', emoji: '✅', type: 'done', count: 0 },
-  { label: '售后/退款', emoji: '🧾', type: 'refund', count: 0 },
+  { label: '配送中', emoji: '🛸', type: 'shipping', count: 1 },
+  { label: '待评价', emoji: '✨', type: 'comment', count: 0 },
+  { label: '售后', emoji: '🛠️', type: 'refund', count: 0 },
 ];
 
 const menus = [
-  { label: '配送地址管理', icon: 'location-filled', color: '#6366f1' },
-  { label: '温控偏好设置', icon: 'snow', color: '#10b981' },
-  { label: '冷链物流追踪', icon: 'map-filled', color: '#3b82f6' },
-  { label: '我的优惠券', icon: 'gift-filled', color: '#f43f5e' },
-  { label: '飞行高度限制查询', icon: 'info-filled', color: '#f59e0b' },
-  { label: '在线客服', icon: 'chat-filled', color: '#8b5cf6' },
+  { label: '地址管理', icon: '/static/icons/address.png' },
+  { label: '温控偏好', icon: '/static/icons/temperature_contral.png' },
+  { label: '物流追踪', icon: '/static/icons/express.png' },
+  { label: '领券中心', icon: '/static/icons/discount.png' },
+  { label: '服务帮助', icon: '/static/icons/service.png' },
+  { label: '更多设置', icon: '/static/icons/setting.png' },
 ];
 
 function formatInt(value: number): string {
@@ -138,62 +146,64 @@ function formatInt(value: number): string {
 
 const avatarEmoji = computed(() => {
   if (!userInfo.value) return '👥';
-  const pool = ['👨‍🚀', '👩‍🚀', '👨‍💼', '👩‍💼'];
-  const idx = (userInfo.value.id || 0) % pool.length;
-  return pool[idx];
+  const pool = ['👨‍🚀', '👩‍🚀', '🦄', '🐳'];
+  return pool[(userInfo.value.id || 0) % pool.length];
 });
 
 const displayName = computed(() => {
-  if (!userInfo.value) return '登录 LACC 开启鲜活';
+  if (!userInfo.value) return '未登录用户';
   return userInfo.value.name || userInfo.value.phone;
 });
 
 const tierLabel = computed(() => {
-  const tier = membership.value?.tier;
-  if (tier === 'platinum') return '铂金会员';
-  if (tier === 'gold') return '黄金会员';
-  if (tier === 'silver') return '白银会员';
-  return '青铜会员';
+  const tier = membership.value?.tier ?? '';
+  const map: Record<string, string> = {
+    platinum: '铂金精英',
+    gold: '黄金会员',
+    silver: '白银会员',
+    bronze: '新晋成员',
+  };
+  return map[tier] ?? '普通会员';
 });
 
-const balanceText = computed(() => {
-  const v = Number.isFinite(stats.value.balance) ? Math.max(0, stats.value.balance) : 0;
-  const fixed = v.toFixed(1);
-  return fixed.endsWith('.0') ? fixed.slice(0, -2) : fixed;
-});
-const couponsText = computed(() => formatInt(stats.value.coupons));
-const pointsText = computed(() => formatInt(stats.value.points));
+const balanceText = computed(() => (stats.value.balance || 0).toFixed(1));
+const couponsText = computed(() => formatInt(stats.value.coupons || 0));
+const pointsText = computed(() => formatInt(stats.value.points || 0));
 
 function checkLogin() {
-  if (!userInfo.value) {
-    uni.navigateTo({ url: '/pages/auth/login' });
-  }
+  if (!userInfo.value) uni.navigateTo({ url: '/pages/auth/login' });
 }
 
 function handleSettings() {
   if (!userInfo.value) return checkLogin();
-  uni.showActionSheet({
-    itemList: ['个人资料', '隐私设置', '关于我们'],
-    success: (res) => {
-      console.log('Select:', res.tapIndex);
-    },
-  });
+  uni.showActionSheet({ itemList: ['修改资料', '账户安全', '注销账户'], success: (r) => console.log(r) });
 }
 
 function goToOrders(type: string) {
   if (!userInfo.value) return checkLogin();
-  console.log('Go to orders:', type);
+  uni.navigateTo({ url: `/pages/user/order-list?status=${type}` });
 }
 
 function handleMenuClick(menu: any) {
   if (!userInfo.value) return checkLogin();
-  uni.showToast({ title: `功能「${menu.label}」开发中`, icon: 'none' });
+  const routes: Record<string, string> = {
+    '地址管理': '/pages/user/address-list',
+    '温控偏好': '/pages/user/temperature-preference',
+    '物流追踪': '/pages/user/logistics-track',
+    '领券中心': '/pages/user/coupon-center',
+    '服务帮助': '/pages/user/service-help',
+    '更多设置': '/pages/user/settings',
+  };
+  const url = routes[menu.label];
+  if (url) {
+    uni.navigateTo({ url });
+  }
 }
 
 function handleLogout() {
   uni.showModal({
-    title: '退出确认',
-    content: '退出登录后将无法同步订单与会员权益。',
+    title: '退出登录',
+    content: '确认退出 LACC 吗？',
     confirmColor: '#f43f5e',
     success: (res) => {
       if (res.confirm) {
@@ -203,70 +213,82 @@ function handleLogout() {
         stats.value = { balance: 0, coupons: 0, points: 0 };
         uni.showToast({ title: '已安全退出', icon: 'success' });
       }
-    },
+    }
   });
 }
 
 async function refreshUserContext() {
-  if (!isLoggedIn()) {
-    userInfo.value = null;
-    membership.value = null;
-    stats.value = { balance: 0, coupons: 0, points: 0 };
-    return;
-  }
-
+  if (!isLoggedIn()) return;
   try {
     const user = await getUserInfo();
     userInfo.value = user;
-    uni.setStorageSync('userInfo', user);
-  } catch {
-    userInfo.value = null;
-    membership.value = null;
-    stats.value = { balance: 0, coupons: 0, points: 0 };
-    return;
-  }
-
-  // 未登录显示 0；登录后根据账户同步（当前实现：积分来自会员系统）
-  stats.value.balance = 0;
-  stats.value.coupons = 0;
-
-  try {
     membership.value = await getMyMembership();
-    stats.value.points = Number(membership.value?.points || 0);
-  } catch {
-    membership.value = null;
-    stats.value.points = 0;
+    stats.value.points = membership.value?.points || 0;
+    avatarUrl.value = await getMyAvatarUrl();
+  } catch (e) {
+    console.error(e);
   }
 }
 
-onShow(() => {
-  refreshUserContext();
-});
+async function handleAvatarClick() {
+  if (!userInfo.value) return checkLogin();
+  uni.showActionSheet({
+    itemList: ['更换头像'],
+    success: async () => {
+      const res = await uni.chooseImage({ count: 1, sizeType: ['compressed'] });
+      const path = res.tempFilePaths?.[0];
+      if (!path) return;
+      await uploadMyAvatar(path);
+      avatarUrl.value = await getMyAvatarUrl();
+      uni.showToast({ title: '头像已更新', icon: 'success' });
+    },
+  });
+}
 
-onMounted(() => {
-  refreshUserContext();
-});
+onShow(() => refreshUserContext());
+onMounted(() => refreshUserContext());
 </script>
 
 <style lang="scss" scoped>
 .container {
   min-height: 100vh;
   background-color: #f8fafc;
+  padding: 0;
+  padding-bottom: 40rpx;
 }
 
 .user-hero {
-  height: 480rpx;
-  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+  height: 440rpx; // Compressed height
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #1d4ed8 120%);
   position: relative;
-  padding: 32rpx;
+  padding: 32rpx 40rpx;
   color: #fff;
-  overflow: hidden;
+  overflow: visible;
 
-  .hero-overlay {
+  .hero-bg {
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(circle at 20% 30%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
-      radial-gradient(circle at 80% 70%, rgba(16, 185, 129, 0.1) 0%, transparent 40%);
+    overflow: hidden;
+    .mesh-1 {
+      position: absolute;
+      top: -100rpx;
+      right: -100rpx;
+      width: 400rpx;
+      height: 400rpx;
+      background: #6366f1;
+      filter: blur(80px);
+      opacity: 0.3;
+    }
+    .mesh-2 {
+      position: absolute;
+      bottom: -150rpx;
+      left: -100rpx;
+      width: 400rpx;
+      height: 400rpx;
+      background: #10b981;
+      filter: blur(80px);
+      opacity: 0.2;
+    }
   }
 }
 
@@ -275,312 +297,239 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  z-index: 2;
-  margin-bottom: 32rpx;
-
-  .page-title {
-    font-size: 34rpx;
-    font-weight: 800;
-    letter-spacing: 2rpx;
-  }
-
-  .top-icons {
-    display: flex;
-    gap: 40rpx;
-  }
+  z-index: 5;
+  margin-bottom: 40rpx;
+  .page-title { font-size: 36rpx; font-weight: 800; letter-spacing: 2rpx; }
+  .top-icons { display: flex; gap: 32rpx; }
 }
 
 .user-info-section {
   position: relative;
-  z-index: 2;
+  z-index: 5;
   display: flex;
   align-items: center;
-  gap: 26rpx;
-  margin-bottom: 28rpx;
+  gap: 32rpx;
+  margin-bottom: 40rpx;
 
-  .avatar-box {
+  .avatar-group {
     position: relative;
-    width: 112rpx;
-    height: 112rpx;
-
-    .avatar-rim {
+    width: 120rpx;
+    height: 120rpx;
+    .avatar-glow {
       position: absolute;
-      inset: -6rpx;
-      border: 4rpx solid rgba(255, 255, 255, 0.2);
+      inset: -4rpx;
       border-radius: 50%;
+      background: linear-gradient(135deg, #6366f1, #10b981);
+      opacity: 0.6;
     }
-
     .avatar {
       width: 100%;
       height: 100%;
       border-radius: 50%;
       display: grid;
       place-items: center;
-
-      .emoji {
-        font-size: 56rpx;
-      }
+      overflow: hidden;
+      .avatar-img { width: 100%; height: 100%; }
+      .emoji { font-size: 60rpx; }
     }
   }
 
-  .user-text {
-    .name {
-      font-size: 34rpx;
-      font-weight: 900;
-      display: block;
-    }
-
-    .membership-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8rpx;
-      margin-top: 10rpx;
-      padding: 6rpx 18rpx;
-      background: rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(4px);
-      border-radius: 99rpx;
-
-      text {
-        font-size: 20rpx;
-        color: #fcd34d;
-        font-weight: 700;
+  .user-meta {
+    .name { font-size: 38rpx; font-weight: 900; color: #fff; }
+    .badge-row {
+      margin-top: 12rpx;
+      .tier-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8rpx;
+        padding: 4rpx 16rpx;
+        background: rgba(255,255,255,0.1);
+        backdrop-filter: blur(8px);
+        border-radius: 99rpx;
+        text { font-size: 20rpx; font-weight: 800; color: #fcd34d; }
       }
     }
-
-    .login-prompt {
-      font-size: 24rpx;
-      color: rgba(255, 255, 255, 0.65);
-      font-weight: 600;
-      margin-top: 10rpx;
-    }
+    .login-tips { font-size: 24rpx; color: rgba(255,255,255,0.6); margin-top: 8rpx; }
   }
 }
 
-.stats-grid {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 16rpx;
+.stats-pills {
+  position: absolute;
+  bottom: -44rpx; // Hanging effect
+  left: 32rpx;
+  right: 32rpx;
+  display: flex;
+  justify-content: space-between;
+  gap: 20rpx;
+  z-index: 10;
 
-  .stat-card {
-    padding: 18rpx 16rpx;
-    border-radius: 28rpx;
+  .pill {
+    flex: 1;
+    padding: 24rpx 16rpx;
+    border-radius: 32rpx;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6rpx;
-
-    .val {
-      font-size: 28rpx;
-      font-weight: 900;
-      color: #fff;
-    }
-
-    .label {
-      font-size: 20rpx;
-      color: rgba(255, 255, 255, 0.6);
-      font-weight: 700;
-    }
+    gap: 4rpx;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10rpx 30rpx rgba(0,0,0,0.05);
+    .v { font-size: 30rpx; font-weight: 900; color: #1e1b4b; }
+    .l { font-size: 20rpx; color: #94a3b8; font-weight: 700; }
   }
 }
 
 .main-body {
-  margin-top: -24rpx;
-  padding: 0 32rpx;
-  position: relative;
-  z-index: 10;
+  padding: 96rpx 32rpx 0; // Give room for the hanging stats pills
 }
 
-.section-card {
-  background: rgba(255, 255, 255, 0.95);
+.feature-card {
+  background: #fff;
   border-radius: 44rpx;
+  padding: 40rpx;
   margin-bottom: 32rpx;
-  overflow: hidden;
+  box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.02);
 
-  .section-header {
-    padding: 32rpx 40rpx;
+  .card-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.03);
-
-    .s-title {
-      font-size: 30rpx;
-      font-weight: 900;
-      color: #1e1b4b;
-    }
-
-    .s-more {
+    margin-bottom: 32rpx;
+    .title { font-size: 32rpx; font-weight: 900; color: #1e1b4b; }
+    .more {
       display: flex;
       align-items: center;
-      gap: 8rpx;
-
-      text {
-        font-size: 22rpx;
-        color: #94a3b8;
-        font-weight: 600;
-      }
+      gap: 4rpx;
+      text { font-size: 22rpx; color: #94a3b8; font-weight: 700; }
     }
   }
 }
 
-.order-status-bar {
+.order-grid {
   display: flex;
   justify-content: space-between;
-  padding: 36rpx 40rpx;
-
-  .status-item {
+  .grid-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14rpx;
-    flex: 1;
-
-    .icon-wrap {
-      position: relative;
-
-      .icon-emoji {
-        font-size: 44rpx;
-      }
-
-      .badge {
-        position: absolute;
-        top: -12rpx;
-        right: -12rpx;
-        background: #f43f5e;
-        color: #fff;
-        font-size: 18rpx;
-        font-weight: 900;
-        padding: 2rpx 10rpx;
-        border-radius: 20rpx;
-        border: 2rpx solid #fff;
-      }
-    }
-
-    .label {
-      font-size: 22rpx;
-      color: #475569;
-      font-weight: 700;
-    }
-  }
-}
-
-.vip-card {
-  height: 140rpx;
-  background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 100%);
-  border-radius: 36rpx;
-  margin-bottom: 40rpx;
-  padding: 0 40rpx;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 20rpx 40rpx rgba(30, 27, 75, 0.15);
-
-  .vip-glow {
-    position: absolute;
-    top: -50%;
-    right: -20%;
-    width: 300rpx;
-    height: 300rpx;
-    background: radial-gradient(circle, rgba(99, 102, 241, 0.4) 0%, transparent 70%);
-  }
-
-  .vip-info {
-    position: relative;
-    z-index: 2;
-
-    .v-title {
-      font-size: 30rpx;
-      font-weight: 900;
-      color: #fff;
-      display: block;
-    }
-
-    .v-desc {
-      font-size: 20rpx;
-      color: rgba(255, 255, 255, 0.7);
-      font-weight: 600;
-      margin-top: 4rpx;
-    }
-  }
-
-  .v-btn {
-    position: relative;
-    z-index: 2;
-    padding: 12rpx 32rpx;
-    background: #fcd34d;
-    color: #1e1b4b;
-    border-radius: 99rpx;
-    font-size: 22rpx;
-    font-weight: 900;
-  }
-}
-
-.menu-group {
-  margin-bottom: 48rpx;
-}
-
-.menu-item {
-  background: #fff;
-  padding: 32rpx 40rpx;
-  border-radius: 32rpx;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20rpx;
-
-  .m-left {
-    display: flex;
-    align-items: center;
-    gap: 32rpx;
-
-    .m-icon-box {
-      width: 72rpx;
-      height: 72rpx;
-      border-radius: 20rpx;
+    gap: 16rpx;
+    .icon-sq {
+      width: 90rpx;
+      height: 90rpx;
+      background: #f8fafc;
+      border-radius: 28rpx;
       display: grid;
       place-items: center;
+      position: relative;
+      .emoji { font-size: 44rpx; }
+      .badge {
+        position: absolute;
+        top: -8rpx;
+        right: -8rpx;
+        background: #f43f5e;
+        color: #fff;
+        padding: 2rpx 10rpx;
+        border-radius: 20rpx;
+        font-size: 18rpx;
+        font-weight: 900;
+        border: 4rpx solid #fff;
+      }
     }
+    .label { font-size: 22rpx; color: #64748b; font-weight: 800; }
+  }
+}
 
-    .m-label {
-      font-size: 28rpx;
-      font-weight: 800;
+.vip-banner {
+  height: 160rpx;
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+  border-radius: 40rpx;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 0 40rpx;
+  margin-bottom: 40rpx;
+
+  .vip-content {
+    flex: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 2;
+    .vip-text {
+      .t1 { font-size: 32rpx; font-weight: 900; color: #fff; display: block; }
+      .t2 { font-size: 22rpx; color: rgba(255,255,255,0.6); margin-top: 4rpx; }
+    }
+    .vip-btn {
+      padding: 14rpx 32rpx;
+      background: #fcd34d;
       color: #1e1b4b;
+      border-radius: 99rpx;
+      font-size: 24rpx;
+      font-weight: 900;
+    }
+  }
+  .uav-shadow {
+    position: absolute;
+    right: -20rpx;
+    bottom: -10rpx;
+    font-size: 120rpx;
+    opacity: 0.1;
+    transform: rotate(-15deg);
+  }
+}
+
+.tools-section {
+  .tool-title { font-size: 32rpx; font-weight: 900; color: #1e1b4b; margin: 40rpx 0 24rpx 8rpx; display: block; }
+  .tool-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20rpx;
+    .tool-pill {
+      background: #fff;
+      padding: 24rpx;
+      border-radius: 36rpx;
+      display: flex;
+      align-items: center;
+      gap: 24rpx;
+      transition: transform 0.2s;
+      &:active { transform: scale(0.96); }
+      .tool-icon-img {
+        width: 44rpx;
+        height: 44rpx;
+        transition: all 0.2s ease;
+      }
+      .tool-pill:active .tool-icon-img {
+        transform: scale(0.9);
+      }
+      .tool-label { font-size: 26rpx; font-weight: 800; color: #334155; }
     }
   }
 }
 
-.logout-btn-wrap {
-  padding: 40rpx 0;
-
-  .logout-btn {
-    height: 100rpx;
-    border-radius: 50rpx;
+.logout-section {
+  margin-top: 60rpx;
+  .btn-logout {
+    height: 104rpx;
     background: #fff;
-    border: 1px solid #f1f5f9;
-    color: #f43f5e;
-    font-size: 28rpx;
-    font-weight: 800;
-    display: grid;
-    place-items: center;
-    box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.02);
+    border-radius: 52rpx;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16rpx;
+    border: 3rpx solid #fee2e2;
+    text { color: #f43f5e; font-size: 28rpx; font-weight: 900; }
   }
 }
 
-.footer-note {
+.footer-sign {
   text-align: center;
   padding: 60rpx 0;
   font-size: 22rpx;
   color: #cbd5e1;
-  font-weight: 600;
-  letter-spacing: 2rpx;
+  font-weight: 700;
+  letter-spacing: 4rpx;
 }
 
-.safe-area-pad {
-  height: 60rpx;
-  @include safe-bottom;
-}
+.safe-bottom { height: env(safe-area-inset-bottom); }
 </style>

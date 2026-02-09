@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import * as Icons from '@element-plus/icons-vue'
 
 import { productCategoriesApi } from '@/api/modules/productCategories'
+import { filesApi } from '@/api/modules/files'
 import { productsApi, type ProductCreate, type ProductUpdate } from '@/api/modules/products'
 import type { Product, ProductCategory } from '@/api/types'
 import { parseCsv, toCsv } from '@/utils/csv'
@@ -59,6 +60,7 @@ const form = reactive<ProductCreate>({
 })
 
 const imageInputRef = ref<HTMLInputElement | null>(null)
+const uploadingImage = ref(false)
 
 function resetForm() {
   form.name = ''
@@ -108,11 +110,16 @@ async function onPickImageFile(evt: Event) {
     input.value = ''
     return
   }
-  const reader = new FileReader()
-  reader.onload = () => {
-    form.image_url = String(reader.result || '')
+  uploadingImage.value = true
+  try {
+    const res = await filesApi.uploadPublicImage(file)
+    form.image_url = res.url
+    ElMessage.success('图片已上传')
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.detail || '上传失败')
+  } finally {
+    uploadingImage.value = false
   }
-  reader.readAsDataURL(file)
   input.value = ''
 }
 
@@ -393,7 +400,9 @@ onMounted(load)
         <div class="image-row">
           <el-input v-model="form.image_url" placeholder="支持粘贴链接或上传图片" clearable />
           <input ref="imageInputRef" type="file" accept="image/*" @change="onPickImageFile" />
-          <el-button :icon="Icons.Upload" class="upload-btn" @click="triggerImagePick">上传图片</el-button>
+          <el-button :icon="Icons.Upload" class="upload-btn" :loading="uploadingImage" @click="triggerImagePick">
+            上传图片
+          </el-button>
         </div>
         <div v-if="form.image_url" class="image-preview">
           <img :src="form.image_url" alt="预览" />

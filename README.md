@@ -146,8 +146,14 @@ docker compose -f .\infrastructure\docker-compose.yml logs -f api-backend
 | Redis | 6379 |  |
 | Kafka | 9092/29092 |  |
 | MQTT | 1883 |  |
+| MinIO | 9000/9001 | 9000=对象存储 API；9001=控制台 |
 
 数据库：`yszc`（root 密码：`1234`）
+
+对象存储（MinIO）：
+- 控制台：http://localhost:9001（账号/密码见 `.env` 或默认 `minioadmin/minioadmin123`）
+- 公共桶：`lacc-public`（商品图片匿名可读）
+- 私有桶：`lacc-private`（用户头像私有，需后端预签名 URL）
 
 ---
 
@@ -292,3 +298,176 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 - 先按 `Ctrl + Shift + R` 强制刷新（清理缓存的 chunk）
 - 暂时禁用浏览器插件（有些插件会注入脚本导致控制台出现 `$ is not defined` 等报错）
 - 打开 DevTools → Console，看是否有真实的前端报错（若有，请把完整堆栈贴出来）
+
+---
+
+## 方案2：让 Docker 服务写入「本机 MySQL(3306)」
+
+你当前在 Navicat 连接的是 `3306`（本机 MySQL），而默认 Compose 用的是容器 MySQL（宿主机端口 `3307`），所以会看不到小程序/后端注册记录。
+
+本方案会把 **Docker 容器里的后端/微服务全部切换为连接本机 MySQL:3306**，这样 Navicat 的 `3306` 就能看到实时数据。
+
+### 1) 准备本机 MySQL（必须）
+1. 确保本机 MySQL 服务已启动，并监听 `3306`
+2. 建库 + 建账号（推荐不要用 root，避免权限/远程登录限制）
+
+在本机 MySQL 执行（Navicat 新开查询即可）：
+```sql
+CREATE DATABASE IF NOT EXISTS yszc DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+-- 用 mysql_native_password 兼容更多驱动（尤其是 Python/旧驱动）
+CREATE USER IF NOT EXISTS 'lacc'@'%' IDENTIFIED WITH mysql_native_password BY '1234';
+GRANT ALL PRIVILEGES ON yszc.* TO 'lacc'@'%';
+FLUSH PRIVILEGES;
+```
+
+> 如果你的 MySQL 配置了 `bind-address=127.0.0.1`，Docker 容器可能连不上。
+> 需要在 MySQL 配置里把 `bind-address` 改为 `0.0.0.0` 或注释掉，然后重启 MySQL 服务。
+
+### 2) 配置 Compose 连接到本机 MySQL
+仓库根目录已提供示例：`.env.localdb.example`
+
+1) 复制一份：
+```powershell
+cd E:\low-altitude-cold-chain
+copy .\.env.localdb.example .\.env.localdb
+```
+2) 启动（指定 env-file）：
+```powershell
+docker compose --env-file .\.env.localdb -f .\infrastructure\docker-compose.yml up -d --build
+```
+
+### 3) 验证是否生效
+1) 看容器里实际拿到的连接串（应包含 `@host.docker.internal:3306/yszc`）：
+```powershell
+docker exec infrastructure-api-backend-1 printenv DATABASE_URL
+```
+
+2) 在本机 MySQL 执行：
+```sql
+SELECT id,name,phone,created_at FROM users ORDER BY id DESC LIMIT 20;
+```
+
+### 4) Navicat 应该怎么连？
+- 看“本机 MySQL”（方案2）：Host `127.0.0.1`，Port `3306`
+- 看“容器 MySQL”（默认方案1）：Host `127.0.0.1`，Port `3307`
+
+---
+
+## Docker MySQL 与本机 MySQL 同步
+
+先说明结论：**不要做双向实时同步**（会出现写冲突、数据漂移）。开发环境建议二选一：
+- **只用 Docker MySQL（推荐）**：Navicat 直接连 `127.0.0.1:3307`
+- **只用本机 MySQL**：走上面的“方案2”
+
+如果你确实需要两边都保留一份数据，推荐用“定时快照同步”（稳定、易维护）。
+
+### 方式1：定时快照同步（推荐）
+仓库已提供脚本（只依赖 Docker，不要求安装 mysql 客户端）：
+- Docker → 本机：`scripts/db-sync-docker-to-local.ps1`
+- 本机 → Docker：`scripts/db-sync-local-to-docker.ps1`
+
+示例（把 Docker 的 `yszc` 同步到本机 `3306`，并重建本机数据库）：
+```powershell
+cd E:\low-altitude-cold-chain
+.\scripts\db-sync-docker-to-local.ps1 -LocalPort 3306 -LocalUser root -LocalPassword 你的本机密码 -DropAndRecreate
+```
+
+反向同步（把本机同步回 Docker）：
+```powershell
+cd E:\low-altitude-cold-chain
+.\scripts\db-sync-local-to-docker.ps1 -LocalPort 3306 -LocalUser root -LocalPassword 你的本机密码 -DropAndRecreate
+```
+
+> 建议只保留一个方向作为“主库”，另一边当作备份/只读副本。
+
+### 方式2：实时同步（主从复制，可选，复杂）
+如果你想“Docker MySQL 写入后，本机 MySQL 自动跟随”，可以做 **Docker=主库 → 本机=从库** 的复制。
+这需要开启 binlog、配置 server-id、创建复制账号，并在本机 MySQL 上执行 `CHANGE REPLICATION SOURCE TO ...`。
+
+下面给一份“Docker=主库 → 本机=从库”的最小可用步骤（单向实时同步）。
+
+前提：
+- Docker MySQL 宿主机端口是 `3307`（默认 Compose 即是）
+- 本机 MySQL 端口是 `3306`
+- **只允许写 Docker**，本机作为只读副本（避免冲突）
+
+1) 先做一次全量对齐（Docker -> 本机）
+```powershell
+cd E:\low-altitude-cold-chain
+.\scripts\db-sync-docker-to-local.ps1 -LocalPort 3306 -LocalUser root -LocalPassword 你的本机密码 -DropAndRecreate
+```
+
+2) 在 Docker 主库创建复制账号（只需一次）
+```powershell
+docker exec infrastructure-mysql-1 mysql -uroot -p1234 -e "CREATE USER IF NOT EXISTS 'repl'@'%' IDENTIFIED WITH mysql_native_password BY 'replpass'; GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'repl'@'%'; FLUSH PRIVILEGES;"
+```
+
+3) 记录主库 binlog 坐标
+```powershell
+docker exec infrastructure-mysql-1 mysql -uroot -p1234 -e "SHOW MASTER STATUS;"
+```
+你会拿到 `File` 和 `Position`，例如：`binlog.000003` / `3761`（以你当前输出为准）。
+
+4) 在本机 MySQL 设置唯一的 `server_id`（如果你从未配过，强烈建议执行）
+```sql
+SET PERSIST server_id = 2;
+```
+然后重启本机 MySQL 服务（Windows 服务里重启即可）。
+
+5) 在本机 MySQL 配置从库（把第 3 步的 File/Position 填进去）
+```sql
+STOP REPLICA;
+RESET REPLICA ALL;
+
+CHANGE REPLICATION SOURCE TO
+  SOURCE_HOST='127.0.0.1',
+  SOURCE_PORT=3307,
+  SOURCE_USER='repl',
+  SOURCE_PASSWORD='replpass',
+  SOURCE_LOG_FILE='binlog.000003',
+  SOURCE_LOG_POS=3761;
+
+START REPLICA;
+SHOW REPLICA STATUS\\G
+```
+
+6) 建议把本机从库设为只读（避免误操作写入本机导致分叉）
+```sql
+SET GLOBAL read_only = ON;
+SET GLOBAL super_read_only = ON;
+```
+
+验证点：
+- `SHOW REPLICA STATUS\\G` 中 `Replica_IO_Running: Yes` 且 `Replica_SQL_Running: Yes`
+- Docker 主库新增数据后，本机能自动出现
+
+一键脚本（推荐，自动完成“全量对齐 + 启动复制”）：
+```powershell
+cd E:\low-altitude-cold-chain
+.\scripts\setup-replication-docker-to-local.ps1 -LocalPort 3306 -LocalUser root -LocalPassword 你的本机密码 -DropAndRecreateLocalDb
+```
+
+---
+
+## 商品图片/用户头像（MinIO）
+
+本项目推荐把二进制文件放到 MinIO，对应关系落库到 MySQL：
+- 商品图片：**公开访问**（MinIO 公共桶），`products.image_url` 保存公开 URL
+- 用户头像：**私有访问**（MinIO 私有桶），`user_profiles.avatar_object_key` 保存 objectKey，展示时后端返回预签名 URL
+
+### 1) 初始化/迁移
+如果你是全新初始化（`docker compose down -v` 后再 `up`），会自动建表。
+
+如果你已有数据库不想重建，执行增量迁移：
+- `db/migrations/20260209_user_profiles.sql`
+
+### 2) 后端接口
+- 管理端上传商品图片（需要管理员 Token）：
+  - `POST /api/v1/files/public-image`（multipart，字段名 `image`）→ 返回 `{ url }`
+- 用户上传头像（需要用户 Token）：
+  - `POST /api/v1/files/avatar`（multipart，字段名 `image`）
+  - `GET /api/v1/files/avatar/url` → 返回 `{ url }`（短期有效预签名）
+
+### 3) 管理端商品图片如何用？
+商品管理弹窗选择图片后，会上传到 MinIO 并自动回填 `image_url`（无需手填链接）。

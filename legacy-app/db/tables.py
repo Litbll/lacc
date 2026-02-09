@@ -128,6 +128,15 @@ users = Table(
     Column("updated_at", DateTime, nullable=False),
 )
 
+user_profiles = Table(
+    "user_profiles",
+    metadata,
+    Column("user_id", Integer, primary_key=True),
+    Column("avatar_object_key", String(255), nullable=True),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
 addresses = Table(
     "addresses",
     metadata,

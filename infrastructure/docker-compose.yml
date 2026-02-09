@@ -3,6 +3,40 @@ networks:
     driver: bridge
 
 services:
+  minio:
+    image: minio/minio:RELEASE.2025-01-20T14-49-07Z
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    volumes:
+      - minio-data:/data
+    networks: [ coldchain-net ]
+
+  minio-init:
+    image: minio/mc:RELEASE.2025-01-17T23-03-00Z
+    depends_on:
+      - minio
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"
+        mc mb -p local/$${MINIO_PUBLIC_BUCKET:-lacc-public} || true
+        mc anonymous set download local/$${MINIO_PUBLIC_BUCKET:-lacc-public} || true
+        mc mb -p local/$${MINIO_PRIVATE_BUCKET:-lacc-private} || true
+        echo "MinIO buckets ready."
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      MINIO_PUBLIC_BUCKET: ${MINIO_PUBLIC_BUCKET:-lacc-public}
+      MINIO_PRIVATE_BUCKET: ${MINIO_PRIVATE_BUCKET:-lacc-private}
+    networks: [ coldchain-net ]
+
   api-backend:
     build:
       context: ..
@@ -18,10 +52,20 @@ services:
       DATABASE_URL: "${DATABASE_URL:-mysql+asyncmy://${MYSQL_USER:-root}:${MYSQL_PASSWORD:-1234}@${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/${MYSQL_DB:-yszc}?charset=utf8mb4}"
       REDIS_URL: "${REDIS_URL:-redis://redis:6379/0}"
       SECRET_KEY: "${SECRET_KEY:-change-this}"
+      MINIO_ENDPOINT: "${MINIO_ENDPOINT:-http://minio:9000}"
+      MINIO_ACCESS_KEY: "${MINIO_ACCESS_KEY:-${MINIO_ROOT_USER:-minioadmin}}"
+      MINIO_SECRET_KEY: "${MINIO_SECRET_KEY:-${MINIO_ROOT_PASSWORD:-minioadmin123}}"
+      MINIO_SECURE: "${MINIO_SECURE:-false}"
+      MINIO_PUBLIC_BUCKET: "${MINIO_PUBLIC_BUCKET:-lacc-public}"
+      MINIO_PRIVATE_BUCKET: "${MINIO_PRIVATE_BUCKET:-lacc-private}"
+      # 返回给前端的公开访问基址（浏览器/小程序可直连）
+      MINIO_PUBLIC_BASE_URL: "${MINIO_PUBLIC_BASE_URL:-http://localhost:9000}"
     depends_on:
       mysql:
         condition: service_healthy
       redis:
+        condition: service_started
+      minio:
         condition: service_started
     networks: [ coldchain-net ]
 
@@ -173,3 +217,6 @@ services:
       mysql:
         condition: service_healthy
     networks: [ coldchain-net ]
+
+volumes:
+  minio-data:

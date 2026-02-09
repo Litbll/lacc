@@ -38,10 +38,24 @@
       }
     },
     {
+      "path": "pages/order/detail",
+      "style": {
+        "navigationBarTitleText": "订单详情",
+        "navigationBarBackgroundColor": "#f8fafc"
+      }
+    },
+    {
       "path": "pages/order/tracking",
       "style": {
         "navigationBarTitleText": "订单追踪",
         "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/order/review",
+      "style": {
+        "navigationBarTitleText": "订单评价",
+        "navigationBarBackgroundColor": "#f8fafc"
       }
     },
     {
@@ -62,6 +76,62 @@
       "path": "pages/auth/register",
       "style": {
         "navigationBarTitleText": "注册",
+        "navigationBarBackgroundColor": "#f8fafc"
+      }
+    },
+    {
+      "path": "pages/user/order-list",
+      "style": {
+        "navigationBarTitleText": "我的订单",
+        "navigationBarBackgroundColor": "#f8fafc"
+      }
+    },
+    {
+      "path": "pages/user/address-list",
+      "style": {
+        "navigationBarTitleText": "地址管理",
+        "navigationBarBackgroundColor": "#f8fafc"
+      }
+    },
+    {
+      "path": "pages/user/address-form",
+      "style": {
+        "navigationBarTitleText": "新建地址",
+        "navigationBarBackgroundColor": "#f8fafc"
+      }
+    },
+    {
+      "path": "pages/user/temperature-preference",
+      "style": {
+        "navigationBarTitleText": "温控偏好",
+        "navigationBarBackgroundColor": "#f8fafc"
+      }
+    },
+    {
+      "path": "pages/user/logistics-track",
+      "style": {
+        "navigationBarTitleText": "物流追踪",
+        "navigationBarBackgroundColor": "#f8fafc"
+      }
+    },
+    {
+      "path": "pages/user/coupon-center",
+      "style": {
+        "navigationBarTitleText": "领券中心",
+        "navigationBarBackgroundColor": "#f8fafc"
+      }
+    },
+    {
+      "path": "pages/user/service-help",
+      "style": {
+        "navigationBarTitleText": "服务帮助",
+        "navigationBarBackgroundColor": "#f8fafc"
+      }
+    },
+    {
+      "path": "pages/user/settings",
+      "style": {
+        "navigationBarTitleText": "设置",
         "navigationBarBackgroundColor": "#f8fafc"
       }
     }

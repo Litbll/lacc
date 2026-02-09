@@ -11,7 +11,7 @@
         <text v-else class="product-emoji">{{ product.emoji || '📦' }}</text>
       </view>
       
-      <view class="floating-badge glass">
+      <view class="floating-badge glass pressable">
         <uni-icons type="checkbox-filled" size="14" color="#6366f1"></uni-icons>
         <text>100% 鲜活 · 济南低空直送</text>
       </view>
@@ -44,7 +44,7 @@
           </view>
           <view class="text-info">
             <text class="label">急速送达</text>
-            <text class="val">最快30分钟直达柜</text>
+            <text class="val">最快 30 分钟直达您手中</text>
           </view>
         </view>
         <view class="log-card">
@@ -68,7 +68,7 @@
         </view>
         <view class="spec-row">
           <text class="s-label">库存状态</text>
-          <text class="s-val">{{ product.stock > 0 ? '现货极速发' : '下架中' }}</text>
+          <text class="s-val">{{ (product.stock ?? 0) > 0 ? '现货极速发' : '下架中' }}</text>
         </view>
         <view class="spec-row">
           <text class="s-label">配送范围</text>
@@ -107,8 +107,8 @@
           </view>
         </view>
         <view class="right-actions">
-          <view class="btn-side" @click="handleAdd">加入购物车</view>
-          <view class="btn-main" @click="handleBuy">立即购买</view>
+          <view class="btn-side pressable" @click="handleAdd">加入购物车</view>
+          <view class="btn-main pressable" @click="handleBuy">立即购买</view>
         </view>
       </view>
     </view>

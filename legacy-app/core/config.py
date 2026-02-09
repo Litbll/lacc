@@ -20,6 +20,16 @@ class Settings(BaseSettings):
     allowed_origins: list[str] = ["*"]
     timezone: str = "Asia/Shanghai"
 
+    # MinIO (object storage)
+    minio_endpoint: str = "http://localhost:9000"
+    minio_access_key: str = "minioadmin"
+    minio_secret_key: str = "minioadmin123"
+    minio_secure: bool = False
+    minio_public_bucket: str = "lacc-public"
+    minio_private_bucket: str = "lacc-private"
+    # 返回给前端的公开访问基址（不要填容器内域名）
+    minio_public_base_url: str = "http://localhost:9000"
+
     @field_validator("database_url")
     @classmethod
     def _ensure_mysql_charset(cls, value: str) -> str:

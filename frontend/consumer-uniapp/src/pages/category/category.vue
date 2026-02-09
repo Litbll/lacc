@@ -20,7 +20,7 @@
           <view 
             v-for="(item, index) in categories" 
             :key="item.code"
-            class="sidebar-item"
+            class="sidebar-item pressable"
             :class="{ active: activeIndex === index }"
             @click="handleCategoryClick(index)"
           >
@@ -49,14 +49,14 @@
           <view 
             v-for="(p, index) in products" 
             :key="p.id" 
-            class="product-row fade-in"
+            class="product-row fade-in pressable"
             :style="{ animationDelay: (index * 0.05) + 's' }"
             @click="goToDetail(p)"
           >
             <view class="product-img-box" :style="{ background: p.color }">
               <image v-if="p.image_url" class="img" :src="p.image_url" mode="aspectFill"></image>
               <text v-else class="emoji">{{ p.emoji }}</text>
-              <view class="mini-tag" v-if="p.isNew">NEW</view>
+              <view class="mini-tag" v-if="p.isNew">新品</view>
             </view>
             <view class="product-details">
               <view class="top-info">
@@ -68,7 +68,7 @@
                   <text class="unit">¥</text>
                   <text class="val">{{ p.price }}</text>
                 </view>
-                <view class="add-btn-mini" @click.stop="handleAddToCart(p)">
+                <view class="add-btn-mini pressable" @click.stop="handleAddToCart(p)">
                   <uni-icons type="plus" color="#6366f1" size="14"></uni-icons>
                 </view>
               </view>
@@ -187,13 +187,14 @@ onMounted(async () => {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: #fff;
+  background-color: #f8fafc;
 }
 
 .search-header {
   padding: 20rpx 40rpx;
-  background: #fff;
-  border-bottom: 1px solid rgba(0,0,0,0.03);
+  background: rgba(248, 250, 252, 0.85);
+  border-bottom: 1px solid rgba(2, 6, 23, 0.04);
+  backdrop-filter: blur(14px) saturate(160%);
   
   .header-inner {
     display: flex;

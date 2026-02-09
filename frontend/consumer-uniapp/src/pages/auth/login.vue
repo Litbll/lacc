@@ -15,7 +15,7 @@
             <uni-icons type="paperplane-filled" size="40" color="#6366f1"></uni-icons>
           </view>
           <text class="brand-name">LACC 低空冷链</text>
-          <text class="brand-slogan">济南济南 · 极速直送 · 锁住鲜美</text>
+          <text class="brand-slogan">济南同城 · 极速直送 · 锁住鲜美</text>
         </view>
 
         <!-- Glass Login Card -->
@@ -57,7 +57,7 @@
               <text class="forgot">忘记密码？</text>
             </view>
 
-            <view class="submit-btn" :class="{ disabled: !isValid || loading }" @click="handleLogin">
+            <view class="submit-btn pressable" :class="{ disabled: !isValid || loading }" @click="handleLogin">
               <text v-if="!loading">登录账号</text>
               <view v-else class="loader"></view>
             </view>

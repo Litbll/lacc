@@ -22,7 +22,7 @@
       </view>
       <text class="empty-title">购物车暂无商品</text>
       <text class="empty-desc">济南同城鲜活直达，快去选购吧</text>
-      <view class="go-btn" @click="goShopping">开启鲜活之旅</view>
+      <view class="go-btn pressable" @click="goShopping">开启鲜活之旅</view>
     </view>
 
     <!-- Cart List: High-End Cards -->
@@ -98,7 +98,7 @@
           </view>
         </view>
 
-        <view class="pay-btn" @click="goCheckout">
+        <view class="pay-btn pressable" @click="goCheckout">
           <text>立即结算</text>
           <view class="count-chip">{{ selectedCount }}</view>
         </view>

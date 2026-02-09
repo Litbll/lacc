@@ -79,7 +79,7 @@
               />
             </view>
 
-            <view class="submit-btn" :class="{ disabled: !isValid || loading }" @click="handleRegister">
+            <view class="submit-btn pressable" :class="{ disabled: !isValid || loading }" @click="handleRegister">
               <text v-if="!loading">立即开启</text>
               <view v-else class="loader"></view>
             </view>

@@ -13,7 +13,7 @@
 
     <!-- Shipping Address: Premium Card -->
     <view class="address-section">
-      <view class="address-card glass shadow-sm" @click="changeAddress">
+      <view class="address-card glass shadow-sm pressable" @click="changeAddress">
         <view class="map-indicator">
           <uni-icons type="location-filled" size="24" color="#6366f1"></uni-icons>
         </view>
@@ -137,7 +137,7 @@
             <text class="num">{{ (totalAmount - (firstOrderDiscount ? droneFee : 0)).toFixed(2) }}</text>
           </view>
         </view>
-        <view class="submit-btn" :class="{ disabled: loading }" @click="submitOrder">
+        <view class="submit-btn pressable" :class="{ disabled: loading }" @click="submitOrder">
           <text v-if="!loading">立即支付</text>
           <view v-else class="loader"></view>
         </view>
