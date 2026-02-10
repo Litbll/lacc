@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <view class="container fade-in">
     <!-- Custom Header: More Stylized and Responsive -->
     <view class="header" :style="{ paddingTop: statusBarHeight + 'px' }">
@@ -8,13 +8,13 @@
             <uni-icons type="paperplane-filled" size="24" color="#6366f1"></uni-icons>
           </view>
           <view class="text-group">
-            <text class="brand-main">LACC</text>
-            <text class="brand-sub">济南同城 · 鲜活直达</text>
+            <text class="brand-main">{{ brand.title }}</text>
+            <text class="brand-sub">{{ brand.subtitle }}</text>
           </view>
         </view>
       <view class="search-bar glass-light">
         <uni-icons type="search" size="18" color="#94a3b8"></uni-icons>
-        <input class="search-input" placeholder="搜索全球鲜味，低空直送..." placeholder-style="color: #94a3b8; font-size: 26rpx;" />
+        <input class="search-input" placeholder="鎼滅储鍏ㄧ悆椴滃懗锛屼綆绌虹洿閫?.." placeholder-style="color: #94a3b8; font-size: 26rpx;" />
       </view>
       </view>
     </view>
@@ -32,13 +32,13 @@
                 <text class="desc">{{ item.desc }}</text>
               </view>
               <view class="action-btn pressable">
-                <text>立即选购</text>
+                <text>绔嬪嵆閫夎喘</text>
                 <view class="arrow-circle">
                   <uni-icons type="right" color="#6366f1" size="12"></uni-icons>
                 </view>
               </view>
             </view>
-            <view class="floating-uav">🛸</view>
+            <view class="floating-uav">馃浉</view>
           </view>
         </swiper-item>
       </swiper>
@@ -62,9 +62,9 @@
     <view class="section-title-box">
       <view class="title-left">
         <view class="accent-line"></view>
-        <text class="title">今日推荐</text>
+        <text class="title">浠婃棩鎺ㄨ崘</text>
       </view>
-      <text class="more-link pressable" @click="goToAll">查看全部</text>
+      <text class="more-link pressable" @click="goToAll">鏌ョ湅鍏ㄩ儴</text>
     </view>
 
     <view class="product-grid">
@@ -83,15 +83,15 @@
           <view class="img-container" :style="{ background: p.color }">
             <image v-if="p.image_url" class="main-img" :src="p.image_url" mode="aspectFill"></image>
             <text v-else class="emoji-placeholder">{{ p.emoji }}</text>
-            <view class="badge-new" v-if="p.isNew">新品</view>
-            <view class="time-tag">30分钟极速达</view>
+            <view class="badge-new" v-if="p.isNew">鏂板搧</view>
+            <view class="time-tag">{{ homeDecor.time_tag }}</view>
           </view>
           <view class="card-info">
             <text class="name">{{ p.name }}</text>
             <text class="subtitle">{{ p.subtitle }}</text>
             <view class="price-row">
               <view class="price-val">
-                <text class="unit">¥</text>
+                <text class="unit">楼</text>
                 <text class="num">{{ p.price }}</text>
               </view>
               <image class="add-cart-icon" src="/static/icons/add_shopping_carts.png" mode="aspectFit" @click.stop="handleAddToCart(p)"></image>
@@ -103,7 +103,7 @@
 
     <view class="footer-status">
       <view class="dot"></view>
-      <text>为您甄选全球源头好货</text>
+      <text>涓烘偍鐢勯€夊叏鐞冩簮澶村ソ璐?/text>
     </view>
     <view class="safe-area"></view>
   </view>
@@ -113,6 +113,7 @@
 import { ref, onMounted } from 'vue';
 import LaccCard from '@/components/LaccCard.vue';
 import { useSystemInfo } from '@/hooks/useSystemInfo';
+import { getAppConfig, type AppConfig } from '@/api/app-config';
 import { getCategories, getProducts, type Product, type ProductCategory } from '@/api/product';
 import { addToCart } from '@/utils/cart';
 
@@ -121,40 +122,47 @@ const { statusBarHeight } = useSystemInfo();
 const loading = ref(false);
 const products = ref<Product[]>([]);
 
-const banners = [
-  { 
-    title: '济南空域全域覆盖', 
-    desc: '低空直达，锁住每一分鲜活', 
-    tag: '科技赋能',
-    gradient: 'linear-gradient(135deg, #4f46e5, #818cf8)' 
-  },
-  { 
-    title: '海鲜生鲜 1小时达', 
-    desc: '无人机配送，告别堵车焦虑', 
-    tag: '快如闪电',
-    gradient: 'linear-gradient(135deg, #059669, #34d399)' 
-  }
-];
+const appConfig = ref<AppConfig | null>(null);
+const brand = ref({ title: 'LACC', subtitle: '' });
+const banners = ref<AppConfig['home']['banners']>([]);
+const categoryStyleMap = ref<Record<string, { emoji: string; gradient: string }>>({});
+const fallbackStyles = ref<Array<{ emoji: string; gradient: string }>>([]);
+const homeDecor = ref<AppConfig['home']['product_decor']>({
+  colors: [],
+  emojis: [],
+  new_limit: 0,
+  subtitle_max: 15,
+  time_tag: '',
+});
 
 const categories = ref<Array<ProductCategory & { emoji: string; gradient: string }>>([]);
 
-const categoryStyles: Record<string, { emoji: string; gradient: string }> = {
-  fruit: { emoji: '🍎', gradient: 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)' },
-  seafood: { emoji: '🦞', gradient: 'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)' },
-  dairy: { emoji: '🥛', gradient: 'linear-gradient(135deg, #fccb90 0%, #d57eeb 100%)' },
-  meat: { emoji: '🥩', gradient: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)' },
-};
 
-const fallbackStyles = [
-  { emoji: '🥗', gradient: 'linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)' },
-  { emoji: '🥐', gradient: 'linear-gradient(135deg, #ffd3a5 0%, #fd6585 100%)' },
-];
+
+async function loadConfig() {
+  try {
+    const config = await getAppConfig();
+    appConfig.value = config;
+    brand.value = config.home?.brand || brand.value;
+    banners.value = config.home?.banners || [];
+    categoryStyleMap.value = config.home?.category_styles || {};
+    fallbackStyles.value = config.home?.category_fallbacks || [];
+    homeDecor.value = config.home?.product_decor || homeDecor.value;
+  } catch (error) {
+    console.error('Failed to load app config:', error);
+  }
+}
 
 async function loadCategories() {
   try {
     const data = await getCategories();
+    const styleMap = categoryStyleMap.value || {};
+    const fallbacks = fallbackStyles.value || [];
     categories.value = data.map((c, index) => {
-      const style = categoryStyles[c.code] || fallbackStyles[index % fallbackStyles.length];
+      const style =
+        styleMap[c.code] ||
+        fallbacks[index % Math.max(1, fallbacks.length)] ||
+        { emoji: '📦', gradient: 'linear-gradient(135deg, #e2e8f0, #cbd5e1)' };
       return { ...c, ...style };
     });
   } catch (error) {
@@ -166,12 +174,17 @@ async function loadProducts() {
   loading.value = true;
   try {
     const data = await getProducts();
+    const decor = homeDecor.value;
+    const colors = decor.colors?.length ? decor.colors : ['#f8fafc', '#f1f5f9'];
+    const emojis = decor.emojis?.length ? decor.emojis : ['📦'];
+    const subtitleMax = decor.subtitle_max ?? 15;
+    const newLimit = decor.new_limit ?? 0;
     products.value = data.map((p, index) => ({
       ...p,
-      color: ['#f8fafc', '#f1f5f9', '#f8fafc', '#f1f5f9'][index % 4],
-      emoji: ['🍒', '🦀', '🐟', '🥛', '🧀', '🥩'][index % 6],
-      subtitle: p.description.length > 15 ? p.description.substring(0, 15) + '...' : p.description,
-      isNew: index < 2
+      color: colors[index % colors.length],
+      emoji: emojis[index % emojis.length],
+      subtitle: p.description.length > subtitleMax ? p.description.substring(0, subtitleMax) + '...' : p.description,
+      isNew: index < newLimit,
     }));
   } catch (error) {
     console.error('Failed to load products:', error);
@@ -182,7 +195,7 @@ async function loadProducts() {
 
 function handleAddToCart(product: Product) {
   addToCart(product, 1);
-  uni.showToast({ title: '已加入购物车', icon: 'none' });
+  uni.showToast({ title: '宸插姞鍏ヨ喘鐗╄溅', icon: 'none' });
 }
 
 function handleCateClick(c: any) {
@@ -198,9 +211,10 @@ function goToAll() {
   uni.switchTab({ url: '/pages/category/category' });
 }
 
-onMounted(() => {
-  loadCategories();
-  loadProducts();
+onMounted(async () => {
+  await loadConfig();
+  await loadCategories();
+  await loadProducts();
 });
 </script>
 
@@ -498,3 +512,4 @@ onMounted(() => {
 
 .safe-area { @include safe-bottom; height: 40rpx; }
 </style>
+

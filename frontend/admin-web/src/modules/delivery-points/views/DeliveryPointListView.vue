@@ -1,15 +1,30 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 
+import { dictsApi } from '@/api/modules/dicts'
 import { deliveryPointsApi, type DeliveryPointCreate, type DeliveryPointUpdate } from '@/api/modules/deliveryPoints'
-import type { DeliveryPoint } from '@/api/types'
+import type { DeliveryPoint, DictOption } from '@/api/types'
 
 const loading = ref(false)
 const points = ref<DeliveryPoint[]>([])
 
 const statusFilter = ref<string>('')
+const statusOptions = ref<DictOption[]>([])
+const statusAllOption = ref<DictOption | null>(null)
+const statusMap = computed(() => {
+  const map: Record<string, DictOption> = {}
+  for (const item of statusOptions.value) {
+    map[item.value] = item
+  }
+  return map
+})
+const statusFilterOptions = computed(() => {
+  const list: DictOption[] = []
+  if (statusAllOption.value) list.push(statusAllOption.value)
+  return list.concat(statusOptions.value)
+})
 
 const filtered = computed(() => {
   if (!statusFilter.value) return points.value
@@ -17,7 +32,7 @@ const filtered = computed(() => {
 })
 
 const dialogOpen = ref(false)
-const dialogTitle = ref('新建配送点')
+const dialogTitle = ref('鏂板缓閰嶉€佺偣')
 const editingId = ref<number | null>(null)
 
 const form = reactive<DeliveryPointCreate>({
@@ -41,7 +56,17 @@ function resetForm() {
   form.temperature_max = 8
   form.status = 'active'
   editingId.value = null
-  dialogTitle.value = '新建配送点'
+  dialogTitle.value = '鏂板缓閰嶉€佺偣'
+}
+
+async function loadDicts() {
+  try {
+    const dicts = await dictsApi.admin()
+    statusOptions.value = dicts.delivery_point_status || []
+    statusAllOption.value = dicts.common_all || null
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.detail || '加载状态字典失败')
+  }
 }
 
 async function load() {
@@ -49,7 +74,7 @@ async function load() {
   try {
     points.value = await deliveryPointsApi.list({ limit: 500, offset: 0 })
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail || '加载配送点失败')
+    ElMessage.error(e?.response?.data?.detail || '鍔犺浇閰嶉€佺偣澶辫触')
   } finally {
     loading.value = false
   }
@@ -62,7 +87,7 @@ function openCreate() {
 
 function openEdit(p: DeliveryPoint) {
   editingId.value = p.id
-  dialogTitle.value = `编辑：${p.name}`
+  dialogTitle.value = `缂栬緫锛?{p.name}`
   form.name = p.name
   form.address = p.address
   form.lat = p.lat
@@ -76,110 +101,109 @@ function openEdit(p: DeliveryPoint) {
 
 async function submit() {
   if (!form.name.trim() || !form.address.trim()) {
-    ElMessage.warning('请填写名称和地址')
+    ElMessage.warning('璇峰～鍐欏悕绉板拰鍦板潃')
     return
   }
   try {
     if (editingId.value == null) {
       await deliveryPointsApi.create(form)
-      ElMessage.success('已创建')
+      ElMessage.success('宸插垱寤?)
     } else {
       const payload: DeliveryPointUpdate = { ...form }
       await deliveryPointsApi.update(editingId.value, payload)
-      ElMessage.success('已更新')
+      ElMessage.success('宸叉洿鏂?)
     }
     dialogOpen.value = false
     await load()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail || '提交失败')
+    ElMessage.error(e?.response?.data?.detail || '鎻愪氦澶辫触')
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  loadDicts()
+  load()
+})
 </script>
 
 <template>
   <el-card class="card" v-loading="loading">
     <template #header>
       <div class="header">
-        <div class="title">配送点管理</div>
+        <div class="title">閰嶉€佺偣绠＄悊</div>
         <div class="actions">
           <el-select v-model="statusFilter" placeholder="状态筛选" style="width: 140px">
-            <el-option label="全部" value="" />
-            <el-option label="启用" value="active" />
-            <el-option label="停用" value="inactive" />
+            <el-option v-for="s in statusFilterOptions" :key="s.value" :label="s.label" :value="s.value" />
           </el-select>
-          <el-button @click="load">刷新</el-button>
-          <el-button type="primary" @click="openCreate">新建</el-button>
+          <el-button @click="load">鍒锋柊</el-button>
+          <el-button type="primary" @click="openCreate">鏂板缓</el-button>
         </div>
       </div>
     </template>
 
     <el-table :data="filtered" stripe class="table">
       <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="name" label="名称" min-width="160" />
-      <el-table-column prop="address" label="地址" min-width="220" show-overflow-tooltip />
-      <el-table-column label="温控范围" width="140">
+      <el-table-column prop="name" label="鍚嶇О" min-width="160" />
+      <el-table-column prop="address" label="鍦板潃" min-width="220" show-overflow-tooltip />
+      <el-table-column label="娓╂帶鑼冨洿" width="140">
         <template #default="{ row }">
-          {{ row.temperature_min }} ~ {{ row.temperature_max }} ℃
-        </template>
+          {{ row.temperature_min }} ~ {{ row.temperature_max }} 鈩?        </template>
       </el-table-column>
-      <el-table-column prop="capacity" label="容量" width="110" />
-      <el-table-column label="状态" width="110">
+      <el-table-column prop="capacity" label="瀹归噺" width="110" />
+      <el-table-column label="鐘舵€? width="110">
         <template #default="{ row }">
           <el-tag :type="row.status === 'active' ? 'success' : 'info'" effect="light">
-            {{ row.status === 'active' ? '启用' : row.status }}
+            {{ statusMap[row.status]?.label || row.status }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="更新时间" width="170">
+      <el-table-column label="鏇存柊鏃堕棿" width="170">
         <template #default="{ row }">
           {{ dayjs(row.updated_at).format('YYYY-MM-DD HH:mm') }}
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="120" fixed="right">
+      <el-table-column label="鎿嶄綔" width="120" fixed="right">
         <template #default="{ row }">
-          <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+          <el-button link type="primary" @click="openEdit(row)">缂栬緫</el-button>
         </template>
       </el-table-column>
     </el-table>
 
     <el-dialog v-model="dialogOpen" :title="dialogTitle" width="640px" @closed="resetForm" append-to-body align-center>
       <el-form label-width="96px">
-        <el-form-item label="名称">
-          <el-input v-model="form.name" placeholder="例如：浦东冷链仓" />
+        <el-form-item label="鍚嶇О">
+          <el-input v-model="form.name" placeholder="渚嬪锛氭郸涓滃喎閾句粨" />
         </el-form-item>
-        <el-form-item label="地址">
-          <el-input v-model="form.address" placeholder="详细地址" />
+        <el-form-item label="鍦板潃">
+          <el-input v-model="form.address" placeholder="璇︾粏鍦板潃" />
         </el-form-item>
-        <el-form-item label="坐标">
+        <el-form-item label="鍧愭爣">
           <div class="grid2">
             <el-input-number v-model="form.lat" :precision="6" :step="0.000001" controls-position="right" style="width: 100%" />
             <el-input-number v-model="form.lng" :precision="6" :step="0.000001" controls-position="right" style="width: 100%" />
           </div>
-          <div class="hint">依次为：纬度 / 经度</div>
+          <div class="hint">渚濇涓猴細绾害 / 缁忓害</div>
         </el-form-item>
-        <el-form-item label="容量">
+        <el-form-item label="瀹归噺">
           <el-input-number v-model="form.capacity" :min="0" controls-position="right" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="温控范围">
+        <el-form-item label="娓╂帶鑼冨洿">
           <div class="grid2">
             <el-input-number v-model="form.temperature_min" :precision="1" :step="0.5" controls-position="right" style="width: 100%" />
             <el-input-number v-model="form.temperature_max" :precision="1" :step="0.5" controls-position="right" style="width: 100%" />
           </div>
-          <div class="hint">依次为：最小温度 / 最大温度</div>
+          <div class="hint">渚濇涓猴細鏈€灏忔俯搴?/ 鏈€澶ф俯搴?/div>
         </el-form-item>
-        <el-form-item label="状态">
+        <el-form-item label="鐘舵€?>
           <el-select v-model="form.status" style="width: 100%">
-            <el-option label="启用" value="active" />
-            <el-option label="停用" value="inactive" />
+            <el-option v-for="s in statusOptions" :key="s.value" :label="s.label" :value="s.value" />
           </el-select>
         </el-form-item>
       </el-form>
 
       <template #footer>
-        <el-button @click="dialogOpen = false">取消</el-button>
-        <el-button type="primary" @click="submit">提交</el-button>
+        <el-button @click="dialogOpen = false">鍙栨秷</el-button>
+        <el-button type="primary" @click="submit">鎻愪氦</el-button>
       </template>
     </el-dialog>
   </el-card>
@@ -219,3 +243,4 @@ onMounted(load)
   overflow: hidden;
 }
 </style>
+

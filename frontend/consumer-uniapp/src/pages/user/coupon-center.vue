@@ -21,8 +21,8 @@
     <!-- Tabs -->
     <view class="tabs-wrapper">
       <view class="tabs">
-        <view 
-          v-for="tab in tabs" 
+        <view
+          v-for="tab in tabs"
           :key="tab.value"
           class="tab-item"
           :class="{ active: currentTab === tab.value }"
@@ -35,9 +35,9 @@
 
     <!-- Coupon List -->
     <scroll-view class="coupon-list" scroll-y @scrolltolower="loadMore">
-      <view v-if="couponList.length > 0" class="list-content">
-        <view 
-          v-for="coupon in couponList" 
+      <view v-if="filteredCoupons.length > 0" class="list-content">
+        <view
+          v-for="coupon in filteredCoupons"
           :key="coupon.id"
           class="coupon-card"
           :class="{ claimed: coupon.claimed, expired: coupon.expired }"
@@ -61,25 +61,17 @@
               <text class="time">{{ coupon.time }}</text>
             </view>
             <view class="action">
-              <button 
-                v-if="!coupon.claimed && !coupon.expired" 
+              <button
+                v-if="!coupon.claimed && !coupon.expired"
                 class="btn-claim"
                 @click="claimCoupon(coupon)"
               >
                 立即领取
               </button>
-              <button 
-                v-else-if="coupon.claimed" 
-                class="btn-claimed"
-                disabled
-              >
+              <button v-else-if="coupon.claimed" class="btn-claimed" disabled>
                 已领取
               </button>
-              <button 
-                v-else 
-                class="btn-expired"
-                disabled
-              >
+              <button v-else class="btn-expired" disabled>
                 已过期
               </button>
             </view>
@@ -87,7 +79,7 @@
         </view>
 
         <view v-if="loading" class="loading-more">加载中...</view>
-        <view v-if="!hasMore && couponList.length > 0" class="no-more">没有更多了</view>
+        <view v-if="!hasMore && filteredCoupons.length > 0" class="no-more">没有更多了</view>
       </view>
 
       <!-- Empty State -->
@@ -101,99 +93,55 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { getAppConfig } from '@/api/app-config';
 
 const statusBarHeight = ref(0);
 const currentTab = ref('all');
 const loading = ref(false);
 const hasMore = ref(true);
 
-const tabs = [
-  { label: '全部', value: 'all' },
-  { label: '平台券', value: 'platform' },
-  { label: '商家券', value: 'merchant' },
-  { label: '运费券', value: 'shipping' },
-];
+const tabs = ref<Array<{ label: string; value: string }>>([]);
+const myCoupons = ref<Array<{ id: string; name: string; amount: number }>>([]);
+const couponList = ref<
+  Array<{
+    id: string;
+    name: string;
+    amount: number;
+    minSpend: number;
+    desc: string;
+    time: string;
+    type: string;
+    claimed: boolean;
+    expired: boolean;
+  }>
+>([]);
 
-const myCoupons = ref([
-  { id: '1', name: '新用户专享券', amount: 20 },
-  { id: '2', name: '冷链配送券', amount: 10 },
-]);
+const totalSavings = computed(() => myCoupons.value.reduce((sum, c) => sum + Number(c.amount || 0), 0));
 
-const totalSavings = computed(() => {
-  return myCoupons.value.reduce((sum, c) => sum + c.amount, 0);
+const filteredCoupons = computed(() => {
+  if (currentTab.value === 'all') return couponList.value;
+  return couponList.value.filter((c) => c.type === currentTab.value);
 });
 
-const couponList = ref([
-  {
-    id: '1',
-    name: '新用户专享券',
-    amount: 20,
-    minSpend: 100,
-    desc: '全场通用，冷链商品除外',
-    time: '有效期至 2024-03-01',
-    type: 'platform',
-    claimed: false,
-    expired: false,
-  },
-  {
-    id: '2',
-    name: '冷链配送券',
-    amount: 15,
-    minSpend: 50,
-    desc: '仅限冷链配送订单使用',
-    time: '有效期至 2024-02-28',
-    type: 'shipping',
-    claimed: true,
-    expired: false,
-  },
-  {
-    id: '3',
-    name: '满减优惠券',
-    amount: 50,
-    minSpend: 200,
-    desc: '满200减50，限量领取',
-    time: '有效期至 2024-02-25',
-    type: 'platform',
-    claimed: false,
-    expired: false,
-  },
-  {
-    id: '4',
-    name: '商家联名券',
-    amount: 30,
-    minSpend: 150,
-    desc: '指定商家商品可用',
-    time: '已过期',
-    type: 'merchant',
-    claimed: false,
-    expired: true,
-  },
-  {
-    id: '5',
-    name: '运费抵扣券',
-    amount: 10,
-    minSpend: 0,
-    desc: '抵扣配送运费',
-    time: '有效期至 2024-03-05',
-    type: 'shipping',
-    claimed: false,
-    expired: false,
-  },
-]);
+async function loadConfig() {
+  try {
+    const config = await getAppConfig();
+    tabs.value = config.coupons?.tabs || [];
+    myCoupons.value = config.coupons?.my || [];
+    couponList.value = config.coupons?.list || [];
+  } catch (error) {
+    console.error('Failed to load app config:', error);
+  }
+}
 
 onMounted(() => {
   const info = uni.getSystemInfoSync();
   statusBarHeight.value = info.statusBarHeight || 0;
+  loadConfig();
 });
 
 function switchTab(tab: string) {
   currentTab.value = tab;
-  // 筛选逻辑
-  if (tab === 'all') {
-    // 显示全部
-  } else {
-    // 按类型筛选
-  }
 }
 
 function claimCoupon(coupon: any) {
@@ -201,21 +149,17 @@ function claimCoupon(coupon: any) {
   setTimeout(() => {
     uni.hideLoading();
     coupon.claimed = true;
-    myCoupons.value.push(coupon);
+    myCoupons.value.push({ id: coupon.id, name: coupon.name, amount: coupon.amount });
     uni.showToast({ title: '领取成功', icon: 'success' });
   }, 800);
 }
 
 function loadMore() {
-  // 加载更多
+  // 预留分页
 }
 
 function viewMyCoupons() {
   uni.showToast({ title: '查看我的优惠券', icon: 'none' });
-}
-
-function goBack() {
-  uni.navigateBack();
 }
 </script>
 

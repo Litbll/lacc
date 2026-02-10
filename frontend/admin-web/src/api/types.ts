@@ -234,3 +234,19 @@ export type Payment = {
   created_at: string
   updated_at: string
 }
+
+export type DictOption = {
+  value: string
+  label: string
+  tag?: 'success' | 'warning' | 'info' | 'danger'
+}
+
+export type AdminDicts = {
+  common_all: DictOption
+  order_status: DictOption[]
+  order_status_filters: DictOption[]
+  drone_status: DictOption[]
+  delivery_point_status: DictOption[]
+  cold_chain_type: DictOption[]
+  product_sort: DictOption[]
+}

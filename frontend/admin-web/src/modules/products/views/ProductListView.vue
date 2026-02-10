@@ -1,12 +1,13 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as Icons from '@element-plus/icons-vue'
 
+import { dictsApi } from '@/api/modules/dicts'
 import { productCategoriesApi } from '@/api/modules/productCategories'
 import { filesApi } from '@/api/modules/files'
 import { productsApi, type ProductCreate, type ProductUpdate } from '@/api/modules/products'
-import type { Product, ProductCategory } from '@/api/types'
+import type { DictOption, Product, ProductCategory } from '@/api/types'
 import { parseCsv, toCsv } from '@/utils/csv'
 import { downloadText } from '@/utils/download'
 
@@ -21,32 +22,22 @@ const filters = reactive({
 
 const categories = ref<ProductCategory[]>([])
 const categoryFilterOptions = computed(() => [
-  { label: '全部', value: '' },
+  { label: '鍏ㄩ儴', value: '' },
   ...categories.value.filter((c) => c.is_active).map((c) => ({ label: c.name, value: c.code })),
 ])
 const categoryOptions = computed(() => categories.value.filter((c) => c.is_active))
 
-const coldChainOptions = [
-  { label: '常温', value: 'normal' },
-  { label: '冷藏', value: 'cold' },
-  { label: '冷冻', value: 'frozen' },
-]
-
-const sortOptions = [
-  { label: '默认', value: '' },
-  { label: '价格', value: 'price' },
-  { label: '销量', value: 'sales' },
-  { label: '评分', value: 'rating' },
-]
+const coldChainOptions = ref<DictOption[]>([])
+const sortOptions = ref<DictOption[]>([])
 
 const filtered = computed(() => rows.value)
 const categoryLabelMap = computed(() => Object.fromEntries(categories.value.map((c) => [c.code, c.name])))
 const coldChainLabelMap = computed(() =>
-  Object.fromEntries(coldChainOptions.map((c) => [c.value, c.label])),
+  Object.fromEntries(coldChainOptions.value.map((c) => [c.value, c.label])),
 )
 
 const dialogOpen = ref(false)
-const dialogTitle = ref('新建商品')
+const dialogTitle = ref('鏂板缓鍟嗗搧')
 const editingId = ref<number | null>(null)
 
 const form = reactive<ProductCreate>({
@@ -71,7 +62,7 @@ function resetForm() {
   form.description = ''
   form.image_url = null
   editingId.value = null
-  dialogTitle.value = '新建商品'
+  dialogTitle.value = '鏂板缓鍟嗗搧'
 }
 
 function openCreate() {
@@ -81,7 +72,7 @@ function openCreate() {
 
 function openEdit(p: Product) {
   editingId.value = p.id
-  dialogTitle.value = `编辑：${p.name}`
+  dialogTitle.value = `缂栬緫锛?{p.name}`
   form.name = p.name
   form.category = p.category
   form.price = Number(p.price)
@@ -101,12 +92,12 @@ async function onPickImageFile(evt: Event) {
   const file = input.files?.[0]
   if (!file) return
   if (!file.type.startsWith('image/')) {
-    ElMessage.warning('请选择图片文件')
+    ElMessage.warning('璇烽€夋嫨鍥剧墖鏂囦欢')
     input.value = ''
     return
   }
   if (file.size > 2 * 1024 * 1024) {
-    ElMessage.warning('图片大小请控制在 2MB 以内')
+    ElMessage.warning('鍥剧墖澶у皬璇锋帶鍒跺湪 2MB 浠ュ唴')
     input.value = ''
     return
   }
@@ -114,9 +105,9 @@ async function onPickImageFile(evt: Event) {
   try {
     const res = await filesApi.uploadPublicImage(file)
     form.image_url = res.url
-    ElMessage.success('图片已上传')
+    ElMessage.success('鍥剧墖宸蹭笂浼?)
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail || '上传失败')
+    ElMessage.error(e?.response?.data?.detail || '涓婁紶澶辫触')
   } finally {
     uploadingImage.value = false
   }
@@ -125,42 +116,42 @@ async function onPickImageFile(evt: Event) {
 
 async function submit() {
   if (!form.name.trim()) {
-    ElMessage.warning('请填写商品名称')
+    ElMessage.warning('璇峰～鍐欏晢鍝佸悕绉?)
     return
   }
   if (!form.category.trim()) {
-    ElMessage.warning('请填写商品分类')
+    ElMessage.warning('璇峰～鍐欏晢鍝佸垎绫?)
     return
   }
   try {
     if (editingId.value == null) {
       await productsApi.create(form)
-      ElMessage.success('已创建')
+      ElMessage.success('宸插垱寤?)
     } else {
       const payload: ProductUpdate = { ...form }
       await productsApi.update(editingId.value, payload)
-      ElMessage.success('已更新')
+      ElMessage.success('宸叉洿鏂?)
     }
     dialogOpen.value = false
     await load()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail || '提交失败')
+    ElMessage.error(e?.response?.data?.detail || '鎻愪氦澶辫触')
   }
 }
 
 async function removeRow(p: Product) {
   try {
-    await ElMessageBox.confirm(`确认删除商品「${p.name}」？`, '删除确认', {
+    await ElMessageBox.confirm(`纭鍒犻櫎鍟嗗搧銆?{p.name}銆嶏紵`, '鍒犻櫎纭', {
       type: 'warning',
-      confirmButtonText: '删除',
-      cancelButtonText: '取消',
+      confirmButtonText: '鍒犻櫎',
+      cancelButtonText: '鍙栨秷',
     })
     await productsApi.remove(p.id)
-    ElMessage.success('已删除')
+    ElMessage.success('宸插垹闄?)
     await load()
   } catch (e: any) {
     if (e === 'cancel' || e === 'close') return
-    ElMessage.error(e?.response?.data?.detail || '删除失败')
+    ElMessage.error(e?.response?.data?.detail || '鍒犻櫎澶辫触')
   }
 }
 
@@ -181,12 +172,12 @@ function downloadTemplate() {
   const headers = ['name', 'category', 'price', 'stock', 'cold_chain_type', 'description', 'image_url']
   const example = [
     {
-      name: '示例商品',
+      name: '绀轰緥鍟嗗搧',
       category: sampleCategory,
       price: 12.5,
       stock: 100,
       cold_chain_type: 'cold',
-      description: '可选，支持逗号/换行请用双引号包裹',
+      description: '鍙€夛紝鏀寔閫楀彿/鎹㈣璇风敤鍙屽紩鍙峰寘瑁?,
       image_url: '',
     },
   ]
@@ -206,14 +197,14 @@ async function onPickImportFile(evt: Event) {
   const { headers, rows: records } = parseCsv(text)
 
   if (headers.length === 0) {
-    importErrors.value = ['CSV 为空或无表头']
+    importErrors.value = ['CSV 涓虹┖鎴栨棤琛ㄥご']
     return
   }
 
   const normalizedHeaders = new Set(headers.map((h) => h.trim()))
   for (const required of ['name', 'category', 'price', 'stock', 'cold_chain_type']) {
     if (!normalizedHeaders.has(required)) {
-      importErrors.value = [`缺少必填列：${required}`]
+      importErrors.value = [`缂哄皯蹇呭～鍒楋細${required}`]
       return
     }
   }
@@ -230,10 +221,10 @@ async function onPickImportFile(evt: Event) {
     const stock = Number((r.stock || '').trim())
     const coldChainType = (r.cold_chain_type || '').trim() || 'normal'
 
-    if (!name) errors.push(`第 ${rowNo} 行：name 不能为空`)
-    if (!category) errors.push(`第 ${rowNo} 行：category 不能为空`)
-    if (Number.isNaN(price) || price < 0) errors.push(`第 ${rowNo} 行：price 不是有效数字`)
-    if (!Number.isFinite(stock) || Number.isNaN(stock) || stock < 0) errors.push(`第 ${rowNo} 行：stock 不是有效数字`)
+    if (!name) errors.push(`绗?${rowNo} 琛岋細name 涓嶈兘涓虹┖`)
+    if (!category) errors.push(`绗?${rowNo} 琛岋細category 涓嶈兘涓虹┖`)
+    if (Number.isNaN(price) || price < 0) errors.push(`绗?${rowNo} 琛岋細price 涓嶆槸鏈夋晥鏁板瓧`)
+    if (!Number.isFinite(stock) || Number.isNaN(stock) || stock < 0) errors.push(`绗?${rowNo} 琛岋細stock 涓嶆槸鏈夋晥鏁板瓧`)
 
     items.push({
       name,
@@ -252,16 +243,16 @@ async function onPickImportFile(evt: Event) {
 
 async function confirmImport() {
   if (!importItems.value.length) {
-    ElMessage.warning('请先选择并解析 CSV 文件')
+    ElMessage.warning('璇峰厛閫夋嫨骞惰В鏋?CSV 鏂囦欢')
     return
   }
   try {
     const res = await productsApi.importItems(importItems.value)
-    ElMessage.success(`已导入 ${res.inserted} 条`)
+    ElMessage.success(`宸插鍏?${res.inserted} 鏉)
     importOpen.value = false
     await load()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail || '导入失败')
+    ElMessage.error(e?.response?.data?.detail || '瀵煎叆澶辫触')
   }
 }
 
@@ -270,6 +261,16 @@ function exportCurrent() {
   const headers = ['id', 'name', 'category', 'price', 'stock', 'cold_chain_type', 'sales', 'rating', 'description', 'image_url']
   const content = toCsv(headers, data)
   downloadText(`products.export.${new Date().toISOString().slice(0, 10)}.csv`, content, 'text/csv;charset=utf-8')
+}
+
+async function loadDicts() {
+  try {
+    const dicts = await dictsApi.admin()
+    coldChainOptions.value = dicts.cold_chain_type || []
+    sortOptions.value = dicts.product_sort || []
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.detail || '加载字典失败')
+  }
 }
 
 async function load() {
@@ -288,65 +289,68 @@ async function load() {
     categories.value = categoryList
     rows.value = productList
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail || '加载商品失败')
+    ElMessage.error(e?.response?.data?.detail || '鍔犺浇鍟嗗搧澶辫触')
   } finally {
     loading.value = false
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  await loadDicts()
+  await load()
+})
 </script>
 
 <template>
   <el-card class="card">
     <template #header>
       <div class="header">
-        <div class="title">商品管理</div>
+        <div class="title">鍟嗗搧绠＄悊</div>
         <div class="filters">
-          <el-input v-model="filters.search" placeholder="搜索商品名" clearable @change="load" />
-          <el-select v-model="filters.category" placeholder="分类" @change="load">
+          <el-input v-model="filters.search" placeholder="鎼滅储鍟嗗搧鍚? clearable @change="load" />
+          <el-select v-model="filters.category" placeholder="鍒嗙被" @change="load">
             <el-option v-for="c in categoryFilterOptions" :key="c.value" :label="c.label" :value="c.value" />
           </el-select>
-          <el-select v-model="filters.sort" placeholder="排序" @change="load">
+          <el-select v-model="filters.sort" placeholder="鎺掑簭" @change="load">
             <el-option v-for="s in sortOptions" :key="s.value" :label="s.label" :value="s.value" />
           </el-select>
-          <el-button :icon="Icons.Refresh" @click="load">刷新</el-button>
-          <el-button :icon="Icons.Download" @click="exportCurrent">导出</el-button>
-          <el-button :icon="Icons.Upload" @click="openImport">导入</el-button>
-          <el-button type="primary" :icon="Icons.Plus" @click="openCreate">新建</el-button>
+          <el-button :icon="Icons.Refresh" @click="load">鍒锋柊</el-button>
+          <el-button :icon="Icons.Download" @click="exportCurrent">瀵煎嚭</el-button>
+          <el-button :icon="Icons.Upload" @click="openImport">瀵煎叆</el-button>
+          <el-button type="primary" :icon="Icons.Plus" @click="openCreate">鏂板缓</el-button>
         </div>
       </div>
     </template>
 
     <el-table :data="filtered" v-loading="loading" stripe height="calc(100vh - 220px)">
       <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="name" label="名称" min-width="180" />
-      <el-table-column prop="category" label="分类" width="120">
+      <el-table-column prop="name" label="鍚嶇О" min-width="180" />
+      <el-table-column prop="category" label="鍒嗙被" width="120">
         <template #default="{ row }">
-          {{ categoryLabelMap[row.category] || row.category || '—' }}
+          {{ categoryLabelMap[row.category] || row.category || '鈥? }}
         </template>
       </el-table-column>
-      <el-table-column prop="cold_chain_type" label="冷链类型" width="120">
+      <el-table-column prop="cold_chain_type" label="鍐烽摼绫诲瀷" width="120">
         <template #default="{ row }">
-          {{ coldChainLabelMap[row.cold_chain_type] || row.cold_chain_type || '—' }}
+          {{ coldChainLabelMap[row.cold_chain_type] || row.cold_chain_type || '鈥? }}
         </template>
       </el-table-column>
-      <el-table-column label="价格" width="120">
-        <template #default="{ row }">¥{{ Number(row.price).toFixed(2) }}</template>
+      <el-table-column label="浠锋牸" width="120">
+        <template #default="{ row }">楼{{ Number(row.price).toFixed(2) }}</template>
       </el-table-column>
-      <el-table-column label="库存" width="120">
+      <el-table-column label="搴撳瓨" width="120">
         <template #default="{ row }">
           <el-tag :type="row.stock <= 0 ? 'danger' : row.stock < 20 ? 'warning' : 'success'" effect="light">
             {{ row.stock }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="sales" label="销量" width="120" />
-      <el-table-column prop="rating" label="评分" width="120" />
-      <el-table-column label="操作" width="140" fixed="right">
+      <el-table-column prop="sales" label="閿€閲? width="120" />
+      <el-table-column prop="rating" label="璇勫垎" width="120" />
+      <el-table-column label="鎿嶄綔" width="140" fixed="right">
         <template #default="{ row }">
-          <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-          <el-button link type="danger" @click="removeRow(row)">删除</el-button>
+          <el-button link type="primary" @click="openEdit(row)">缂栬緫</el-button>
+          <el-button link type="danger" @click="removeRow(row)">鍒犻櫎</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -354,20 +358,20 @@ onMounted(load)
 
   <el-dialog v-model="dialogOpen" :title="dialogTitle" width="720px" @closed="resetForm" append-to-body align-center>
     <el-form label-width="100px">
-      <el-form-item label="名称">
-        <el-input v-model="form.name" placeholder="商品名称" />
+      <el-form-item label="鍚嶇О">
+        <el-input v-model="form.name" placeholder="鍟嗗搧鍚嶇О" />
       </el-form-item>
-      <el-form-item label="分类">
-        <el-select v-model="form.category" placeholder="选择分类" style="width: 100%">
+      <el-form-item label="鍒嗙被">
+        <el-select v-model="form.category" placeholder="閫夋嫨鍒嗙被" style="width: 100%">
           <el-option v-for="c in categoryOptions" :key="c.code" :label="c.name" :value="c.code" />
         </el-select>
       </el-form-item>
-      <el-form-item label="冷链类型">
-        <el-select v-model="form.cold_chain_type" placeholder="选择冷链类型" style="width: 100%">
+      <el-form-item label="鍐烽摼绫诲瀷">
+        <el-select v-model="form.cold_chain_type" placeholder="閫夋嫨鍐烽摼绫诲瀷" style="width: 100%">
           <el-option v-for="c in coldChainOptions" :key="c.value" :label="c.label" :value="c.value" />
         </el-select>
       </el-form-item>
-      <el-form-item label="价格">
+      <el-form-item label="浠锋牸">
         <el-input-number
           v-model="form.price"
           :min="0"
@@ -376,16 +380,16 @@ onMounted(load)
           style="width: 100%"
         />
       </el-form-item>
-      <el-form-item label="库存">
+      <el-form-item label="搴撳瓨">
         <el-input-number v-model="form.stock" :min="0" controls-position="right" style="width: 100%" />
       </el-form-item>
-      <el-form-item label="销量">
+      <el-form-item label="閿€閲?>
         <el-input
           :model-value="String(editingId == null ? 0 : (rows.find(r => r.id === editingId)?.sales ?? 0))"
           disabled
         />
       </el-form-item>
-      <el-form-item label="评分">
+      <el-form-item label="璇勫垎">
         <div class="form-stack">
           <div class="rate-row">
             <el-rate :model-value="Number(editingId == null ? 0 : (rows.find(r => r.id === editingId)?.rating ?? 0))" disabled allow-half />
@@ -393,39 +397,39 @@ onMounted(load)
               {{ Number(editingId == null ? 0 : (rows.find(r => r.id === editingId)?.rating ?? 0)).toFixed(1) }}
             </span>
           </div>
-          <div class="hint">销量随订单完成自动累计；评分按用户评价自动计算平均值。</div>
+          <div class="hint">閿€閲忛殢璁㈠崟瀹屾垚鑷姩绱锛涜瘎鍒嗘寜鐢ㄦ埛璇勪环鑷姩璁＄畻骞冲潎鍊笺€?/div>
         </div>
       </el-form-item>
-      <el-form-item label="图片">
+      <el-form-item label="鍥剧墖">
         <div class="image-row">
-          <el-input v-model="form.image_url" placeholder="支持粘贴链接或上传图片" clearable />
+          <el-input v-model="form.image_url" placeholder="鏀寔绮樿创閾炬帴鎴栦笂浼犲浘鐗? clearable />
           <input ref="imageInputRef" type="file" accept="image/*" @change="onPickImageFile" />
           <el-button :icon="Icons.Upload" class="upload-btn split-btn" :loading="uploadingImage" @click="triggerImagePick">
-            上传图片
+            涓婁紶鍥剧墖
           </el-button>
         </div>
         <div v-if="form.image_url" class="image-preview">
-          <img :src="form.image_url" alt="预览" />
+          <img :src="form.image_url" alt="棰勮" />
         </div>
       </el-form-item>
-      <el-form-item label="描述">
-        <el-input v-model="form.description" type="textarea" :rows="4" placeholder="可选" />
+      <el-form-item label="鎻忚堪">
+        <el-input v-model="form.description" type="textarea" :rows="4" placeholder="鍙€? />
       </el-form-item>
     </el-form>
 
     <template #footer>
-      <el-button @click="dialogOpen = false">取消</el-button>
-      <el-button type="primary" @click="submit">提交</el-button>
+      <el-button @click="dialogOpen = false">鍙栨秷</el-button>
+      <el-button type="primary" @click="submit">鎻愪氦</el-button>
     </template>
   </el-dialog>
 
-  <el-dialog v-model="importOpen" title="导入商品（CSV）" width="720px" append-to-body align-center>
+  <el-dialog v-model="importOpen" title="瀵煎叆鍟嗗搧锛圕SV锛? width="720px" append-to-body align-center>
     <div class="import-box">
       <div class="import-actions">
-        <el-button :icon="Icons.Document" @click="downloadTemplate">下载模板</el-button>
+        <el-button :icon="Icons.Document" @click="downloadTemplate">涓嬭浇妯℃澘</el-button>
         <label class="file-btn">
           <input type="file" accept=".csv,text/csv" @change="onPickImportFile" />
-          <el-button :icon="Icons.Upload" class="split-btn">选择 CSV 文件</el-button>
+          <el-button :icon="Icons.Upload" class="split-btn">閫夋嫨 CSV 鏂囦欢</el-button>
         </label>
         <span v-if="importFileName" class="file-name">{{ importFileName }}</span>
       </div>
@@ -433,45 +437,45 @@ onMounted(load)
       <el-alert
         v-if="importErrors.length"
         type="error"
-        title="解析失败"
+        title="瑙ｆ瀽澶辫触"
         :closable="false"
         show-icon
       >
         <div class="error-list">
           <div v-for="(e, i) in importErrors.slice(0, 8)" :key="i">{{ e }}</div>
-          <div v-if="importErrors.length > 8">……共 {{ importErrors.length }} 条错误</div>
+          <div v-if="importErrors.length > 8">鈥︹€﹀叡 {{ importErrors.length }} 鏉￠敊璇?/div>
         </div>
       </el-alert>
 
       <el-alert
         v-else-if="importItems.length"
         type="success"
-        :title="`解析成功：${importItems.length} 条`"
+        :title="`瑙ｆ瀽鎴愬姛锛?{importItems.length} 鏉"
         :closable="false"
         show-icon
       />
 
       <el-table v-if="importItems.length" :data="importItems.slice(0, 20)" size="small" height="280">
-        <el-table-column prop="name" label="名称" min-width="160" />
-        <el-table-column prop="category" label="分类" width="120">
+        <el-table-column prop="name" label="鍚嶇О" min-width="160" />
+        <el-table-column prop="category" label="鍒嗙被" width="120">
           <template #default="{ row }">
-            {{ categoryLabelMap[row.category] || row.category || '—' }}
+            {{ categoryLabelMap[row.category] || row.category || '鈥? }}
           </template>
         </el-table-column>
-        <el-table-column prop="price" label="价格" width="120" />
-        <el-table-column prop="stock" label="库存" width="120" />
-        <el-table-column prop="cold_chain_type" label="冷链" width="120">
+        <el-table-column prop="price" label="浠锋牸" width="120" />
+        <el-table-column prop="stock" label="搴撳瓨" width="120" />
+        <el-table-column prop="cold_chain_type" label="鍐烽摼" width="120">
           <template #default="{ row }">
-            {{ coldChainLabelMap[row.cold_chain_type] || row.cold_chain_type || '—' }}
+            {{ coldChainLabelMap[row.cold_chain_type] || row.cold_chain_type || '鈥? }}
           </template>
         </el-table-column>
       </el-table>
-      <div v-if="importItems.length > 20" class="hint">仅预览前 20 条，实际会导入全部。</div>
+      <div v-if="importItems.length > 20" class="hint">浠呴瑙堝墠 20 鏉★紝瀹為檯浼氬鍏ュ叏閮ㄣ€?/div>
     </div>
 
     <template #footer>
-      <el-button @click="importOpen = false">取消</el-button>
-      <el-button type="primary" :disabled="!importItems.length" @click="confirmImport">开始导入</el-button>
+      <el-button @click="importOpen = false">鍙栨秷</el-button>
+      <el-button type="primary" :disabled="!importItems.length" @click="confirmImport">寮€濮嬪鍏?/el-button>
     </template>
   </el-dialog>
 </template>
@@ -593,3 +597,4 @@ onMounted(load)
   line-height: 1.6;
 }
 </style>
+

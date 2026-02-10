@@ -4,9 +4,9 @@
     <view class="search-section">
       <view class="search-box">
         <uni-icons type="search" size="18" color="#94a3b8"></uni-icons>
-        <input 
-          v-model="searchKey" 
-          placeholder="搜索问题关键词" 
+        <input
+          v-model="searchKey"
+          :placeholder="searchPlaceholder"
           confirm-type="search"
           @confirm="searchHelp"
         />
@@ -15,19 +15,17 @@
 
     <!-- Service Cards -->
     <view class="service-cards">
-      <view class="service-card online" @click="contactOnline">
-        <view class="icon">💬</view>
+      <view
+        v-for="card in serviceCards"
+        :key="card.type"
+        class="service-card"
+        :class="card.type"
+        @click="handleServiceCard(card)"
+      >
+        <view class="icon">{{ card.icon }}</view>
         <view class="info">
-          <text class="name">在线客服</text>
-          <text class="desc">9:00-22:00 在线</text>
-        </view>
-        <uni-icons type="right" size="16" color="#fff"></uni-icons>
-      </view>
-      <view class="service-card phone" @click="callService">
-        <view class="icon">📞</view>
-        <view class="info">
-          <text class="name">电话客服</text>
-          <text class="desc">400-888-8888</text>
+          <text class="name">{{ card.name }}</text>
+          <text class="desc">{{ card.desc }}</text>
         </view>
         <uni-icons type="right" size="16" color="#fff"></uni-icons>
       </view>
@@ -37,8 +35,8 @@
     <view class="faq-section">
       <view class="section-title">常见问题</view>
       <view class="category-tabs">
-        <view 
-          v-for="cat in categories" 
+        <view
+          v-for="cat in categories"
           :key="cat.id"
           class="cat-item"
           :class="{ active: currentCategory === cat.id }"
@@ -51,8 +49,8 @@
 
       <!-- FAQ List -->
       <view class="faq-list">
-        <view 
-          v-for="(faq, index) in currentFaqs" 
+        <view
+          v-for="(faq, index) in currentFaqs"
           :key="index"
           class="faq-item"
           :class="{ open: faq.open }"
@@ -78,10 +76,10 @@
     <view class="feedback-section">
       <view class="section-title">意见反馈</view>
       <view class="feedback-card" @click="goToFeedback">
-        <view class="feedback-icon">✍️</view>
+        <view class="feedback-icon">✅</view>
         <view class="feedback-info">
-          <text class="title">遇到问题？</text>
-          <text class="desc">告诉我们，我们会尽快改进</text>
+          <text class="title">{{ feedbackEntry.title }}</text>
+          <text class="desc">{{ feedbackEntry.desc }}</text>
         </view>
         <uni-icons type="right" size="16" color="#94a3b8"></uni-icons>
       </view>
@@ -94,92 +92,106 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { getAppConfig, type AppConfig } from '@/api/app-config';
 
-const statusBarHeight = ref(0);
 const searchKey = ref('');
-const currentCategory = ref('order');
+const searchPlaceholder = ref('搜索问题关键词');
+const serviceCards = ref<Array<{ type: string; icon: string; name: string; desc: string }>>([]);
+const categories = ref<Array<{ id: string; name: string; icon: string }>>([]);
+const feedbackEntry = ref({ title: '', desc: '' });
+const servicePhone = ref('400-888-8888');
 
-const categories = [
-  { id: 'order', name: '订单相关', icon: '📦' },
-  { id: 'delivery', name: '配送问题', icon: '🚚' },
-  { id: 'payment', name: '支付退款', icon: '💳' },
-  { id: 'account', name: '账户安全', icon: '🔐' },
-  { id: 'other', name: '其他问题', icon: '❓' },
-];
+const faqData = ref<Record<string, Array<{ question: string; answer: string; open: boolean }>>>({});
+const currentCategory = ref('');
 
-const faqData: Record<string, any[]> = {
-  order: [
-    { question: '如何查看我的订单？', answer: '您可以在"我的"页面点击"我的订单"查看所有订单，或点击"查看全部"进入订单列表页。', open: false },
-    { question: '订单可以取消吗？', answer: '订单在"待付款"和"待接单"状态下可以取消，配送中状态请联系客服处理。', open: false },
-    { question: '如何修改订单信息？', answer: '订单提交后暂不支持修改商品信息，如需修改地址请在"待接单"状态下联系客服。', open: false },
-    { question: '订单显示已完成但没收到货？', answer: '请先检查是否被代收或放在指定位置，如确实未收到请联系客服核实。', open: false },
-  ],
-  delivery: [
-    { question: '配送范围是哪里？', answer: '目前支持济南市历下区、市中区、槐荫区、天桥区、历城区等区域配送。', open: false },
-    { question: '配送时间是多久？', answer: '同城配送一般2小时内送达，冷链商品优先配送，确保新鲜。', open: false },
-    { question: '可以指定配送时间吗？', answer: '下单时可选择配送时段，支持今天、明天及后天预约配送。', open: false },
-    { question: '如何联系配送员？', answer: '订单配送中可点击"查看物流"获取配送员联系方式。', open: false },
-  ],
-  payment: [
-    { question: '支持哪些支付方式？', answer: '目前支持微信支付、支付宝支付，部分订单支持余额支付。', open: false },
-    { question: '如何申请退款？', answer: '在"我的订单"中找到对应订单，点击"申请售后"提交退款申请。', open: false },
-    { question: '退款多久到账？', answer: '退款一般在1-3个工作日内原路退回，具体以银行处理时间为准。', open: false },
-    { question: '优惠券怎么使用？', answer: '在结算页面选择可用优惠券，满足使用条件即可自动抵扣。', open: false },
-  ],
-  account: [
-    { question: '如何修改手机号？', answer: '进入"更多设置"-"账户安全"-"修改手机号"，按提示完成验证即可。', open: false },
-    { question: '忘记密码怎么办？', answer: '在登录页面点击"忘记密码"，通过手机号验证后重置密码。', open: false },
-    { question: '如何注销账户？', answer: '请联系在线客服或拨打客服电话申请账户注销。', open: false },
-    { question: '账户被盗怎么办？', answer: '请立即修改密码并联系客服冻结账户，避免财产损失。', open: false },
-  ],
-  other: [
-    { question: '如何领取优惠券？', answer: '在"领券中心"页面可以领取各类优惠券，新用户还有专享大礼包。', open: false },
-    { question: '会员有什么权益？', answer: '会员可享受专属折扣、免配送费、优先配送等多项权益。', open: false },
-    { question: '如何投诉建议？', answer: '您可以通过"意见反馈"提交建议，或联系客服进行投诉。', open: false },
-    { question: 'APP闪退怎么办？', answer: '请尝试清除缓存或重新安装APP，如问题持续请联系客服。', open: false },
-  ],
-};
+const currentFaqs = computed(() => faqData.value[currentCategory.value] || []);
 
-const currentFaqs = computed(() => {
-  return faqData[currentCategory.value] || [];
-});
+async function loadConfig() {
+  try {
+    const config = await getAppConfig();
+    searchPlaceholder.value = config.help?.search_placeholder || searchPlaceholder.value;
+    serviceCards.value = config.help?.service_cards || [];
+    categories.value = config.help?.categories || [];
+    feedbackEntry.value = config.help?.feedback_entry || feedbackEntry.value;
+    servicePhone.value = config.logistics?.contact_phone || servicePhone.value;
 
-onMounted(() => {
-  const info = uni.getSystemInfoSync();
-  statusBarHeight.value = info.statusBarHeight || 0;
-});
+    const nextFaqs: Record<string, Array<{ question: string; answer: string; open: boolean }>> = {};
+    const sourceFaqs = config.help?.faqs || {};
+    Object.entries(sourceFaqs).forEach(([key, items]) => {
+      nextFaqs[key] = (items || []).map((item) => ({
+        question: item.question,
+        answer: item.answer,
+        open: false,
+      }));
+    });
+    faqData.value = nextFaqs;
+
+    if (!currentCategory.value) {
+      const firstCategory = categories.value?.[0]?.id;
+      currentCategory.value = firstCategory || Object.keys(nextFaqs)[0] || '';
+    }
+  } catch (error) {
+    console.error('Failed to load app config:', error);
+  }
+}
 
 function switchCategory(id: string) {
   currentCategory.value = id;
 }
 
 function toggleFaq(index: number) {
-  currentFaqs.value[index].open = !currentFaqs.value[index].open;
+  const list = currentFaqs.value;
+  if (!list[index]) return;
+  list[index].open = !list[index].open;
 }
 
 function searchHelp() {
-  if (!searchKey.value.trim()) return;
-  uni.showToast({ title: `搜索: ${searchKey.value}`, icon: 'none' });
+  const keyword = searchKey.value.trim();
+  if (!keyword) {
+    uni.showToast({ title: '请输入关键词', icon: 'none' });
+    return;
+  }
+  let matched = false;
+  Object.entries(faqData.value).forEach(([catId, faqs]) => {
+    faqs.forEach((faq) => {
+      if (faq.question.includes(keyword) || faq.answer.includes(keyword)) {
+        if (!matched) currentCategory.value = catId;
+        faq.open = true;
+        matched = true;
+      }
+    });
+  });
+  if (!matched) {
+    uni.showToast({ title: '未找到相关问题', icon: 'none' });
+  }
+}
+
+function handleServiceCard(card: { type?: string }) {
+  if (card?.type === 'phone') {
+    callService();
+  } else {
+    contactOnline();
+  }
 }
 
 function contactOnline() {
   uni.showToast({ title: '正在连接客服...', icon: 'loading' });
   setTimeout(() => {
     uni.showToast({ title: '客服接入成功', icon: 'success' });
-  }, 1500);
+  }, 1200);
 }
 
 function callService() {
-  uni.makePhoneCall({ phoneNumber: '400-888-8888' });
+  uni.makePhoneCall({ phoneNumber: servicePhone.value });
 }
 
 function goToFeedback() {
   uni.navigateTo({ url: '/pages/user/feedback' });
 }
 
-function goBack() {
-  uni.navigateBack();
-}
+onMounted(() => {
+  loadConfig();
+});
 </script>
 
 <style lang="scss" scoped>

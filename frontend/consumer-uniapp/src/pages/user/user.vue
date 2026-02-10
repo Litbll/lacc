@@ -61,7 +61,7 @@
         </view>
         
         <view class="order-grid">
-          <view class="grid-item" v-for="s in orderStatus" :key="s.label" @click="goToOrders(s.type)">
+          <view class="grid-item" v-for="s in orderStatus" :key="s.label" @click="goToOrders(s.status)">
             <view class="icon-sq">
               <text class="emoji">{{ s.emoji }}</text>
               <view class="badge" v-if="userInfo && s.count > 0">{{ s.count }}</view>
@@ -75,10 +75,10 @@
       <view class="vip-banner shadow-premium">
         <view class="vip-content">
           <view class="vip-text">
-            <text class="t1">LACC 尊享月卡</text>
-            <text class="t2">获享无人机 0 元配送起</text>
+            <text class="t1">{{ membershipBanner.title }}</text>
+            <text class="t2">{{ membershipBanner.desc }}</text>
           </view>
-        <view class="vip-btn pressable" @click="checkLogin">立即开启</view>
+        <view class="vip-btn pressable" @click="checkLogin">{{ membershipBanner.action }}</view>
         </view>
         <view class="uav-shadow">🛸</view>
       </view>
@@ -111,7 +111,9 @@
 import { ref, onMounted, computed } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import { useSystemInfo } from '@/hooks/useSystemInfo';
+import { getAppConfig, type AppConfig } from '@/api/app-config';
 import { getUserInfo, isLoggedIn, logout, type User } from '@/api/auth';
+import { getUserSummary, type UserSummary } from '@/api/user';
 import { getMyMembership, type Membership } from '@/api/membership';
 import { getMyAvatarUrl, uploadMyAvatar } from '@/api/files';
 
@@ -121,23 +123,13 @@ const userInfo = ref<User | null>(null);
 const membership = ref<Membership | null>(null);
 const avatarUrl = ref<string>('');
 const stats = ref({ balance: 0.0, coupons: 0, points: 0 });
-
-const orderStatus = [
-  { label: '待付款', emoji: '💳', type: 'pending', count: 0 },
-  { label: '待接单', emoji: '📦', type: 'wait', count: 0 },
-  { label: '配送中', emoji: '🛸', type: 'shipping', count: 1 },
-  { label: '待评价', emoji: '✨', type: 'comment', count: 0 },
-  { label: '售后', emoji: '🛠️', type: 'refund', count: 0 },
-];
-
-const menus = [
-  { label: '地址管理', icon: '/static/icons/address.png' },
-  { label: '温控偏好', icon: '/static/icons/temperature_contral.png' },
-  { label: '物流追踪', icon: '/static/icons/express.png' },
-  { label: '领券中心', icon: '/static/icons/discount.png' },
-  { label: '服务帮助', icon: '/static/icons/service.png' },
-  { label: '更多设置', icon: '/static/icons/setting.png' },
-];
+const appConfig = ref<AppConfig | null>(null);
+const orderStatusBase = ref<Array<{ label: string; emoji: string; status: string }>>([]);
+const orderStatus = ref<Array<{ label: string; emoji: string; status: string; count: number }>>([]);
+const menus = ref<Array<{ label: string; icon: string; route: string }>>([]);
+const membershipBanner = ref({ title: '', desc: '', action: '' });
+const tierLabels = ref<Record<string, string>>({});
+const avatarEmojis = ref<string[]>([]);
 
 function formatInt(value: number): string {
   const n = Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0;
@@ -146,7 +138,7 @@ function formatInt(value: number): string {
 
 const avatarEmoji = computed(() => {
   if (!userInfo.value) return '👥';
-  const pool = ['👨‍🚀', '👩‍🚀', '🦄', '🐳'];
+  const pool = avatarEmojis.value.length ? avatarEmojis.value : ['👤'];
   return pool[(userInfo.value.id || 0) % pool.length];
 });
 
@@ -157,18 +149,34 @@ const displayName = computed(() => {
 
 const tierLabel = computed(() => {
   const tier = membership.value?.tier ?? '';
-  const map: Record<string, string> = {
-    platinum: '铂金精英',
-    gold: '黄金会员',
-    silver: '白银会员',
-    bronze: '新晋成员',
-  };
-  return map[tier] ?? '普通会员';
+  return tierLabels.value[tier] ?? '普通会员';
 });
 
 const balanceText = computed(() => (stats.value.balance || 0).toFixed(1));
 const couponsText = computed(() => formatInt(stats.value.coupons || 0));
 const pointsText = computed(() => formatInt(stats.value.points || 0));
+
+function applyOrderCounts(counts: Record<string, number>) {
+  orderStatus.value = orderStatusBase.value.map((item) => ({
+    ...item,
+    count: counts[item.status] || 0,
+  }));
+}
+
+async function loadConfig() {
+  try {
+    const config = await getAppConfig();
+    appConfig.value = config;
+    orderStatusBase.value = config.user_center?.order_status || [];
+    applyOrderCounts({});
+    menus.value = config.user_center?.menus || [];
+    membershipBanner.value = config.user_center?.membership_banner || membershipBanner.value;
+    tierLabels.value = config.user_center?.tier_labels || {};
+    avatarEmojis.value = config.user_center?.avatar_emojis || [];
+  } catch (e) {
+    console.error('Failed to load app config:', e);
+  }
+}
 
 function checkLogin() {
   if (!userInfo.value) uni.navigateTo({ url: '/pages/auth/login' });
@@ -186,17 +194,8 @@ function goToOrders(type: string) {
 
 function handleMenuClick(menu: any) {
   if (!userInfo.value) return checkLogin();
-  const routes: Record<string, string> = {
-    '地址管理': '/pages/user/address-list',
-    '温控偏好': '/pages/user/temperature-preference',
-    '物流追踪': '/pages/user/logistics-track',
-    '领券中心': '/pages/user/coupon-center',
-    '服务帮助': '/pages/user/service-help',
-    '更多设置': '/pages/user/settings',
-  };
-  const url = routes[menu.label];
-  if (url) {
-    uni.navigateTo({ url });
+  if (menu.route) {
+    uni.navigateTo({ url: menu.route });
   }
 }
 
@@ -211,6 +210,7 @@ function handleLogout() {
         userInfo.value = null;
         membership.value = null;
         stats.value = { balance: 0, coupons: 0, points: 0 };
+        applyOrderCounts({});
         uni.showToast({ title: '已安全退出', icon: 'success' });
       }
     }
@@ -218,13 +218,24 @@ function handleLogout() {
 }
 
 async function refreshUserContext() {
-  if (!isLoggedIn()) return;
+  if (!isLoggedIn()) {
+    userInfo.value = null;
+    membership.value = null;
+    stats.value = { balance: 0, coupons: 0, points: 0 };
+    applyOrderCounts({});
+    return;
+  }
   try {
     const user = await getUserInfo();
     userInfo.value = user;
     membership.value = await getMyMembership();
     stats.value.points = membership.value?.points || 0;
     avatarUrl.value = await getMyAvatarUrl();
+    const summary = await getUserSummary();
+    stats.value.balance = summary.balance || 0;
+    stats.value.coupons = summary.coupons || 0;
+    stats.value.points = summary.points || stats.value.points;
+    applyOrderCounts(summary.order_counts || {});
   } catch (e) {
     console.error(e);
   }
@@ -246,7 +257,10 @@ async function handleAvatarClick() {
 }
 
 onShow(() => refreshUserContext());
-onMounted(() => refreshUserContext());
+onMounted(() => {
+  loadConfig();
+  refreshUserContext();
+});
 </script>
 
 <style lang="scss" scoped>

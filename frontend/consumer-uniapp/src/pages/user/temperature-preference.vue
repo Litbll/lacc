@@ -14,8 +14,8 @@
       <view class="section">
         <view class="section-title">常用温度方案</view>
         <view class="preset-grid">
-          <view 
-            v-for="preset in presets" 
+          <view
+            v-for="preset in presets"
             :key="preset.name"
             class="preset-card"
             :class="{ active: selectedPreset === preset.name }"
@@ -34,7 +34,7 @@
           自定义温度
           <text class="subtitle">拖动滑块调整配送温度范围</text>
         </view>
-        
+
         <view class="temp-slider-card">
           <view class="temp-display">
             <view class="temp-item">
@@ -53,28 +53,25 @@
               <view class="slider-fill" :style="{ left: getSliderLeft() + '%', right: getSliderRight() + '%' }"></view>
             </view>
             <view class="slider-labels">
-              <text>-18°C</text>
-              <text>-10°C</text>
-              <text>0°C</text>
-              <text>4°C</text>
+              <text v-for="label in sliderLabels" :key="label">{{ label }}°C</text>
             </view>
-            <slider 
+            <slider
               class="temp-slider"
-              :value="tempRange[0]" 
-              min="-18" 
-              max="4" 
-              step="1"
+              :value="tempRange[0]"
+              :min="slider.min"
+              :max="slider.max"
+              :step="slider.step"
               block-size="28"
               activeColor="#6366f1"
               backgroundColor="#e2e8f0"
               @change="onMinTempChange"
             />
-            <slider 
+            <slider
               class="temp-slider"
-              :value="tempRange[1]" 
-              min="-18" 
-              max="4" 
-              step="1"
+              :value="tempRange[1]"
+              :min="slider.min"
+              :max="slider.max"
+              :step="slider.step"
               block-size="28"
               activeColor="#6366f1"
               backgroundColor="transparent"
@@ -121,8 +118,8 @@
       <view class="section">
         <view class="section-title">商品类型偏好</view>
         <view class="product-tags">
-          <view 
-            v-for="type in productTypes" 
+          <view
+            v-for="type in productTypes"
             :key="type.name"
             class="product-tag"
             :class="{ active: preferences.productTypes.includes(type.name) }"
@@ -147,46 +144,63 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, computed } from 'vue';
+import { getAppConfig } from '@/api/app-config';
 
 const statusBarHeight = ref(0);
 const selectedPreset = ref('冷藏');
-const tempRange = ref([-2, 4]);
-
-const presets = [
-  { name: '冷冻', icon: '🧊', min: -18, max: -12, desc: '适用于肉类、海鲜' },
-  { name: '深冷', icon: '🧊', min: -12, max: -6, desc: '适用于速冻食品' },
-  { name: '冷藏', icon: '❄️', min: -2, max: 4, desc: '适用于生鲜、乳制品' },
-  { name: '恒温', icon: '🌡️', min: 0, max: 4, desc: '适用于果蔬、药品' },
-];
-
-const productTypes = [
-  { name: '肉类', icon: '🥩' },
-  { name: '海鲜', icon: '🦐' },
-  { name: '乳制品', icon: '🥛' },
-  { name: '果蔬', icon: '🥬' },
-  { name: '速冻食品', icon: '🥟' },
-  { name: '药品', icon: '💊' },
-  { name: '冰淇淋', icon: '🍦' },
-  { name: '鲜花', icon: '🌹' },
-];
+const tempRange = ref<number[]>([-2, 4]);
+const presets = ref<Array<{ name: string; icon: string; min: number; max: number; desc: string }>>([]);
+const productTypes = ref<Array<{ name: string; icon: string }>>([]);
+const slider = reactive({ min: -18, max: 4, step: 1 });
 
 const preferences = reactive({
   constantTemp: true,
   priorityCold: true,
   tempAlert: true,
-  productTypes: ['肉类', '海鲜', '乳制品'] as string[]
+  productTypes: [] as string[],
 });
 
-onMounted(() => {
+const sliderLabels = computed(() => {
+  const min = slider.min;
+  const max = slider.max;
+  const mid1 = Math.round((min + 0) / 2);
+  const mid2 = Math.round((max + 0) / 2);
+  const labels = [min, mid1, 0, mid2, max];
+  return Array.from(new Set(labels)).sort((a, b) => a - b);
+});
+
+async function loadConfig() {
+  try {
+    const config = await getAppConfig();
+    presets.value = config.temperature?.presets || presets.value;
+    productTypes.value = config.temperature?.product_types || productTypes.value;
+
+    slider.min = config.temperature?.slider?.min ?? slider.min;
+    slider.max = config.temperature?.slider?.max ?? slider.max;
+    slider.step = config.temperature?.slider?.step ?? slider.step;
+
+    const defaults = config.temperature?.defaults;
+    if (defaults) {
+      selectedPreset.value = defaults.selected_preset || selectedPreset.value;
+      tempRange.value = Array.isArray(defaults.temp_range) ? defaults.temp_range : tempRange.value;
+      Object.assign(preferences, defaults.preferences || {});
+    }
+  } catch (error) {
+    console.error('Failed to load app config:', error);
+  }
+}
+
+onMounted(async () => {
   const info = uni.getSystemInfoSync();
   statusBarHeight.value = info.statusBarHeight || 0;
-  
+  await loadConfig();
+
   const saved = uni.getStorageSync('tempPreferences');
   if (saved) {
-    tempRange.value = saved.tempRange || [-2, 4];
+    tempRange.value = saved.tempRange || tempRange.value;
     Object.assign(preferences, saved.preferences || {});
-    selectedPreset.value = saved.selectedPreset || '冷藏';
+    selectedPreset.value = saved.selectedPreset || selectedPreset.value;
   }
 });
 
@@ -198,14 +212,14 @@ function getTempColor(temp: number): string {
 }
 
 function getSliderLeft(): number {
-  return ((tempRange.value[0] + 18) / 22) * 100;
+  return ((tempRange.value[0] - slider.min) / (slider.max - slider.min)) * 100;
 }
 
 function getSliderRight(): number {
-  return ((4 - tempRange.value[1]) / 22) * 100;
+  return ((slider.max - tempRange.value[1]) / (slider.max - slider.min)) * 100;
 }
 
-function selectPreset(preset: any) {
+function selectPreset(preset: { name: string; min: number; max: number }) {
   selectedPreset.value = preset.name;
   tempRange.value = [preset.min, preset.max];
 }
@@ -237,21 +251,17 @@ function toggleProductType(name: string) {
   }
 }
 
-function goBack() {
-  uni.navigateBack();
-}
-
 function savePreferences() {
   const data = {
     tempRange: tempRange.value,
     preferences: { ...preferences },
-    selectedPreset: selectedPreset.value
+    selectedPreset: selectedPreset.value,
   };
   uni.setStorageSync('tempPreferences', data);
   uni.showToast({ title: '保存成功', icon: 'success' });
   setTimeout(() => {
     uni.navigateBack();
-  }, 1500);
+  }, 1200);
 }
 </script>
 

@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy import desc, insert, select, update, func
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from app.core.security import get_current_admin
+from app.core.security import get_current_admin, get_current_user
 from app.db.session import get_db
 from app.db.tables import (
     cold_chain_alerts,
@@ -72,6 +72,39 @@ async def list_orders(
         query = query.where(orders.c.status == status)
     result = await conn.execute(query.order_by(desc(orders.c.created_at)).offset(offset).limit(limit))
     return {"ok": True, "data": jsonable_encoder(result.mappings().all())}
+
+
+@router.get("/me")
+async def list_my_orders(
+    status: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+    current_user: dict = Depends(get_current_user),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    query = select(orders).where(orders.c.user_id == current_user["id"])
+    if status:
+        query = query.where(orders.c.status == status)
+    result = await conn.execute(query.order_by(desc(orders.c.created_at)).offset(offset).limit(limit))
+    return {"ok": True, "data": jsonable_encoder(result.mappings().all())}
+
+
+@router.get("/me/{order_id}")
+async def get_my_order(
+    order_id: int,
+    current_user: dict = Depends(get_current_user),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    order = await load_order(conn, order_id)
+    if int(order["user_id"]) != int(current_user["id"]):
+        raise HTTPException(status_code=404, detail="Order not found")
+    items_result = await conn.execute(
+        select(order_items)
+        .where(order_items.c.order_id == order_id)
+        .order_by(order_items.c.id)
+    )
+    items = items_result.mappings().all()
+    return {"ok": True, "data": jsonable_encoder({**order, "items": items})}
 
 
 @router.post("/create")

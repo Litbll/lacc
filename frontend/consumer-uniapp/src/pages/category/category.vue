@@ -89,6 +89,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
+import { getAppConfig, type AppConfig } from '@/api/app-config';
 import { getCategories, getProducts, type Product, type ProductCategory } from '@/api/product';
 import { useSystemInfo } from '@/hooks/useSystemInfo';
 import { addToCart } from '@/utils/cart';
@@ -99,27 +100,39 @@ const activeIndex = ref(0);
 const loading = ref(false);
 const products = ref<Product[]>([]);
 const categories = ref<Array<ProductCategory & { emoji: string; gradient: string }>>([]);
-const defaultGradient = 'linear-gradient(135deg, #6366f1, #818cf8)';
-
-const categoryStyles: Record<string, { emoji: string; gradient: string }> = {
-  fruit: { emoji: '🍎', gradient: 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)' },
-  seafood: { emoji: '🦞', gradient: 'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)' },
-  dairy: { emoji: '🥛', gradient: 'linear-gradient(135deg, #fccb90 0%, #d57eeb 100%)' },
-  meat: { emoji: '🥩', gradient: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)' },
-};
-
-const fallbackStyles = [
-  { emoji: '🍱', gradient: 'linear-gradient(135deg, #e0e7ff, #c7d2fe)' },
-  { emoji: '🥗', gradient: 'linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)' },
-];
+const defaultGradient = ref('linear-gradient(135deg, #6366f1, #818cf8)');
+const categoryStyleMap = ref<Record<string, { emoji: string; gradient: string }>>({});
+const fallbackStyles = ref<Array<{ emoji: string; gradient: string }>>([]);
+const categoryDecor = ref<AppConfig['category']['product_decor']>({
+  colors: [],
+  emojis: [],
+  new_limit: 0,
+});
 
 const currentCategory = computed(() => categories.value[activeIndex.value]);
+
+async function loadConfig() {
+  try {
+    const config = await getAppConfig();
+    categoryStyleMap.value = config.home?.category_styles || {};
+    fallbackStyles.value = config.home?.category_fallbacks || [];
+    defaultGradient.value = config.category?.default_gradient || defaultGradient.value;
+    categoryDecor.value = config.category?.product_decor || categoryDecor.value;
+  } catch (error) {
+    console.error('Failed to load app config:', error);
+  }
+}
 
 async function loadCategories() {
   try {
     const data = await getCategories();
+    const styleMap = categoryStyleMap.value || {};
+    const fallbacks = fallbackStyles.value || [];
     categories.value = data.map((c, index) => {
-      const style = categoryStyles[c.code] || fallbackStyles[index % fallbackStyles.length];
+      const style =
+        styleMap[c.code] ||
+        fallbacks[index % Math.max(1, fallbacks.length)] ||
+        { emoji: '📦', gradient: defaultGradient.value };
       return { ...c, ...style };
     });
     const savedCode = uni.getStorageSync('selectedCategoryCode');
@@ -138,11 +151,15 @@ async function loadProductsForActive() {
   products.value = [];
   try {
     const data = await getProducts({ category: currentCategory.value.code });
+    const decor = categoryDecor.value;
+    const colors = decor.colors?.length ? decor.colors : ['#f8fafc', '#f1f5f9'];
+    const emojis = decor.emojis?.length ? decor.emojis : ['📦'];
+    const newLimit = decor.new_limit ?? 0;
     products.value = data.map((p, index) => ({
       ...p,
-      color: ['#f8fafc', '#f1f5f9'][index % 2],
-      emoji: ['🦐', '🐟', '🍓', '🌽', '🥩'][index % 5],
-      isNew: index === 0
+      color: colors[index % colors.length],
+      emoji: emojis[index % emojis.length],
+      isNew: index < newLimit,
     }));
   } catch (error) {
     console.error('Failed to load products:', error);
@@ -177,6 +194,7 @@ watch(activeIndex, () => {
 });
 
 onMounted(async () => {
+  await loadConfig();
   await loadCategories();
   loadProductsForActive();
 });

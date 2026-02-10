@@ -1,12 +1,12 @@
-<template>
+﻿<template>
   <view class="container">
     <!-- Search Bar -->
     <view class="search-section">
       <view class="search-box">
         <uni-icons type="search" size="18" color="#94a3b8"></uni-icons>
-        <input 
-          v-model="searchKey" 
-          placeholder="输入订单号或物流单号查询" 
+        <input
+          v-model="searchKey"
+          :placeholder="searchPlaceholder"
           confirm-type="search"
           @confirm="searchLogistics"
         />
@@ -19,7 +19,7 @@
     <scroll-view class="content" scroll-y>
       <!-- Recent Orders -->
       <view v-if="!searchKey" class="section">
-        <view class="section-title">最近订单</view>
+        <view class="section-title">鏈€杩戣鍗?/view>
         <view class="order-list">
           <view 
             v-for="order in recentOrders" 
@@ -42,7 +42,7 @@
 
       <!-- Search Results -->
       <view v-else-if="searchResults.length > 0" class="section">
-        <view class="section-title">搜索结果</view>
+        <view class="section-title">鎼滅储缁撴灉</view>
         <view class="order-list">
           <view 
             v-for="order in searchResults" 
@@ -64,45 +64,32 @@
 
       <!-- Empty Search Result -->
       <view v-else-if="searched" class="empty-search">
-        <text class="empty-icon">🔍</text>
-        <text class="empty-text">未找到相关订单</text>
-        <text class="empty-sub">请检查订单号或物流单号是否正确</text>
+        <text class="empty-icon">馃攳</text>
+        <text class="empty-text">鏈壘鍒扮浉鍏宠鍗?/text>
+        <text class="empty-sub">璇锋鏌ヨ鍗曞彿鎴栫墿娴佸崟鍙锋槸鍚︽纭?/text>
       </view>
 
       <!-- Quick Actions -->
       <view class="section">
-        <view class="section-title">快捷服务</view>
+        <view class="section-title">蹇嵎鏈嶅姟</view>
         <view class="quick-actions">
-          <view class="action-item" @click="contactCourier">
-            <view class="action-icon" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);">
-              <uni-icons type="phone-filled" size="24" color="#fff"></uni-icons>
+          <view
+            v-for="action in quickActions"
+            :key="action.label"
+            class="action-item"
+            @click="handleQuickAction(action)"
+          >
+            <view class="action-icon" :style="{ background: action.gradient }">
+              <uni-icons :type="action.icon" size="24" color="#fff"></uni-icons>
             </view>
-            <text class="action-name">联系配送员</text>
-          </view>
-          <view class="action-item" @click="changeDeliveryTime">
-            <view class="action-icon" style="background: linear-gradient(135deg, #10b981, #059669);">
-              <uni-icons type="calendar-filled" size="24" color="#fff"></uni-icons>
-            </view>
-            <text class="action-name">修改配送时间</text>
-          </view>
-          <view class="action-item" @click="deliveryNote">
-            <view class="action-icon" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
-              <uni-icons type="compose" size="24" color="#fff"></uni-icons>
-            </view>
-            <text class="action-name">配送备注</text>
-          </view>
-          <view class="action-item" @click="reportIssue">
-            <view class="action-icon" style="background: linear-gradient(135deg, #f43f5e, #e11d48);">
-              <uni-icons type="info-filled" size="24" color="#fff"></uni-icons>
-            </view>
-            <text class="action-name">异常反馈</text>
+            <text class="action-name">{{ action.label }}</text>
           </view>
         </view>
       </view>
 
       <!-- FAQ -->
       <view class="section">
-        <view class="section-title">常见问题</view>
+        <view class="section-title">甯歌闂</view>
         <view class="faq-list">
           <view v-for="(faq, index) in faqs" :key="index" class="faq-item" @click="toggleFaq(index)">
             <view class="faq-question">
@@ -123,37 +110,118 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
+import { getAppConfig, type AppConfig } from '@/api/app-config';
+import { getOrderDetail, getOrderList, type Order, type OrderDetail } from '@/api/order';
 
 const statusBarHeight = ref(0);
 const searchKey = ref('');
 const searched = ref(false);
 const searchResults = ref<any[]>([]);
 
-const recentOrders = ref([
-  { id: '1', orderNo: 'LACC20240201001', goodsName: '澳洲牛排', count: 2, statusText: '配送中', statusColor: '#6366f1', time: '今天 14:30' },
-  { id: '2', orderNo: 'LACC20240128002', goodsName: '挪威三文鱼', count: 1, statusText: '已送达', statusColor: '#10b981', time: '3天前' },
-  { id: '3', orderNo: 'LACC20240125003', goodsName: '智利车厘子', count: 3, statusText: '已完成', statusColor: '#64748b', time: '1周前' },
-]);
+const appConfig = ref<AppConfig | null>(null);
+const searchPlaceholder = ref('输入订单号或物流单号查询');
+const statusMap = ref<Record<string, { text: string; color: string }>>({});
+const recentOrders = ref<any[]>([]);
+const quickActions = ref<Array<{ label: string; icon: string; gradient: string; action: string }>>([]);
+const faqs = reactive<Array<{ question: string; answer: string; open: boolean }>>([]);
 
-const faqs = reactive([
-  { question: '如何查询订单物流信息？', answer: '您可以在物流追踪页面输入订单号查询，或在"我的订单"中点击对应订单查看物流详情。', open: false },
-  { question: '配送时间可以修改吗？', answer: '订单在"待接单"状态下可以修改配送时间，配送中状态下请联系配送员协商。', open: false },
-  { question: '冷链商品如何保证温度？', answer: '我们使用专业冷链配送箱和温度监控设备，全程保持商品在适宜温度范围内。', open: false },
-  { question: '配送超时怎么办？', answer: '如遇配送超时，系统会自动补偿优惠券，您也可以联系客服申请额外补偿。', open: false },
-]);
+async function loadConfig() {
+  try {
+    const config = await getAppConfig();
+    appConfig.value = config;
+    searchPlaceholder.value = config.logistics?.search_placeholder || searchPlaceholder.value;
+    statusMap.value = config.order_list?.status_map || {};
+    quickActions.value = config.logistics?.quick_actions || [];
+    const nextFaqs = (config.logistics?.faqs || []).map((f: any) => ({ ...f, open: false }));
+    faqs.splice(0, faqs.length, ...nextFaqs);
+  } catch (error) {
+    console.error('Failed to load app config:', error);
+  }
+}
 
-onMounted(() => {
+function formatTime(timeStr: string): string {
+  if (!timeStr) return '';
+  const date = new Date(timeStr);
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  const hh = String(date.getHours()).padStart(2, '0');
+  const min = String(date.getMinutes()).padStart(2, '0');
+  return `${mm}-${dd} ${hh}:${min}`;
+}
+
+async function buildOrderSummary(order: Order) {
+  let goodsName = order.order_no;
+  let count = 0;
+  try {
+    const detail = await getOrderDetail(order.id);
+    const items = (detail as OrderDetail).items || [];
+    if (items.length) {
+      goodsName = items[0].name;
+      count = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+    }
+  } catch (e) {
+    console.warn('Failed to load order detail:', e);
+  }
+  const meta = statusMap.value[order.status] || { text: order.status, color: '#64748b' };
+  return {
+    id: order.id,
+    orderNo: order.order_no,
+    goodsName,
+    count,
+    statusText: meta.text,
+    statusColor: meta.color,
+    time: formatTime(order.created_at),
+  };
+}
+
+async function loadRecentOrders() {
+  try {
+    const list = await getOrderList({ limit: 5, offset: 0 });
+    const summaries = await Promise.all(list.map((order) => buildOrderSummary(order)));
+    recentOrders.value = summaries;
+  } catch (error) {
+    console.error('Failed to load orders:', error);
+    recentOrders.value = [];
+  }
+}
+
+function handleQuickAction(action: { action: string }) {
+  switch (action.action) {
+    case 'contact_courier':
+      contactCourier();
+      return;
+    case 'change_time':
+      changeDeliveryTime();
+      return;
+    case 'delivery_note':
+      deliveryNote();
+      return;
+    case 'report_issue':
+      reportIssue();
+      return;
+    default:
+      return;
+  }
+}
+
+
+
+
+
+onMounted(async () => {
   const info = uni.getSystemInfoSync();
   statusBarHeight.value = info.statusBarHeight || 0;
+  await loadConfig();
+  await loadRecentOrders();
 });
 
 function searchLogistics() {
   if (!searchKey.value.trim()) {
-    uni.showToast({ title: '请输入订单号', icon: 'none' });
+    uni.showToast({ title: '璇疯緭鍏ヨ鍗曞彿', icon: 'none' });
     return;
   }
   searched.value = true;
-  // 模拟搜索
+  // 妯℃嫙鎼滅储
   searchResults.value = recentOrders.value.filter(o => 
     o.orderNo.includes(searchKey.value) || o.goodsName.includes(searchKey.value)
   );
@@ -169,29 +237,30 @@ function goBack() {
 
 function contactCourier() {
   uni.showActionSheet({
-    itemList: ['拨打配送员电话', '在线联系配送员'],
+    itemList: ['鎷ㄦ墦閰嶉€佸憳鐢佃瘽', '鍦ㄧ嚎鑱旂郴閰嶉€佸憳'],
     success: (res) => {
       if (res.tapIndex === 0) {
-        uni.makePhoneCall({ phoneNumber: '400-888-8888' });
+        const phone = appConfig.value?.logistics?.contact_phone || '400-888-8888';
+        uni.makePhoneCall({ phoneNumber: phone });
       } else {
-        uni.showToast({ title: '正在连接客服...', icon: 'loading' });
+        uni.showToast({ title: '姝ｅ湪杩炴帴瀹㈡湇...', icon: 'loading' });
       }
     }
   });
 }
 
 function changeDeliveryTime() {
-  uni.showToast({ title: '功能开发中', icon: 'none' });
+  uni.showToast({ title: '鍔熻兘寮€鍙戜腑', icon: 'none' });
 }
 
 function deliveryNote() {
   uni.showModal({
-    title: '配送备注',
+    title: '閰嶉€佸娉?,
     editable: true,
-    placeholderText: '请输入配送备注（如：放门口、打电话等）',
+    placeholderText: '璇疯緭鍏ラ厤閫佸娉紙濡傦細鏀鹃棬鍙ｃ€佹墦鐢佃瘽绛夛級',
     success: (res) => {
       if (res.confirm && res.content) {
-        uni.showToast({ title: '备注已保存', icon: 'success' });
+        uni.showToast({ title: '澶囨敞宸蹭繚瀛?, icon: 'success' });
       }
     }
   });
@@ -401,3 +470,6 @@ function toggleFaq(index: number) {
   }
 }
 </style>
+
+
+

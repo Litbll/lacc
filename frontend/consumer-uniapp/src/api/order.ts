@@ -47,6 +47,21 @@ export interface Order {
     updated_at: string;
 }
 
+export interface OrderItem {
+    id: number;
+    order_id: number;
+    product_id: number;
+    name: string;
+    quantity: number;
+    unit_price: number;
+    total_price: number;
+    cold_chain_type: string;
+}
+
+export interface OrderDetail extends Order {
+    items?: OrderItem[];
+}
+
 export interface AppointmentSlot {
     id: number;
     slot_date: string;
@@ -68,14 +83,14 @@ export function createOrder(data: CreateOrderRequest): Promise<Order> {
  * 获取订单列表
  */
 export function getOrderList(params?: { status?: string; limit?: number; offset?: number }): Promise<Order[]> {
-    return get<Order[]>('/orders', params, true);
+    return get<Order[]>('/orders/me', params, true);
 }
 
 /**
  * 获取订单详情
  */
-export function getOrderDetail(id: number): Promise<Order> {
-    return get<Order>(`/orders/${id}`, undefined, true);
+export function getOrderDetail(id: number): Promise<OrderDetail> {
+    return get<OrderDetail>(`/orders/me/${id}`, undefined, true);
 }
 
 /**

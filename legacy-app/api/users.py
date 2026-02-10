@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
-from sqlalchemy import insert, select
+from sqlalchemy import func, insert, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.core.security import get_current_user
 from app.db.session import get_db
-from app.db.tables import users
+from app.db.tables import memberships, orders, users
 
 router = APIRouter(prefix="/users")
 
@@ -43,3 +44,33 @@ async def get_user(user_id: int, conn: AsyncConnection = Depends(get_db)) -> dic
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     return {"ok": True, "data": jsonable_encoder(user)}
+
+
+@router.get("/me/summary")
+async def get_my_summary(
+    current_user: dict = Depends(get_current_user),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    membership_result = await conn.execute(
+        select(memberships.c.points).where(memberships.c.user_id == current_user["id"]).limit(1)
+    )
+    membership = membership_result.mappings().first()
+    points = int(membership["points"]) if membership else 0
+
+    counts: dict[str, int] = {}
+    counts_result = await conn.execute(
+        select(orders.c.status, func.count().label("cnt"))
+        .where(orders.c.user_id == current_user["id"])
+        .group_by(orders.c.status)
+    )
+    for row in counts_result.mappings().all():
+        counts[str(row["status"])] = int(row["cnt"])
+
+    summary = {
+        "balance": 0.0,
+        "coupons": 0,
+        "points": points,
+        "order_counts": counts,
+        "total_orders": sum(counts.values()),
+    }
+    return {"ok": True, "data": jsonable_encoder(summary)}
