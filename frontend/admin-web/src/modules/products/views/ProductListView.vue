@@ -400,7 +400,7 @@ onMounted(load)
         <div class="image-row">
           <el-input v-model="form.image_url" placeholder="支持粘贴链接或上传图片" clearable />
           <input ref="imageInputRef" type="file" accept="image/*" @change="onPickImageFile" />
-          <el-button :icon="Icons.Upload" class="upload-btn" :loading="uploadingImage" @click="triggerImagePick">
+          <el-button :icon="Icons.Upload" class="upload-btn split-btn" :loading="uploadingImage" @click="triggerImagePick">
             上传图片
           </el-button>
         </div>
@@ -425,7 +425,7 @@ onMounted(load)
         <el-button :icon="Icons.Document" @click="downloadTemplate">下载模板</el-button>
         <label class="file-btn">
           <input type="file" accept=".csv,text/csv" @change="onPickImportFile" />
-          <el-button type="primary" :icon="Icons.Upload">选择 CSV 文件</el-button>
+          <el-button :icon="Icons.Upload" class="split-btn">选择 CSV 文件</el-button>
         </label>
         <span v-if="importFileName" class="file-name">{{ importFileName }}</span>
       </div>
@@ -512,6 +512,31 @@ onMounted(load)
 }
 .upload-btn {
   border-radius: 12px;
+}
+.split-btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  background: #fff;
+  color: #0f172a;
+  font-weight: 600;
+  box-shadow: none;
+}
+.split-btn:hover {
+  border-color: rgba(15, 23, 42, 0.3);
+  color: #0b1220;
+  background: #fff;
+}
+.split-btn:active {
+  background: rgba(15, 23, 42, 0.04);
+}
+.split-btn :deep(.el-icon) {
+  margin-right: 10px;
+  padding-right: 10px;
+  border-right: 1px solid rgba(15, 23, 42, 0.16);
+  display: inline-flex;
+  align-items: center;
 }
 .image-preview {
   margin-top: 10px;

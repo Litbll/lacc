@@ -1,11 +1,14 @@
 package com.lacc.inventoryservice.domain;
 
-import jakarta.persistence.*;
+import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "products")
+@TableName("products")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -13,51 +16,32 @@ import java.time.LocalDateTime;
 @Builder
 public class Product {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @TableId(type = IdType.AUTO)
     private Long id;
 
-    @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false)
     private String category;
 
-    @Column(nullable = false)
     private Double price;
 
-    @Column(nullable = false)
     private Integer stock; // Global stock
 
-    @Column(name = "cold_chain_type", nullable = false)
+    @TableField("cold_chain_type")
     private String coldChainType;
 
-    @Column(nullable = false)
     private Double rating = 0.0;
 
-    @Column(nullable = false)
     private Integer sales = 0;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
     private String description;
 
-    @Column(name = "image_url")
+    @TableField("image_url")
     private String imageUrl;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at", nullable = false)
+    @TableField(value = "updated_at", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
 }

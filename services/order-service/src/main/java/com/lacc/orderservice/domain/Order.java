@@ -1,13 +1,16 @@
 package com.lacc.orderservice.domain;
 
-import jakarta.persistence.*;
+import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-@Entity
-@Table(name = "orders")
+@TableName("orders")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -15,90 +18,76 @@ import java.util.List;
 @Builder
 public class Order {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @TableId(type = IdType.AUTO)
     private Long id;
 
-    @Column(name = "order_no", unique = true, nullable = false)
+    @TableField("order_no")
     private String orderNo;
 
-    @Column(name = "user_id", nullable = false)
+    @TableField("user_id")
     private Long userId;
 
-    @Column(name = "appointment_slot_id")
+    @TableField("appointment_slot_id")
     private Long appointmentSlotId;
 
-    @Column(name = "drone_id")
+    @TableField("drone_id")
     private Long droneId;
 
-    @Column(name = "origin_delivery_point_id")
+    @TableField("origin_delivery_point_id")
     private Long originDeliveryPointId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @TableField("status")
     private OrderStatus status;
 
-    @Column(name = "cold_chain_type", nullable = false)
+    @TableField("cold_chain_type")
     private String coldChainType;
 
-    @Column(name = "payment_method", nullable = false)
+    @TableField("payment_method")
     private String paymentMethod;
 
-    @Column(name = "delivery_fee", nullable = false)
+    @TableField("delivery_fee")
     private Double deliveryFee;
 
-    @Column(name = "total_price", nullable = false)
+    @TableField("total_price")
     private Double totalPrice;
 
     private String notes;
 
-    @Column(name = "eta_at")
+    @TableField("eta_at")
     private LocalDateTime etaAt;
 
-    @Column(name = "ship_name", nullable = false)
+    @TableField("ship_name")
     private String shipName;
 
-    @Column(name = "ship_phone", nullable = false)
+    @TableField("ship_phone")
     private String shipPhone;
 
-    @Column(name = "ship_city", nullable = false)
+    @TableField("ship_city")
     private String shipCity;
 
-    @Column(name = "ship_district", nullable = false)
+    @TableField("ship_district")
     private String shipDistrict;
 
-    @Column(name = "ship_detail", nullable = false)
+    @TableField("ship_detail")
     private String shipDetail;
 
-    @Column(name = "ship_lat", nullable = false)
+    @TableField("ship_lat")
     private Double shipLat;
 
-    @Column(name = "ship_lng", nullable = false)
+    @TableField("ship_lng")
     private Double shipLng;
 
-    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @TableField(exist = false)
     @Builder.Default
     private List<OrderItem> items = new ArrayList<>();
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at", nullable = false)
+    @TableField(value = "updated_at", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
 
     public void addItem(OrderItem item) {
         items.add(item);
-        item.setOrder(this);
     }
 }

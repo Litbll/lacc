@@ -2,29 +2,31 @@ package com.lacc.paymentservice.service;
 
 import com.lacc.paymentservice.domain.Payment;
 import com.lacc.paymentservice.dto.PaymentDto;
-import com.lacc.paymentservice.repository.PaymentRepository;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.lacc.paymentservice.mapper.PaymentMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Optional;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class PaymentService {
 
-  private final PaymentRepository paymentRepository;
+  private final PaymentMapper paymentMapper;
 
   @Transactional
   public PaymentDto.PaymentResponse processPayment(PaymentDto.PaymentRequest request) {
     // Idempotency check
     if (request.getIdempotencyKey() != null) {
-      Optional<Payment> existing = paymentRepository.findByIdempotencyKey(request.getIdempotencyKey());
-      if (existing.isPresent()) {
-        return toResponse(existing.get());
+      Payment existing = paymentMapper.selectOne(
+          new LambdaQueryWrapper<Payment>().eq(Payment::getIdempotencyKey, request.getIdempotencyKey())
+      );
+      if (existing != null) {
+        return toResponse(existing);
       }
     }
 
@@ -39,7 +41,7 @@ public class PaymentService {
         .idempotencyKey(request.getIdempotencyKey())
         .build();
 
-    payment = paymentRepository.save(payment);
+    paymentMapper.insert(payment);
 
     // In Phase 3, we would emit a Kafka event here to notify Order Service
 
@@ -47,8 +49,12 @@ public class PaymentService {
   }
 
   public PaymentDto.PaymentResponse getPaymentByOrder(Long orderId) {
-    Payment payment = paymentRepository.findByOrderId(orderId)
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found"));
+    Payment payment = paymentMapper.selectOne(
+        new LambdaQueryWrapper<Payment>().eq(Payment::getOrderId, orderId)
+    );
+    if (payment == null) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found");
+    }
     return toResponse(payment);
   }
 

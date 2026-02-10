@@ -3,7 +3,8 @@ package com.lacc.authservice.service;
 import com.lacc.authservice.domain.Role;
 import com.lacc.authservice.domain.User;
 import com.lacc.authservice.dto.AuthDto;
-import com.lacc.authservice.repository.UserRepository;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.lacc.authservice.mapper.UserMapper;
 import com.lacc.authservice.security.JwtUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,13 +17,16 @@ import org.springframework.http.HttpStatus;
 @RequiredArgsConstructor
 public class AuthService {
 
-    private final UserRepository userRepository;
+    private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
 
     @Transactional
     public AuthDto.AuthResponse register(AuthDto.RegisterRequest request) {
-        if (userRepository.findByPhone(request.getPhone()).isPresent()) {
+        User existing = userMapper.selectOne(
+                new LambdaQueryWrapper<User>().eq(User::getPhone, request.getPhone())
+        );
+        if (existing != null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Phone already registered");
         }
 
@@ -44,7 +48,7 @@ public class AuthService {
                 .isActive(true)
                 .build();
 
-        user = userRepository.save(user);
+        userMapper.insert(user);
 
         String token = jwtUtils.generateToken(user.getId(), user.getPhone(), user.getRole().name());
 
@@ -55,8 +59,14 @@ public class AuthService {
     }
 
     public AuthDto.AuthResponse login(AuthDto.LoginRequest request) {
-        User user = userRepository.findByPhoneOrEmail(request.getUsername(), request.getUsername())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials"));
+        LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(User::getPhone, request.getUsername())
+                .or()
+                .eq(User::getEmail, request.getUsername());
+        User user = userMapper.selectOne(wrapper);
+        if (user == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
+        }
 
         if (!passwordEncoder.matches(request.getPassword(), user.getHashedPassword())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");

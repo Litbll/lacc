@@ -1,11 +1,14 @@
 package com.lacc.paymentservice.domain;
 
-import jakarta.persistence.*;
+import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "payments")
+@TableName("payments")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -13,39 +16,24 @@ import java.time.LocalDateTime;
 @Builder
 public class Payment {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @TableId(type = IdType.AUTO)
     private Long id;
 
-    @Column(name = "order_id", unique = true, nullable = false)
+    @TableField("order_id")
     private Long orderId;
 
-    @Column(nullable = false)
     private Double amount;
 
-    @Column(nullable = false)
     private String method;
 
-    @Column(nullable = false)
     private String status;
 
-    @Column(name = "idempotency_key", unique = true)
+    @TableField("idempotency_key")
     private String idempotencyKey;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at", nullable = false)
+    @TableField(value = "updated_at", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
 }

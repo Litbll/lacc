@@ -1,11 +1,14 @@
 package com.lacc.orderservice.domain;
 
-import jakarta.persistence.*;
+import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "order_items")
+@TableName("order_items")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -13,46 +16,31 @@ import java.time.LocalDateTime;
 @Builder
 public class OrderItem {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @TableId(type = IdType.AUTO)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "order_id", nullable = false)
-    private Order order;
+    @TableField("order_id")
+    private Long orderId;
 
-    @Column(name = "product_id", nullable = false)
+    @TableField("product_id")
     private Long productId;
 
-    @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false)
     private Integer quantity;
 
-    @Column(name = "unit_price", nullable = false)
+    @TableField("unit_price")
     private Double unitPrice;
 
-    @Column(name = "total_price", nullable = false)
+    @TableField("total_price")
     private Double totalPrice;
 
-    @Column(name = "cold_chain_type", nullable = false)
+    @TableField("cold_chain_type")
     private String coldChainType;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at", nullable = false)
+    @TableField(value = "updated_at", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
 }

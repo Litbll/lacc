@@ -4,7 +4,9 @@ import com.lacc.orderservice.domain.Order;
 import com.lacc.orderservice.domain.OrderItem;
 import com.lacc.orderservice.domain.OrderStatus;
 import com.lacc.orderservice.dto.OrderDto;
-import com.lacc.orderservice.repository.OrderRepository;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.lacc.orderservice.mapper.OrderItemMapper;
+import com.lacc.orderservice.mapper.OrderMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +20,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class OrderService {
 
-  private final OrderRepository orderRepository;
+  private final OrderMapper orderMapper;
+  private final OrderItemMapper orderItemMapper;
 
   @Transactional
   public OrderDto.OrderResponse createOrder(OrderDto.CreateOrderRequest request) {
@@ -49,32 +52,45 @@ public class OrderService {
         .shipLng(request.getShipLng())
         .build();
 
-    for (OrderDto.OrderItemRequest itemReq : request.getItems()) {
-      OrderItem item = OrderItem.builder()
-          .productId(itemReq.getProductId())
-          .name(itemReq.getName())
-          .quantity(itemReq.getQuantity())
-          .unitPrice(itemReq.getUnitPrice())
-          .totalPrice(itemReq.getUnitPrice() * itemReq.getQuantity())
-          .coldChainType(itemReq.getColdChainType())
-          .build();
-      order.addItem(item);
+    orderMapper.insert(order);
+
+    List<OrderItem> items = request.getItems().stream()
+        .map(itemReq -> OrderItem.builder()
+            .orderId(order.getId())
+            .productId(itemReq.getProductId())
+            .name(itemReq.getName())
+            .quantity(itemReq.getQuantity())
+            .unitPrice(itemReq.getUnitPrice())
+            .totalPrice(itemReq.getUnitPrice() * itemReq.getQuantity())
+            .coldChainType(itemReq.getColdChainType())
+            .build())
+        .collect(Collectors.toList());
+
+    for (OrderItem item : items) {
+      orderItemMapper.insert(item);
     }
 
-    order = orderRepository.save(order);
-    return toOrderResponse(order);
+    order.setItems(items);
+    return toOrderResponse(order, items);
   }
 
   public List<OrderDto.OrderResponse> getOrdersByUser(Long userId) {
-    return orderRepository.findByUserId(userId).stream()
-        .map(this::toOrderResponse)
+    List<Order> orders = orderMapper.selectList(
+        new LambdaQueryWrapper<Order>().eq(Order::getUserId, userId)
+    );
+    return orders.stream()
+        .map(order -> toOrderResponse(order, loadItems(order.getId())))
         .collect(Collectors.toList());
   }
 
   public OrderDto.OrderResponse getOrderByNo(String orderNo) {
-    Order order = orderRepository.findByOrderNo(orderNo)
-        .orElseThrow(() -> new RuntimeException("Order not found"));
-    return toOrderResponse(order);
+    Order order = orderMapper.selectOne(
+        new LambdaQueryWrapper<Order>().eq(Order::getOrderNo, orderNo)
+    );
+    if (order == null) {
+      throw new RuntimeException("Order not found");
+    }
+    return toOrderResponse(order, loadItems(order.getId()));
   }
 
   private String generateOrderNo() {
@@ -82,14 +98,20 @@ public class OrderService {
         + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
   }
 
-  private OrderDto.OrderResponse toOrderResponse(Order order) {
+  private List<OrderItem> loadItems(Long orderId) {
+    return orderItemMapper.selectList(
+        new LambdaQueryWrapper<OrderItem>().eq(OrderItem::getOrderId, orderId)
+    );
+  }
+
+  private OrderDto.OrderResponse toOrderResponse(Order order, List<OrderItem> items) {
     return OrderDto.OrderResponse.builder()
         .id(order.getId())
         .orderNo(order.getOrderNo())
         .status(order.getStatus().name())
         .totalPrice(order.getTotalPrice())
         .createdAt(order.getCreatedAt())
-        .items(order.getItems().stream()
+        .items(items.stream()
             .map(item -> OrderDto.OrderItemResponse.builder()
                 .productId(item.getProductId())
                 .name(item.getName())
