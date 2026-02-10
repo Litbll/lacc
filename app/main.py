@@ -15,6 +15,7 @@ from app.api import (
     auth,
     cart,
     delivery_points,
+    dicts,
     drones,
     files,
     health,
@@ -47,6 +48,8 @@ if static_dir.exists():
 
 app.include_router(health.router, prefix=settings.api_v1_prefix)
 app.include_router(auth.router, prefix=settings.api_v1_prefix)
+app.include_router(dicts.public_router, prefix=settings.api_v1_prefix)
+app.include_router(dicts.admin_router, prefix=settings.api_v1_prefix)
 app.include_router(products.router, prefix=settings.api_v1_prefix)
 app.include_router(product_categories.router, prefix=settings.api_v1_prefix)
 app.include_router(cart.router, prefix=settings.api_v1_prefix)

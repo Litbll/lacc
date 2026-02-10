@@ -65,7 +65,7 @@ async function load() {
     }))
     dispatchPointId.value = order.value?.origin_delivery_point_id ?? dispatchPointId.value
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail || '鍔犺浇璁㈠崟澶辫触')
+    ElMessage.error(e?.response?.data?.detail || '加载订单失败')
   } finally {
     loading.value = false
   }
@@ -81,30 +81,30 @@ async function confirmPayment() {
       paymentId.value = payment.id
     }
     await paymentsApi.confirm(currentPaymentId)
-    ElMessage.success('鏀粯宸茬‘璁?)
+    ElMessage.success('支付已确认')
     await load()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail || '鏀粯纭澶辫触')
+    ElMessage.error(e?.response?.data?.detail || '支付确认失败')
   }
 }
 
 async function dispatch() {
   try {
     await ordersApi.dispatch(orderId.value, dispatchPointId.value ?? undefined)
-    ElMessage.success('宸叉淳鍗?)
+    ElMessage.success('已派单')
     await load()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail || '娲惧崟澶辫触')
+    ElMessage.error(e?.response?.data?.detail || '派单失败')
   }
 }
 
 async function setStatus(status: string) {
   try {
     await ordersApi.updateStatus(orderId.value, status)
-    ElMessage.success('鐘舵€佸凡鏇存柊')
+    ElMessage.success('状态已更新')
     await load()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail || '鏇存柊澶辫触')
+    ElMessage.error(e?.response?.data?.detail || '更新失败')
   }
 }
 
@@ -118,13 +118,13 @@ onMounted(() => {
   <el-card class="card" v-loading="loading">
     <template #header>
       <div class="header">
-        <div class="title">璁㈠崟璇︽儏</div>
+        <div class="title">订单详情</div>
         <div class="actions">
-          <el-button @click="router.back()">杩斿洖</el-button>
+          <el-button @click="router.back()">返回</el-button>
           <el-select
             v-if="order?.status === 'created' || order?.status === 'paid'"
             v-model="dispatchPointId"
-            placeholder="閫夋嫨閰嶉€佺偣锛堝彲閫夛級"
+            placeholder="选择配送点（可选）"
             style="width: 220px"
             clearable
           >
@@ -135,35 +135,35 @@ onMounted(() => {
             type="warning"
             @click="confirmPayment"
           >
-            纭鏀粯
+            确认支付
           </el-button>
           <el-button
             type="primary"
             :disabled="order?.status !== 'created' && order?.status !== 'paid'"
             @click="dispatch"
           >
-            娲惧崟
+            派单
           </el-button>
-          <el-button :disabled="!order" @click="setStatus('delivered')">鏍囪閫佽揪</el-button>
+          <el-button :disabled="!order" @click="setStatus('delivered')">标记送达</el-button>
         </div>
       </div>
     </template>
 
     <el-descriptions v-if="order" :column="2" border>
-      <el-descriptions-item label="璁㈠崟鍙?>{{ order.order_no }}</el-descriptions-item>
-      <el-descriptions-item label="鐘舵€?>
+      <el-descriptions-item label="订单号">{{ order.order_no }}</el-descriptions-item>
+      <el-descriptions-item label="状态">
         <el-tag :type="statusMeta(order.status).type" effect="light">{{ statusMeta(order.status).text }}</el-tag>
       </el-descriptions-item>
-      <el-descriptions-item label="鎬讳环">{{ order.total_price }}</el-descriptions-item>
-      <el-descriptions-item label="閰嶉€佽垂">{{ order.delivery_fee }}</el-descriptions-item>
-      <el-descriptions-item label="鍐烽摼">{{ order.cold_chain_type }}</el-descriptions-item>
-      <el-descriptions-item label="鏀粯">{{ order.payment_method }}</el-descriptions-item>
-      <el-descriptions-item label="鏃犱汉鏈?>{{ order.drone_id ?? '-' }}</el-descriptions-item>
-      <el-descriptions-item label="閰嶉€佺偣">{{ order.origin_delivery_point_id ?? '-' }}</el-descriptions-item>
-      <el-descriptions-item label="鍒涘缓鏃堕棿">{{ dayjs(order.created_at).format('YYYY-MM-DD HH:mm:ss') }}</el-descriptions-item>
-      <el-descriptions-item label="鏀惰揣浜?>{{ order.ship_name }}</el-descriptions-item>
-      <el-descriptions-item label="鐢佃瘽">{{ order.ship_phone }}</el-descriptions-item>
-      <el-descriptions-item label="鍦板潃" :span="2">
+      <el-descriptions-item label="总价">{{ order.total_price }}</el-descriptions-item>
+      <el-descriptions-item label="配送费">{{ order.delivery_fee }}</el-descriptions-item>
+      <el-descriptions-item label="冷链">{{ order.cold_chain_type }}</el-descriptions-item>
+      <el-descriptions-item label="支付方式">{{ order.payment_method }}</el-descriptions-item>
+      <el-descriptions-item label="无人机">{{ order.drone_id ?? '-' }}</el-descriptions-item>
+      <el-descriptions-item label="配送点">{{ order.origin_delivery_point_id ?? '-' }}</el-descriptions-item>
+      <el-descriptions-item label="创建时间">{{ dayjs(order.created_at).format('YYYY-MM-DD HH:mm:ss') }}</el-descriptions-item>
+      <el-descriptions-item label="收货人">{{ order.ship_name }}</el-descriptions-item>
+      <el-descriptions-item label="电话">{{ order.ship_phone }}</el-descriptions-item>
+      <el-descriptions-item label="地址" :span="2">
         {{ order.ship_city }}{{ order.ship_district }}{{ order.ship_detail }}
       </el-descriptions-item>
     </el-descriptions>
@@ -172,9 +172,9 @@ onMounted(() => {
 
     <el-card shadow="never" class="sub">
       <template #header>
-        <div class="sub__title">瀹炴椂杩借釜锛堟帴鍙ｈ繑鍥炲師鏍峰睍绀猴級</div>
+        <div class="sub__title">实时追踪（接口返回原样展示）</div>
       </template>
-      <pre class="json">{{ tracking ? JSON.stringify(tracking, null, 2) : '鏆傛棤' }}</pre>
+      <pre class="json">{{ tracking ? JSON.stringify(tracking, null, 2) : '暂无' }}</pre>
     </el-card>
   </el-card>
 </template>

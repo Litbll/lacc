@@ -126,17 +126,24 @@ async function handleRegister() {
 
   loading.value = true;
   try {
-    await register({
+    const res = await register({
       name: name.value,
       phone: phone.value,
       password: password.value,
     });
 
+    if (res?.token) {
+      uni.setStorageSync('token', res.token);
+    }
+    if (res?.user) {
+      uni.setStorageSync('userInfo', res.user);
+    }
+
     uni.showToast({ title: '欢迎加入 LACC', icon: 'success' });
 
     setTimeout(() => {
-      uni.redirectTo({ url: '/pages/auth/login' });
-    }, 1500);
+      uni.reLaunch({ url: '/pages/index/index' });
+    }, 1200);
   } catch (error: any) {
     console.error('Register error:', error);
     const msg = error?.message ? String(error.message) : '注册失败';

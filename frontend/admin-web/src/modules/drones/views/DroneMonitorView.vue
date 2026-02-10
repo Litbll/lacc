@@ -1,42 +1,40 @@
 <script setup lang="ts">
-import { onMounted, ref, shallowRef } from 'vue';
-import { dronesApi } from '@/api/modules/drones';
-import type { Drone } from '@/api/types';
-import AMapContainer from '@/components/AMapContainer.vue';
-import * as Icons from '@element-plus/icons-vue';
+import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { dronesApi } from '@/api/modules/drones'
+import type { Drone } from '@/api/types'
+import AMapContainer from '@/components/AMapContainer.vue'
+import * as Icons from '@element-plus/icons-vue'
 
-const drones = ref<Drone[]>([]);
-const markers = shallowRef<Record<number, any>>({});
-let mapInstance: any = null;
-let AMapLib: any = null;
+const drones = ref<Drone[]>([])
+const markers = shallowRef<Record<number, any>>({})
+let mapInstance: any = null
+let AMapLib: any = null
+let timer: ReturnType<typeof setInterval> | null = null
 
 async function loadDrones() {
   try {
-    drones.value = await dronesApi.list();
-    updateMarkers();
+    drones.value = await dronesApi.list()
+    updateMarkers()
   } catch (error) {
-    console.error('Failed to load drones for monitor:', error);
+    console.error('Failed to load drones for monitor:', error)
   }
 }
 
-function onMapReady({ AMap, map }: { AMap: any, map: any }) {
-  AMapLib = AMap;
-  mapInstance = map;
-  loadDrones();
-  
-  // Auto-refresh every 10 seconds
-  const timer = setInterval(loadDrones, 10000);
-  onMounted(() => () => clearInterval(timer));
+function onMapReady({ AMap, map }: { AMap: any; map: any }) {
+  AMapLib = AMap
+  mapInstance = map
+  loadDrones()
+  timer = setInterval(loadDrones, 10000)
 }
 
 function updateMarkers() {
-  if (!mapInstance || !AMapLib) return;
+  if (!mapInstance || !AMapLib) return
 
-  drones.value.forEach(drone => {
+  drones.value.forEach((drone) => {
     if (drone.lat && drone.lng) {
-      const position = [drone.lng, drone.lat];
+      const position = [drone.lng, drone.lat]
       if (markers.value[drone.id]) {
-        markers.value[drone.id].setPosition(position);
+        markers.value[drone.id].setPosition(position)
       } else {
         const marker = new AMapLib.Marker({
           position,
@@ -44,20 +42,30 @@ function updateMarkers() {
           map: mapInstance,
           label: {
             content: `<div class="drone-label">${drone.drone_code}</div>`,
-            direction: 'top'
-          }
-        });
-        
+            direction: 'top',
+          },
+        })
+
         marker.on('click', () => {
-          // Could open a popup or redirect
-          console.log('Clicked drone:', drone.drone_code);
-        });
-        
-        markers.value[drone.id] = marker;
+          console.log('Clicked drone:', drone.drone_code)
+        })
+
+        markers.value[drone.id] = marker
       }
     }
-  });
+  })
 }
+
+onMounted(() => {
+  if (!timer) {
+    timer = setInterval(loadDrones, 10000)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (timer) clearInterval(timer)
+  timer = null
+})
 </script>
 
 <template>
@@ -68,8 +76,8 @@ function updateMarkers() {
         <span>无人机全域监控中心</span>
       </div>
       <div class="stats">
-        <el-tag type="success" effect="dark">在线: {{ drones.length }}</el-tag>
-        <el-tag type="primary" effect="dark">飞行中: {{ drones.filter(d => d.status === 'FLYING').length }}</el-tag>
+        <el-tag type="success" effect="dark">在线：{{ drones.length }}</el-tag>
+        <el-tag type="primary" effect="dark">飞行中：{{ drones.filter((d) => d.status === 'in_flight').length }}</el-tag>
       </div>
     </div>
     

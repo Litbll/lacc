@@ -238,31 +238,32 @@ onMounted(async () => {
     </el-card>
 
     <el-dialog v-model="adjustOpen" title="库存调整" width="560px" append-to-body align-center>
-      <el-form label-width="96px">
+      <el-form label-width="90px">
         <el-form-item label="配送点">
-          <el-select v-model="adjustForm.delivery_point_id" style="width: 100%" :disabled="true">
+          <el-select v-model="adjustForm.delivery_point_id" placeholder="选择配送点" style="width: 100%">
             <el-option v-for="p in points" :key="p.id" :label="`${p.name} (#${p.id})`" :value="p.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="类型">
-          <el-select v-model="adjustForm.type" style="width: 100%">
-            <el-option label="入库" value="in" />
-            <el-option label="出库" value="out" />
-            <el-option label="调整(+)" value="adjust" />
+        <el-form-item label="商品">
+          <el-select v-model="adjustForm.product_id" placeholder="选择商品" style="width: 100%">
+            <el-option v-for="p in products" :key="p.id" :label="`${p.name} (#${p.id})`" :value="p.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="商品">
-          <el-select v-model="adjustForm.product_id" filterable style="width: 100%">
-            <el-option v-for="p in products" :key="p.id" :label="`${p.name} (#${p.id})`" :value="p.id" />
+        <el-form-item label="类型">
+          <el-select v-model="adjustForm.type" placeholder="选择类型" style="width: 100%">
+            <el-option label="入库" value="in" />
+            <el-option label="出库" value="out" />
+            <el-option label="调整" value="adjust" />
           </el-select>
         </el-form-item>
         <el-form-item label="数量">
           <el-input-number v-model="adjustForm.quantity" :min="1" controls-position="right" style="width: 100%" />
         </el-form-item>
         <el-form-item label="备注">
-          <el-input v-model="adjustForm.remarks" placeholder="可选" />
+          <el-input v-model="adjustForm.remarks" placeholder="选填" />
         </el-form-item>
       </el-form>
+
       <template #footer>
         <el-button @click="adjustOpen = false">取消</el-button>
         <el-button type="primary" @click="submitAdjust">提交</el-button>
@@ -275,7 +276,7 @@ onMounted(async () => {
 .grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 16px;
+  gap: 20px;
 }
 .card {
   border-radius: 14px;
@@ -290,12 +291,12 @@ onMounted(async () => {
   font-weight: 800;
 }
 .actions {
-  display: inline-flex;
-  gap: 10px;
+  display: flex;
   align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .table {
-  border-radius: 12px;
-  overflow: hidden;
+  width: 100%;
 }
 </style>

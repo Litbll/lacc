@@ -3,12 +3,12 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { installGuards } from './installGuards'
 
 const routes: RouteRecordRaw[] = [
-  {
-    path: '/login',
-    name: 'login',
-    component: () => import('@/modules/auth/views/LoginView.vue'),
-    meta: { public: true },
-  },
+  // {
+  //   // path: '/login',
+  //   // name: 'login',
+  //   // component: () => import('@/modules/auth/views/LoginView.vue'),
+  //   // meta: { public: true },
+  // },
   {
     path: '/',
     component: () => import('@/layouts/AdminLayout.vue'),

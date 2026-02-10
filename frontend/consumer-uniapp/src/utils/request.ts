@@ -108,11 +108,17 @@ export function request<T = any>(options: RequestOptions): Promise<T> {
                 }
 
                 if (status === 401) {
-                    uni.showToast({ title: '登录已过期，请重新登录', icon: 'none' });
-                    uni.removeStorageSync('token');
-                    uni.removeStorageSync('userInfo');
-                    redirectToLoginOnce();
-                    reject(new Error('未授权'));
+                    if (needAuth) {
+                        uni.showToast({ title: '登录已过期，请重新登录', icon: 'none' });
+                        uni.removeStorageSync('token');
+                        uni.removeStorageSync('userInfo');
+                        redirectToLoginOnce();
+                        reject(new Error('未授权'));
+                        return;
+                    }
+                    const message = extractErrorMessage(payload, status);
+                    uni.showToast({ title: message, icon: 'none' });
+                    reject(new Error(message));
                     return;
                 }
 

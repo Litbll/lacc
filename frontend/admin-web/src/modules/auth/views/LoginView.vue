@@ -9,7 +9,6 @@ const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
 
-// --- Login Logic ---
 const form = reactive({
   username: '',
   password: '',
@@ -32,7 +31,6 @@ async function onSubmit() {
   }
 }
 
-// --- 3D Wave Animation ---
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 let animationId: number
 let mouseX = 0
@@ -47,27 +45,25 @@ function initAnimation() {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
 
-  let waves: any[] = []
-  
-  // Configuration
+  const waves: any[] = []
+
   const config = {
     waveCount: 3,
-    startColor: { r: 16, g: 185, b: 129 }, // #10b981 (Primary/Success Greenish)
-    endColor: { r: 59, g: 130, b: 246 },   // #3b82f6 (Blue)
+    startColor: { r: 16, g: 185, b: 129 },
+    endColor: { r: 59, g: 130, b: 246 },
     alpha: 0.15,
   }
 
   function resize() {
     windowWidth = window.innerWidth
     windowHeight = window.innerHeight
-    canvas!.width = windowWidth
-    canvas!.height = windowHeight
+    canvas.width = windowWidth
+    canvas.height = windowHeight
   }
 
   window.addEventListener('resize', resize)
   resize()
 
-  // Track mouse for interaction
   function onMouseMove(e: MouseEvent) {
     mouseX = e.clientX
     mouseY = e.clientY
@@ -88,7 +84,7 @@ function initAnimation() {
       this.amplitude = 50 + Math.random() * 50
       this.speed = 0.005 + Math.random() * 0.005
       this.offset = Math.random() * Math.PI * 2
-      
+
       const ratio = index / total
       const r = config.startColor.r + (config.endColor.r - config.startColor.r) * ratio
       const g = config.startColor.g + (config.endColor.g - config.startColor.g) * ratio
@@ -100,17 +96,14 @@ function initAnimation() {
       ctx.fillStyle = this.color
       ctx.beginPath()
       ctx.moveTo(0, windowHeight)
-      
+
       for (let x = 0; x <= windowWidth; x += 10) {
-        // Basic wave
         let y = this.y + Math.sin(x / this.wavelength + this.offset + time * this.speed) * this.amplitude
-        
-        // Mouse interaction: create a "bulge" or "push" effect near mouse
+
         const dist = Math.hypot(x - mouseX, y - mouseY)
         const maxDist = 300
         if (dist < maxDist) {
           const power = (maxDist - dist) / maxDist
-          // Repel vertically
           y += Math.sin((x - mouseX) * 0.05) * 40 * power
         }
 
@@ -123,26 +116,19 @@ function initAnimation() {
     }
   }
 
-  // Initialize waves
   for (let i = 0; i < config.waveCount; i++) {
     waves.push(new Wave(i, config.waveCount))
   }
 
   let time = 0
   function animate() {
-    ctx!.clearRect(0, 0, windowWidth, windowHeight)
+    ctx.clearRect(0, 0, windowWidth, windowHeight)
     time += 1
-    
-    // Draw waves
-    waves.forEach(wave => wave.draw(ctx!, time))
-    
-    // Draw subtle particles
-    drawParticles(ctx!)
-
+    waves.forEach((wave) => wave.draw(ctx, time))
+    drawParticles(ctx)
     animationId = requestAnimationFrame(animate)
   }
 
-  // Simple particles
   const particles: any[] = []
   for (let i = 0; i < 30; i++) {
     particles.push({
@@ -151,23 +137,21 @@ function initAnimation() {
       size: Math.random() * 3,
       speedX: (Math.random() - 0.5) * 0.5,
       speedY: (Math.random() - 0.5) * 0.5,
-      alpha: Math.random() * 0.5
+      alpha: Math.random() * 0.5,
     })
   }
 
   function drawParticles(ctx: CanvasRenderingContext2D) {
     ctx.fillStyle = 'rgba(16, 185, 129, 0.4)'
-    particles.forEach(p => {
+    particles.forEach((p) => {
       p.x += p.speedX
       p.y += p.speedY
 
-      // Wrap around
       if (p.x < 0) p.x = windowWidth
       if (p.x > windowWidth) p.x = 0
       if (p.y < 0) p.y = windowHeight
       if (p.y > windowHeight) p.y = 0
 
-      // Mouse repulsion for particles
       const dx = p.x - mouseX
       const dy = p.y - mouseY
       const dist = Math.hypot(dx, dy)
@@ -186,7 +170,6 @@ function initAnimation() {
 
   animate()
 
-  // Cleanup function for listeners
   return () => {
     window.removeEventListener('resize', resize)
     window.removeEventListener('mousemove', onMouseMove)
@@ -212,41 +195,36 @@ onBeforeUnmount(() => {
     <transition name="slide-up" appear>
       <div class="login-container">
         <div class="login-box glass-panel">
-          <!-- Brand Side -->
           <div class="brand-side">
             <div class="brand-content">
               <div class="logo-area">
                 <el-icon :size="48" class="logo-icon"><Icons.Promotion /></el-icon>
-                <h1 class="app-name">LACC System</h1>
+                <h1 class="app-name">LACC ADMIN</h1>
               </div>
               <p class="app-desc">低空冷链物流管理平台</p>
               
               <div class="feature-list">
                 <div class="feature-item">
                   <el-icon><Icons.ElementPlus /></el-icon>
-                  <span>全域无人机调度监测</span>
+                  <span>全域无人机调度监控</span>
                 </div>
                 <div class="feature-item">
                   <el-icon><Icons.DataLine /></el-icon>
-                  <span>实时冷链数据遥测</span>
+                  <span>实时冷链数据追踪</span>
                 </div>
                 <div class="feature-item">
                   <el-icon><Icons.Connection /></el-icon>
-                  <span>智能路由规划系统</span>
+                  <span>智能航线规划系统</span>
                 </div>
               </div>
 
-              <div class="brand-footer">
-                v1.2.0-Alpha
-              </div>
+              <div class="brand-footer">v1.2.0-Alpha</div>
             </div>
             
-            <!-- Deco shapes -->
             <div class="circle c1"></div>
             <div class="circle c2"></div>
           </div>
 
-          <!-- Form Side -->
           <div class="form-side">
             <div class="form-header">
               <h2>欢迎登录</h2>
@@ -257,7 +235,7 @@ onBeforeUnmount(() => {
               <el-form-item>
                 <el-input 
                   v-model="form.username" 
-                  placeholder="请输入账号" 
+                  placeholder="请输入账号"
                   size="large"
                   class="custom-input"
                 >
@@ -311,7 +289,7 @@ onBeforeUnmount(() => {
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  background-color: #f8fafc; /* Light soothing background */
+  background-color: #f8fafc;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -323,7 +301,7 @@ onBeforeUnmount(() => {
   left: 0;
   width: 100%;
   height: 100%;
-  pointer-events: none; /* Let clicks pass through if needed, but we capture mouse on window */
+  pointer-events: none;
   z-index: 0;
 }
 
@@ -355,7 +333,6 @@ onBeforeUnmount(() => {
   }
 }
 
-/* --- Brand Side --- */
 .brand-side {
   flex: 1;
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
@@ -428,14 +405,13 @@ onBeforeUnmount(() => {
 
 .brand-footer {
   position: absolute;
-  bottom: -60px; /* Adjust based on layout, or just use flex margin */
+  bottom: -60px;
   left: 0;
   font-family: monospace;
   font-size: 12px;
   color: #475569;
 }
 
-/* Decorative Circles */
 .circle {
   position: absolute;
   border-radius: 50%;
@@ -459,7 +435,6 @@ onBeforeUnmount(() => {
   left: -80px;
 }
 
-/* --- Form Side --- */
 .form-side {
   flex: 1.2;
   background: white;
@@ -542,7 +517,6 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Transitions */
 .slide-up-enter-active,
 .slide-up-leave-active {
   transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);

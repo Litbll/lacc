@@ -34,7 +34,7 @@ function statusMeta(status: string): { text: string; type: 'success' | 'warning'
 }
 
 function money(value: number) {
-  return `楼${value.toFixed(2)}`
+  return `￥${value.toFixed(2)}`
 }
 
 async function loadDicts() {
@@ -55,7 +55,7 @@ async function load() {
       offset: 0,
     })
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail || '鍔犺浇璁㈠崟澶辫触')
+    ElMessage.error(e?.response?.data?.detail || '加载订单失败')
   } finally {
     loading.value = false
   }
@@ -78,10 +78,10 @@ onMounted(() => {
         <div class="card-header">
           <div class="card-header__title">
             <el-icon><Icons.List /></el-icon>
-            <span>璁㈠崟涓績</span>
+            <span>订单中心</span>
           </div>
           <div class="header-actions">
-            <el-select v-model="filters.status" placeholder="璁㈠崟鐘舵€? @change="load" class="status-select">
+            <el-select v-model="filters.status" placeholder="订单状态" @change="load" class="status-select">
               <el-option v-for="s in statusOptions" :key="s.value" :label="s.label" :value="s.value" />
             </el-select>
             <el-button :icon="Icons.Refresh" @click="load" circle />
@@ -97,37 +97,37 @@ onMounted(() => {
         @row-dblclick="openDetail"
       >
         <el-table-column prop="id" label="ID" width="80" align="center" />
-        <el-table-column prop="order_no" label="璁㈠崟娴佹按鍙? min-width="200">
+        <el-table-column prop="order_no" label="订单流水号" min-width="200">
           <template #default="{ row }">
             <span class="order-no">{{ row.order_no }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="浜ゆ槗鐘舵€? width="140">
+        <el-table-column label="交易状态" width="140">
           <template #default="{ row }">
             <div class="status-tag" :class="statusMeta(row.status).type">
               {{ statusMeta(row.status).text }}
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="鏀粯閲戦" width="120">
+        <el-table-column label="支付金额" width="120">
           <template #default="{ row }">
             <span class="price-val">{{ money(row.total_price) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="cold_chain_type" label="鍐烽摼绫诲瀷" width="130">
+        <el-table-column prop="cold_chain_type" label="冷链类型" width="130">
           <template #default="{ row }">
             <el-tag size="small" effect="plain">{{ row.cold_chain_type }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="drone_id" label="鎸囨淳鏃犱汉鏈? width="120" align="center">
+        <el-table-column prop="drone_id" label="指派无人机" width="120" align="center">
           <template #default="{ row }">
             <el-tag v-if="row.drone_id" type="info" size="small">{{ row.drone_id }}</el-tag>
             <span v-else class="text-placeholder">-</span>
           </template>
         </el-table-column>
-        <el-table-column prop="ship_name" label="鏀朵欢浜? width="140" />
-        <el-table-column prop="ship_phone" label="鑱旂郴鐢佃瘽" width="140" />
-        <el-table-column label="涓嬪崟鏃堕棿" min-width="180">
+        <el-table-column prop="ship_name" label="收货人" width="140" />
+        <el-table-column prop="ship_phone" label="联系电话" width="140" />
+        <el-table-column label="下单时间" min-width="180">
           <template #default="{ row }">
             <div class="time-cell">
               <el-icon><Icons.Clock /></el-icon>
@@ -135,9 +135,9 @@ onMounted(() => {
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="鎿嶄綔" width="100" fixed="right" align="center">
+        <el-table-column label="操作" width="100" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button link type="primary" :icon="Icons.ArrowRight" @click="openDetail(row)">璇︽儏</el-button>
+            <el-button link type="primary" :icon="Icons.ArrowRight" @click="openDetail(row)">详情</el-button>
           </template>
         </el-table-column>
       </el-table>

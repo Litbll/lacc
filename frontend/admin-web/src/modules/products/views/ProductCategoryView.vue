@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
@@ -88,7 +88,7 @@ async function submit() {
 
 async function removeRow(row: ProductCategory) {
   try {
-    await ElMessageBox.confirm(`确认删除分类「${row.name}」？`, '删除确认', {
+    await ElMessageBox.confirm(`确认删除分类“${row.name}”？`, '删除确认', {
       type: 'warning',
       confirmButtonText: '删除',
       cancelButtonText: '取消',

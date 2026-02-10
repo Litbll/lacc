@@ -1,57 +1,3 @@
-<template>
-  <el-card v-loading="loading" class="card premium-card">
-    <template #header>
-      <div class="header">
-        <div class="title">无人机详情</div>
-        <el-button :icon="Icons.Refresh" circle @click="load" />
-      </div>
-    </template>
-
-    <div class="detail-grid">
-      <div class="detail-info">
-        <el-descriptions v-if="drone" :column="2" border>
-          <el-descriptions-item label="编号">{{ drone.drone_code }}</el-descriptions-item>
-          <el-descriptions-item label="S/N码">{{ drone.sn_code }}</el-descriptions-item>
-          <el-descriptions-item label="状态">
-            <el-tag :type="drone.status === 'FLYING' ? 'success' : 'info'">{{ drone.status }}</el-tag>
-          </el-descriptions-item>
-          <el-descriptions-item label="当前电量">
-            <el-progress
-              :percentage="drone.battery_pct || 0"
-              :status="drone.battery_pct && drone.battery_pct < 20 ? 'exception' : 'success'"
-            />
-          </el-descriptions-item>
-          <el-descriptions-item label="载重(kg)">{{ drone.payload_capacity_kg ?? '-' }}</el-descriptions-item>
-          <el-descriptions-item label="当前坐标">{{ drone.lat ?? '-' }}, {{ drone.lng ?? '-' }}</el-descriptions-item>
-          <el-descriptions-item label="最后在线">{{ drone.last_seen_at ?? '-' }}</el-descriptions-item>
-        </el-descriptions>
-
-        <div class="split-y" />
-
-        <el-card shadow="never" class="telemetry-panel">
-          <template #header>
-            <div class="sub-title">最近 50 条遥测</div>
-          </template>
-          <el-table :data="telemetry" height="300" size="small">
-            <el-table-column prop="recorded_at" label="时间" width="160" />
-            <el-table-column prop="lat" label="纬度" />
-            <el-table-column prop="lng" label="经度" />
-            <el-table-column prop="battery_pct" label="电量" width="70" />
-          </el-table>
-        </el-card>
-      </div>
-
-      <div class="detail-map">
-        <AMapContainer
-          :zoom="14"
-          :center="[drone?.lng || 116.397, drone?.lat || 39.909]"
-          @map-ready="onMapReady"
-        />
-      </div>
-    </div>
-  </el-card>
-</template>
-
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -93,39 +39,44 @@ function onMapReady({ AMap, map }: { AMap: any; map: any }) {
   updateMapData()
 }
 
+function statusTagType(status: string) {
+  if (status === 'in_flight') return 'success'
+  if (status === 'maintenance') return 'warning'
+  if (status === 'offline') return 'info'
+  return 'info'
+}
+
 function updateMapData() {
   if (!mapInstance || !amapLib || !drone.value) return
 
   const position = [drone.value.lng, drone.value.lat]
 
-  // Update Marker
   if (!droneMarker) {
     droneMarker = new amapLib.Marker({
       position,
       icon: new amapLib.Icon({
         size: new amapLib.Size(40, 40),
         image: 'https://a.amap.com/jsapi_demos/static/demo-center/icons/dir-marker.png',
-        imageSize: new amapLib.Size(40, 40)
+        imageSize: new amapLib.Size(40, 40),
       }),
-      offset: new amapLib.Pixel(-20, -20)
+      offset: new amapLib.Pixel(-20, -20),
     })
     mapInstance.add(droneMarker)
   } else {
     droneMarker.setPosition(position)
   }
 
-  // Update Path
   const path = telemetry.value
-    .filter(t => t.lng && t.lat)
-    .map(t => [t.lng, t.lat])
-  
+    .filter((t) => t.lng && t.lat)
+    .map((t) => [t.lng, t.lat])
+
   if (path.length > 0) {
     if (!trackPath) {
       trackPath = new amapLib.Polyline({
         path,
-        strokeColor: "#3366FF",
+        strokeColor: '#3366FF',
         strokeWeight: 5,
-        strokeStyle: "solid",
+        strokeStyle: 'solid',
       })
       mapInstance.add(trackPath)
     } else {
@@ -141,6 +92,60 @@ watch(() => telemetry.value, updateMapData, { deep: true })
 
 onMounted(load)
 </script>
+
+<template>
+  <el-card v-loading="loading" class="card premium-card">
+    <template #header>
+      <div class="header">
+        <div class="title">无人机详情</div>
+        <el-button :icon="Icons.Refresh" circle @click="load" />
+      </div>
+    </template>
+
+    <div class="detail-grid">
+      <div class="detail-info">
+        <el-descriptions v-if="drone" :column="2" border>
+          <el-descriptions-item label="编号">{{ drone.drone_code }}</el-descriptions-item>
+          <el-descriptions-item label="S/N 码">{{ drone.sn_code }}</el-descriptions-item>
+          <el-descriptions-item label="状态">
+            <el-tag :type="statusTagType(drone.status)" effect="light">{{ drone.status }}</el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="当前电量">
+            <el-progress
+              :percentage="drone.battery_pct || 0"
+              :status="drone.battery_pct && drone.battery_pct < 20 ? 'exception' : 'success'"
+            />
+          </el-descriptions-item>
+          <el-descriptions-item label="载重(kg)">{{ drone.payload_capacity_kg ?? '-' }}</el-descriptions-item>
+          <el-descriptions-item label="当前坐标">{{ drone.lat ?? '-' }}, {{ drone.lng ?? '-' }}</el-descriptions-item>
+          <el-descriptions-item label="最后在线">{{ drone.last_seen_at ?? '-' }}</el-descriptions-item>
+        </el-descriptions>
+
+        <div class="split-y" />
+
+        <el-card shadow="never" class="telemetry-panel">
+          <template #header>
+            <div class="sub-title">最近 50 条遥测</div>
+          </template>
+          <el-table :data="telemetry" height="300" size="small">
+            <el-table-column prop="recorded_at" label="时间" width="160" />
+            <el-table-column prop="lat" label="纬度" />
+            <el-table-column prop="lng" label="经度" />
+            <el-table-column prop="battery_pct" label="电量" width="70" />
+          </el-table>
+        </el-card>
+      </div>
+
+      <div class="detail-map">
+        <AMapContainer
+          :zoom="14"
+          :center="[drone?.lng || 116.397, drone?.lat || 39.909]"
+          @map-ready="onMapReady"
+        />
+      </div>
+    </div>
+  </el-card>
+</template>
 
 <style scoped lang="scss">
 .card {
