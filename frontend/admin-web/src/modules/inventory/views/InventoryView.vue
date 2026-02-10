@@ -8,11 +8,15 @@ import { deliveryPointsApi } from '@/api/modules/deliveryPoints'
 import { inventoryApi, type InventoryAdjustRequest } from '@/api/modules/inventory'
 import { productsApi } from '@/api/modules/products'
 import type { DeliveryPoint, DeliveryPointInventoryRow, InventoryFlow, Product } from '@/api/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 const points = ref<DeliveryPoint[]>([])
 const products = ref<Product[]>([])
 
 const router = useRouter()
+const { can } = usePermissions()
+const canRead = computed(() => can('inventory:read'))
+const canAdjust = computed(() => can('inventory:adjust'))
 
 const pointId = ref<number | null>(null)
 const inventory = ref<DeliveryPointInventoryRow[]>([])
@@ -39,6 +43,7 @@ const availableByProductId = computed(() => {
 })
 
 async function loadBase() {
+  if (!canRead.value) return
   try {
     points.value = await deliveryPointsApi.list({ limit: 500, offset: 0 })
     products.value = await productsApi.list({ limit: 500, offset: 0 })
@@ -52,6 +57,10 @@ async function loadBase() {
 }
 
 async function loadInventory() {
+  if (!canRead.value) {
+    inventory.value = []
+    return
+  }
   if (pointId.value == null) {
     ElMessage.warning('请先选择配送点')
     return
@@ -67,6 +76,10 @@ async function loadInventory() {
 }
 
 async function loadFlows() {
+  if (!canRead.value) {
+    flows.value = []
+    return
+  }
   if (pointId.value == null) return
   loadingFlows.value = true
   try {
@@ -87,6 +100,10 @@ watch(
 )
 
 function openAdjust(type: 'in' | 'out' | 'adjust', row?: DeliveryPointInventoryRow) {
+  if (!canAdjust.value) {
+    ElMessage.warning('当前账号没有库存调整权限')
+    return
+  }
   if (pointId.value == null) {
     ElMessage.warning('请先选择配送点')
     return
@@ -144,6 +161,10 @@ function flowText(flowType: string): string {
 }
 
 async function submitAdjust() {
+  if (!canAdjust.value) {
+    ElMessage.warning('当前账号没有库存调整权限')
+    return
+  }
   if (!adjustForm.delivery_point_id || !adjustForm.product_id) {
     ElMessage.warning('请选择配送点与商品')
     return
@@ -181,7 +202,13 @@ onMounted(async () => {
               <el-option v-for="p in points" :key="p.id" :label="`${p.name} (#${p.id})`" :value="p.id" />
             </el-select>
             <el-button @click="refreshAll">刷新库存</el-button>
-            <el-button type="primary" :disabled="pointId == null || !products.length" @click="openAdjust('in')">手动入库</el-button>
+            <el-button
+              type="primary"
+              :disabled="pointId == null || !products.length || !canAdjust"
+              @click="openAdjust('in')"
+            >
+              手动入库
+            </el-button>
           </div>
         </div>
       </template>
@@ -201,8 +228,15 @@ onMounted(async () => {
         </el-table-column>
         <el-table-column label="操作" width="170" fixed="right">
           <template #default="{ row }">
-            <el-button link type="success" @click="openAdjust('in', row)">入库</el-button>
-            <el-button link type="danger" @click="openAdjust('out', row)" :disabled="(availableByProductId.get(row.product_id) || 0) <= 0">出库</el-button>
+            <el-button link type="success" :disabled="!canAdjust" @click="openAdjust('in', row)">入库</el-button>
+            <el-button
+              link
+              type="danger"
+              :disabled="!canAdjust || (availableByProductId.get(row.product_id) || 0) <= 0"
+              @click="openAdjust('out', row)"
+            >
+              出库
+            </el-button>
           </template>
         </el-table-column>
       </el-table>

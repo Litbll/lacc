@@ -9,9 +9,15 @@ import { deliveryPointsApi } from '@/api/modules/deliveryPoints'
 import { ordersApi } from '@/api/modules/orders'
 import { paymentsApi } from '@/api/modules/payments'
 import type { DictOption, OrderDetail } from '@/api/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 const route = useRoute()
 const router = useRouter()
+const { can } = usePermissions()
+const canRead = computed(() => can('order:read'))
+const canDispatch = computed(() => can('order:dispatch'))
+const canStatus = computed(() => can('order:status'))
+const canFinance = computed(() => can('finance:manage'))
 
 const loading = ref(false)
 const order = ref<OrderDetail | null>(null)
@@ -44,6 +50,7 @@ function statusMeta(status: string): { text: string; type: 'success' | 'warning'
 }
 
 async function loadDicts() {
+  if (!canRead.value) return
   try {
     const dicts = await dictsApi.admin()
     statusOptions.value = dicts.order_status || []
@@ -53,6 +60,11 @@ async function loadDicts() {
 }
 
 async function load() {
+  if (!canRead.value) {
+    order.value = null
+    tracking.value = null
+    return
+  }
   loading.value = true
   try {
     order.value = await ordersApi.get(orderId.value)
@@ -72,6 +84,10 @@ async function load() {
 }
 
 async function confirmPayment() {
+  if (!canFinance.value) {
+    ElMessage.warning('当前账号没有财务处理权限')
+    return
+  }
   if (!order.value) return
   try {
     let currentPaymentId = paymentId.value
@@ -89,6 +105,10 @@ async function confirmPayment() {
 }
 
 async function dispatch() {
+  if (!canDispatch.value) {
+    ElMessage.warning('当前账号没有派单权限')
+    return
+  }
   try {
     await ordersApi.dispatch(orderId.value, dispatchPointId.value ?? undefined)
     ElMessage.success('已派单')
@@ -99,6 +119,10 @@ async function dispatch() {
 }
 
 async function setStatus(status: string) {
+  if (!canStatus.value) {
+    ElMessage.warning('当前账号没有更新状态权限')
+    return
+  }
   try {
     await ordersApi.updateStatus(orderId.value, status)
     ElMessage.success('状态已更新')
@@ -122,7 +146,7 @@ onMounted(() => {
         <div class="actions">
           <el-button @click="router.back()">返回</el-button>
           <el-select
-            v-if="order?.status === 'created' || order?.status === 'paid'"
+            v-if="canDispatch && (order?.status === 'created' || order?.status === 'paid')"
             v-model="dispatchPointId"
             placeholder="选择配送点（可选）"
             style="width: 220px"
@@ -133,18 +157,19 @@ onMounted(() => {
           <el-button
             v-if="order?.status === 'created' && requiresPrepay"
             type="warning"
+            :disabled="!canFinance"
             @click="confirmPayment"
           >
             确认支付
           </el-button>
           <el-button
             type="primary"
-            :disabled="order?.status !== 'created' && order?.status !== 'paid'"
+            :disabled="!canDispatch || (order?.status !== 'created' && order?.status !== 'paid')"
             @click="dispatch"
           >
             派单
           </el-button>
-          <el-button :disabled="!order" @click="setStatus('delivered')">标记送达</el-button>
+          <el-button :disabled="!canStatus || !order" @click="setStatus('delivered')">标记送达</el-button>
         </div>
       </div>
     </template>

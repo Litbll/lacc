@@ -45,6 +45,7 @@ export interface Order {
     ship_lng: number;
     created_at: string;
     updated_at: string;
+    confirmed_at?: string | null;
 }
 
 export interface OrderItem {
@@ -91,6 +92,13 @@ export function getOrderList(params?: { status?: string; limit?: number; offset?
  */
 export function getOrderDetail(id: number): Promise<OrderDetail> {
     return get<OrderDetail>(`/orders/me/${id}`, undefined, true);
+}
+
+/**
+ * 确认收货
+ */
+export function confirmOrder(id: number): Promise<Order> {
+    return post<Order>(`/orders/${id}/confirm`, {}, true);
 }
 
 /**

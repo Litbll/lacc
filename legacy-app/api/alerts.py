@@ -5,11 +5,12 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import desc, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.core.rbac import require_permissions
 from app.core.security import get_current_admin
 from app.db.session import get_db
 from app.db.tables import cold_chain_alerts
 
-router = APIRouter(prefix="/alerts", tags=["alerts"])
+router = APIRouter(prefix="/alerts", tags=["告警中心"])
 
 
 def alert_to_dict(alert: dict) -> dict:
@@ -32,6 +33,7 @@ async def list_alerts(
     offset: int = 0,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["alert:read"])),
 ) -> dict:
     query = select(cold_chain_alerts)
     if acknowledged is True:
@@ -48,6 +50,7 @@ async def acknowledge(
     alert_id: int,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["alert:read"])),
 ) -> dict:
     result = await conn.execute(select(cold_chain_alerts).where(cold_chain_alerts.c.id == alert_id))
     alert = result.mappings().first()

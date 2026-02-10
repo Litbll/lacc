@@ -1,18 +1,25 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
 import { alertsApi } from '@/api/modules/alerts'
 import type { ColdChainAlert } from '@/api/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 const loading = ref(false)
 const rows = ref<ColdChainAlert[]>([])
+const { can } = usePermissions()
+const canRead = computed(() => can('alert:read'))
 
 const filters = reactive({
   acknowledged: false,
 })
 
 async function load() {
+  if (!canRead.value) {
+    rows.value = []
+    return
+  }
   loading.value = true
   try {
     rows.value = await alertsApi.list({ acknowledged: filters.acknowledged, limit: 200, offset: 0 })
@@ -24,6 +31,10 @@ async function load() {
 }
 
 async function ack(row: ColdChainAlert) {
+  if (!canRead.value) {
+    ElMessage.warning('当前账号没有告警处理权限')
+    return
+  }
   try {
     await alertsApi.acknowledge(row.id)
     ElMessage.success('已确认')
@@ -65,7 +76,7 @@ onMounted(load)
       <el-table-column prop="created_at" label="时间" min-width="180" />
       <el-table-column label="操作" width="120" fixed="right">
         <template #default="{ row }">
-          <el-button link type="primary" :disabled="row.acknowledged" @click="ack(row)">确认</el-button>
+          <el-button link type="primary" :disabled="row.acknowledged || !canRead" @click="ack(row)">确认</el-button>
         </template>
       </el-table-column>
     </el-table>

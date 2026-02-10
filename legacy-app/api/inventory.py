@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, desc, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.core.rbac import require_permissions
 from app.core.security import get_current_admin
 from app.db.session import get_db
 from app.db.tables import delivery_point_inventory, delivery_points, inventory_flows, products
@@ -27,6 +28,7 @@ async def list_point_inventory(
     delivery_point_id: int,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["inventory:read"])),
 ) -> dict:
     result = await conn.execute(
         select(
@@ -55,6 +57,7 @@ async def list_flows(
     offset: int = 0,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["inventory:read"])),
 ) -> dict:
     query = select(inventory_flows)
     conditions = []
@@ -73,6 +76,7 @@ async def get_product_inventory(
     product_id: int,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["inventory:read"])),
 ) -> dict:
     result = await conn.execute(select(products.c.id, products.c.name).where(products.c.id == product_id).limit(1))
     product = result.mappings().first()
@@ -115,6 +119,7 @@ async def adjust_inventory(
     payload: InventoryAdjustRequest,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["inventory:adjust"])),
 ) -> dict:
     result = await conn.execute(select(products.c.id).where(products.c.id == payload.product_id))
     if not result.first():

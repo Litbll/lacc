@@ -40,6 +40,26 @@ async def get_admin_permissions(admin_id: int, conn: AsyncConnection) -> list[st
         return []
 
 
+async def get_admin_data_scope(admin_id: int, conn: AsyncConnection) -> str:
+    try:
+        result = await conn.execute(
+            select(roles.c.data_scope)
+            .select_from(admin_account_roles.join(roles, roles.c.id == admin_account_roles.c.role_id))
+            .where(admin_account_roles.c.admin_account_id == admin_id)
+        )
+        scopes = {str(r[0]) for r in result.all() if r[0]}
+    except Exception:
+        scopes = set()
+
+    if "all" in scopes:
+        return "all"
+    if "department" in scopes:
+        return "department"
+    if "self" in scopes:
+        return "self"
+    return "all"
+
+
 async def get_current_admin_ctx(
     admin: dict = Depends(get_current_admin),
     conn: AsyncConnection = Depends(get_db),
@@ -47,6 +67,7 @@ async def get_current_admin_ctx(
     admin_id = int(admin["id"])
     role_codes = await get_admin_role_codes(admin_id, conn)
     perm_codes = await get_admin_permissions(admin_id, conn)
+    data_scope = await get_admin_data_scope(admin_id, conn)
 
     # Backward compatible super admin: if old schema only has `role=admin`, allow everything.
     # This avoids locking you out when RBAC tables are not initialized yet.
@@ -58,6 +79,7 @@ async def get_current_admin_ctx(
         "account": admin,
         "role_codes": role_codes,
         "permissions": perm_codes,
+        "data_scope": data_scope,
     }
 
 

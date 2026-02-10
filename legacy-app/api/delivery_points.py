@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import desc, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.core.rbac import require_permissions
 from app.core.security import get_current_admin
 from app.db.session import get_db
 from app.db.tables import delivery_points
@@ -42,6 +43,7 @@ async def list_delivery_points(
     offset: int = 0,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["delivery-point:manage"])),
 ) -> dict:
     query = select(delivery_points)
     if status:
@@ -55,6 +57,7 @@ async def get_delivery_point(
     point_id: int,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["delivery-point:manage"])),
 ) -> dict:
     result = await conn.execute(select(delivery_points).where(delivery_points.c.id == point_id))
     row = result.mappings().first()
@@ -68,6 +71,7 @@ async def create_delivery_point(
     payload: DeliveryPointCreate,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["delivery-point:manage"])),
 ) -> dict:
     now = datetime.utcnow()
     res = await conn.execute(
@@ -95,6 +99,7 @@ async def update_delivery_point(
     payload: DeliveryPointUpdate,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["delivery-point:manage"])),
 ) -> dict:
     result = await conn.execute(select(delivery_points.c.id).where(delivery_points.c.id == point_id))
     if not result.first():
@@ -106,4 +111,3 @@ async def update_delivery_point(
         await conn.execute(update(delivery_points).where(delivery_points.c.id == point_id).values(**values))
     result = await conn.execute(select(delivery_points).where(delivery_points.c.id == point_id))
     return {"ok": True, "data": jsonable_encoder(result.mappings().first())}
-

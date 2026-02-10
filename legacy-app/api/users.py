@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.core.security import get_current_user
 from app.db.session import get_db
-from app.db.tables import memberships, orders, users
+from app.db.tables import coupon_issues, memberships, orders, users
 
 router = APIRouter(prefix="/users")
 
@@ -66,9 +66,21 @@ async def get_my_summary(
     for row in counts_result.mappings().all():
         counts[str(row["status"])] = int(row["cnt"])
 
+    coupon_count = int(
+        (
+            await conn.execute(
+                select(func.count(coupon_issues.c.id)).where(
+                    coupon_issues.c.user_id == current_user["id"],
+                    coupon_issues.c.status == "unused",
+                )
+            )
+        ).scalar()
+        or 0
+    )
+
     summary = {
         "balance": 0.0,
-        "coupons": 0,
+        "coupons": coupon_count,
         "points": points,
         "order_counts": counts,
         "total_orders": sum(counts.values()),

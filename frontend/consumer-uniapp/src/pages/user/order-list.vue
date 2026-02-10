@@ -58,7 +58,12 @@
                 @click.stop="trackOrder(order)"
               >查看物流</button>
               <button
-                v-if="order.status === 'delivered'"
+                v-if="order.status === 'delivered' && !order.confirmed_at"
+                class="btn-primary"
+                @click.stop="confirmReceipt(order)"
+              >确认收货</button>
+              <button
+                v-if="order.status === 'delivered' && order.confirmed_at"
                 class="btn-primary"
                 @click.stop="reviewOrder(order)"
               >去评价</button>
@@ -94,7 +99,7 @@
 import { ref, onMounted, watch } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import { getAppConfig } from '@/api/app-config';
-import { getOrderList, type Order } from '@/api/order';
+import { confirmOrder, getOrderList, type Order } from '@/api/order';
 import { getUserSummary } from '@/api/user';
 import { isLoggedIn } from '@/api/auth';
 
@@ -243,7 +248,30 @@ function trackOrder(order: Order) {
 }
 
 function reviewOrder(order: Order) {
+  if (!order.confirmed_at) {
+    uni.showToast({ title: '请先确认收货', icon: 'none' });
+    return;
+  }
   uni.navigateTo({ url: `/pages/order/review?id=${order.id}` });
+}
+
+async function confirmReceipt(order: Order) {
+  uni.showModal({
+    title: '确认收货',
+    content: '请确认已收到商品，再开始评价。',
+    confirmColor: '#10b981',
+    success: async (res) => {
+      if (!res.confirm) return;
+      try {
+        const updated = await confirmOrder(order.id);
+        order.confirmed_at = updated.confirmed_at || new Date().toISOString();
+        uni.showToast({ title: '已确认收货', icon: 'success' });
+        loadCounts();
+      } catch (e) {
+        uni.showToast({ title: '确认失败，请稍后再试', icon: 'none' });
+      }
+    },
+  });
 }
 
 function cancelOrder(order: Order) {

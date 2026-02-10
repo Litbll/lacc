@@ -5,9 +5,12 @@ import * as Icons from '@element-plus/icons-vue'
 
 import { systemApi, type DepartmentCreate } from '@/api/modules/system'
 import type { Department } from '@/api/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 const loading = ref(false)
 const rows = ref<Department[]>([])
+const { can } = usePermissions()
+const canManage = computed(() => can('system:employee:manage'))
 
 const dialogOpen = ref(false)
 const form = reactive<DepartmentCreate>({ name: '', parent_id: null })
@@ -15,6 +18,10 @@ const form = reactive<DepartmentCreate>({ name: '', parent_id: null })
 const parentOptions = computed(() => rows.value)
 
 async function refresh() {
+  if (!canManage.value) {
+    rows.value = []
+    return
+  }
   loading.value = true
   try {
     rows.value = await systemApi.departments()
@@ -24,12 +31,20 @@ async function refresh() {
 }
 
 function openCreate() {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有部门管理权限')
+    return
+  }
   form.name = ''
   form.parent_id = null
   dialogOpen.value = true
 }
 
 async function submit() {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有部门管理权限')
+    return
+  }
   try {
     if (!form.name.trim()) return ElMessage.warning('请输入部门名称')
     await systemApi.createDepartment(form)
@@ -50,7 +65,7 @@ onMounted(refresh)
       <div class="toolbar__left"></div>
       <div class="toolbar__right">
         <el-button :icon="Icons.Refresh" @click="refresh">刷新</el-button>
-        <el-button type="primary" :icon="Icons.Plus" @click="openCreate">新建部门</el-button>
+        <el-button type="primary" :icon="Icons.Plus" :disabled="!canManage" @click="openCreate">新建部门</el-button>
       </div>
     </div>
 
@@ -89,4 +104,3 @@ onMounted(refresh)
   margin-bottom: 12px;
 }
 </style>
-

@@ -6,11 +6,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.core.rbac import require_permissions
 from app.core.security import get_current_admin
 from app.db.session import get_db
 from app.db.tables import product_categories, products
 
-router = APIRouter(prefix="/product-categories", tags=["product-categories"])
+router = APIRouter(prefix="/product-categories", tags=["分类管理"])
 
 
 class ProductCategoryCreate(BaseModel):
@@ -47,6 +48,7 @@ async def create_category(
     payload: ProductCategoryCreate,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["product-category:manage"])),
 ) -> dict:
     code_exists = await conn.execute(select(product_categories.c.id).where(product_categories.c.code == payload.code))
     if code_exists.first():
@@ -78,6 +80,7 @@ async def update_category(
     payload: ProductCategoryUpdate,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["product-category:manage"])),
 ) -> dict:
     result = await conn.execute(select(product_categories).where(product_categories.c.id == category_id))
     existing = result.mappings().first()
@@ -118,6 +121,7 @@ async def delete_category(
     category_id: int,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["product-category:manage"])),
 ) -> dict:
     result = await conn.execute(select(product_categories).where(product_categories.c.id == category_id))
     existing = result.mappings().first()

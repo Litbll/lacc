@@ -8,6 +8,7 @@ import { productCategoriesApi } from '@/api/modules/productCategories'
 import { filesApi } from '@/api/modules/files'
 import { productsApi, type ProductCreate, type ProductUpdate } from '@/api/modules/products'
 import type { DictOption, Product, ProductCategory } from '@/api/types'
+import { usePermissions } from '@/composables/usePermissions'
 import { parseCsv, toCsv } from '@/utils/csv'
 import { downloadText } from '@/utils/download'
 
@@ -59,6 +60,12 @@ const currentRating = computed(() => editingProduct.value?.rating ?? 0)
 const imageInputRef = ref<HTMLInputElement | null>(null)
 const uploadingImage = ref(false)
 
+const { can } = usePermissions()
+const canCreate = computed(() => can('product:create'))
+const canUpdate = computed(() => can('product:update'))
+const canDelete = computed(() => can('product:delete'))
+const canImport = computed(() => can('product:import'))
+
 function resetForm() {
   form.name = ''
   form.category = ''
@@ -72,11 +79,19 @@ function resetForm() {
 }
 
 function openCreate() {
+  if (!canCreate.value) {
+    ElMessage.warning('当前账号没有新建权限')
+    return
+  }
   resetForm()
   dialogOpen.value = true
 }
 
 function openEdit(p: Product) {
+  if (!canUpdate.value) {
+    ElMessage.warning('当前账号没有编辑权限')
+    return
+  }
   editingId.value = p.id
   dialogTitle.value = `编辑：${p.name}`
   form.name = p.name
@@ -121,6 +136,14 @@ async function onPickImageFile(evt: Event) {
 }
 
 async function submit() {
+  if (editingId.value == null && !canCreate.value) {
+    ElMessage.warning('当前账号没有新建权限')
+    return
+  }
+  if (editingId.value != null && !canUpdate.value) {
+    ElMessage.warning('当前账号没有编辑权限')
+    return
+  }
   if (!form.name.trim()) {
     ElMessage.warning('请填写商品名称')
     return
@@ -146,6 +169,10 @@ async function submit() {
 }
 
 async function removeRow(p: Product) {
+  if (!canDelete.value) {
+    ElMessage.warning('当前账号没有删除权限')
+    return
+  }
   try {
     await ElMessageBox.confirm(`确认删除商品“${p.name}”？`, '删除确认', {
       type: 'warning',
@@ -167,6 +194,10 @@ const importItems = ref<ProductCreate[]>([])
 const importErrors = ref<string[]>([])
 
 function openImport() {
+  if (!canImport.value) {
+    ElMessage.warning('当前账号没有导入权限')
+    return
+  }
   importOpen.value = true
   importFileName.value = ''
   importItems.value = []
@@ -324,8 +355,8 @@ onMounted(async () => {
           </el-select>
           <el-button :icon="Icons.Refresh" @click="load">刷新</el-button>
           <el-button :icon="Icons.Download" @click="exportCurrent">导出</el-button>
-          <el-button :icon="Icons.Upload" @click="openImport">导入</el-button>
-          <el-button type="primary" :icon="Icons.Plus" @click="openCreate">新建</el-button>
+          <el-button :icon="Icons.Upload" :disabled="!canImport" @click="openImport">导入</el-button>
+          <el-button type="primary" :icon="Icons.Plus" :disabled="!canCreate" @click="openCreate">新建</el-button>
         </div>
       </div>
     </template>
@@ -355,10 +386,13 @@ onMounted(async () => {
       </el-table-column>
       <el-table-column prop="sales" label="销量" width="120" />
       <el-table-column prop="rating" label="评分" width="120" />
+      <el-table-column label="总收入" width="140">
+        <template #default="{ row }">￥{{ Number(row.sales_amount || 0).toFixed(2) }}</template>
+      </el-table-column>
       <el-table-column label="操作" width="140" fixed="right">
         <template #default="{ row }">
-          <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-          <el-button link type="danger" @click="removeRow(row)">删除</el-button>
+          <el-button link type="primary" :disabled="!canUpdate" @click="openEdit(row)">编辑</el-button>
+          <el-button link type="danger" :disabled="!canDelete" @click="removeRow(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -588,3 +622,4 @@ onMounted(async () => {
   gap: 6px;
 }
 </style>
+

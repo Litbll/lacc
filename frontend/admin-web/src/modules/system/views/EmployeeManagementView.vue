@@ -5,11 +5,14 @@ import * as Icons from '@element-plus/icons-vue'
 
 import { systemApi, type EmployeeCreate, type EmployeeUpdate } from '@/api/modules/system'
 import type { Department, Employee, Role } from '@/api/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 const loading = ref(false)
 const rows = ref<Employee[]>([])
 const roles = ref<Role[]>([])
 const departments = ref<Department[]>([])
+const { can } = usePermissions()
+const canManage = computed(() => can('system:employee:manage'))
 
 const filters = reactive({ search: '' })
 
@@ -20,6 +23,12 @@ const filtered = computed(() => {
 })
 
 async function refresh() {
+  if (!canManage.value) {
+    rows.value = []
+    roles.value = []
+    departments.value = []
+    return
+  }
   loading.value = true
   try {
     const [deps, rs, emps] = await Promise.all([systemApi.departments(), systemApi.roles(), systemApi.employees()])
@@ -58,11 +67,19 @@ function resetForm() {
 }
 
 function openCreate() {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有员工管理权限')
+    return
+  }
   resetForm()
   dialogOpen.value = true
 }
 
 function openEdit(row: Employee) {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有员工管理权限')
+    return
+  }
   resetForm()
   editingId.value = row.id
   dialogTitle.value = '编辑员工'
@@ -76,6 +93,10 @@ function openEdit(row: Employee) {
 }
 
 async function submit() {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有员工管理权限')
+    return
+  }
   try {
     if (!form.display_name.trim()) return ElMessage.warning('请输入姓名')
     if (!editingId.value) {
@@ -102,6 +123,10 @@ async function submit() {
 }
 
 async function toggleActive(row: Employee) {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有员工管理权限')
+    return
+  }
   try {
     await systemApi.updateEmployee(row.id, { is_active: !row.is_active })
     await refresh()
@@ -111,6 +136,10 @@ async function toggleActive(row: Employee) {
 }
 
 async function resetPassword(row: Employee) {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有员工管理权限')
+    return
+  }
   try {
     const res = await ElMessageBox.prompt('请输入新密码（至少 6 位）', '重置密码', {
       confirmButtonText: '提交',
@@ -137,7 +166,7 @@ onMounted(refresh)
       </div>
       <div class="toolbar__right">
         <el-button :icon="Icons.Refresh" @click="refresh">刷新</el-button>
-        <el-button type="primary" :icon="Icons.Plus" @click="openCreate">新建员工</el-button>
+        <el-button type="primary" :icon="Icons.Plus" :disabled="!canManage" @click="openCreate">新建员工</el-button>
       </div>
     </div>
 
@@ -168,11 +197,12 @@ onMounted(refresh)
         </el-table-column>
         <el-table-column label="操作" width="300" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button class="btn-edit" size="small" @click="openEdit(row)">编辑</el-button>
-            <el-button class="btn-reset" size="small" @click="resetPassword(row)">重置密码</el-button>
+            <el-button class="btn-edit" size="small" :disabled="!canManage" @click="openEdit(row)">编辑</el-button>
+            <el-button class="btn-reset" size="small" :disabled="!canManage" @click="resetPassword(row)">重置密码</el-button>
             <el-button 
               :class="row.is_active ? 'btn-danger' : 'btn-success'" 
               size="small" 
+              :disabled="!canManage"
               @click="toggleActive(row)"
             >
               {{ row.is_active ? '禁用' : '启用' }}

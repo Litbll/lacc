@@ -5,10 +5,13 @@ import * as Icons from '@element-plus/icons-vue'
 
 import { systemApi } from '@/api/modules/system'
 import type { ConsumerUser } from '@/api/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 const loading = ref(false)
 const rows = ref<ConsumerUser[]>([])
 const filters = reactive({ search: '' })
+const { can } = usePermissions()
+const canManage = computed(() => can('system:consumer:manage'))
 
 const filtered = computed(() => {
   const s = filters.search.trim()
@@ -17,6 +20,10 @@ const filtered = computed(() => {
 })
 
 async function refresh() {
+  if (!canManage.value) {
+    rows.value = []
+    return
+  }
   loading.value = true
   try {
     rows.value = await systemApi.consumers()
@@ -26,6 +33,10 @@ async function refresh() {
 }
 
 async function toggleActive(row: ConsumerUser) {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有消费者管理权限')
+    return
+  }
   try {
     await systemApi.updateConsumer(row.id, !row.is_active)
     await refresh()
@@ -35,6 +46,10 @@ async function toggleActive(row: ConsumerUser) {
 }
 
 async function resetPassword(row: ConsumerUser) {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有消费者管理权限')
+    return
+  }
   try {
     const res = await ElMessageBox.prompt('请输入新密码（至少 6 位）', '重置密码', {
       confirmButtonText: '提交',
@@ -79,8 +94,13 @@ onMounted(refresh)
         </el-table-column>
         <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
-            <el-button link @click="resetPassword(row)">重置密码</el-button>
-            <el-button link :type="row.is_active ? 'danger' : 'success'" @click="toggleActive(row)">
+            <el-button link :disabled="!canManage" @click="resetPassword(row)">重置密码</el-button>
+            <el-button
+              link
+              :type="row.is_active ? 'danger' : 'success'"
+              :disabled="!canManage"
+              @click="toggleActive(row)"
+            >
               {{ row.is_active ? '禁用' : '启用' }}
             </el-button>
           </template>

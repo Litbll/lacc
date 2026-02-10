@@ -6,9 +6,12 @@ import * as Icons from '@element-plus/icons-vue'
 
 import { productCategoriesApi, type ProductCategoryCreate, type ProductCategoryUpdate } from '@/api/modules/productCategories'
 import type { ProductCategory } from '@/api/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 const loading = ref(false)
 const rows = ref<ProductCategory[]>([])
+const { can } = usePermissions()
+const canManage = computed(() => can('product-category:manage'))
 
 const filters = reactive({ search: '' })
 
@@ -19,6 +22,10 @@ const filtered = computed(() => {
 })
 
 async function refresh() {
+  if (!canManage.value) {
+    rows.value = []
+    return
+  }
   loading.value = true
   try {
     rows.value = await productCategoriesApi.list({ active_only: false })
@@ -52,11 +59,19 @@ function resetForm() {
 }
 
 function openCreate() {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有分类管理权限')
+    return
+  }
   resetForm()
   dialogOpen.value = true
 }
 
 function openEdit(row: ProductCategory) {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有分类管理权限')
+    return
+  }
   editingId.value = row.id
   dialogTitle.value = `编辑：${row.name}`
   form.code = row.code
@@ -68,6 +83,10 @@ function openEdit(row: ProductCategory) {
 }
 
 async function submit() {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有分类管理权限')
+    return
+  }
   if (!form.code.trim()) return ElMessage.warning('请输入分类编码')
   if (!form.name.trim()) return ElMessage.warning('请输入分类名称')
   try {
@@ -87,6 +106,10 @@ async function submit() {
 }
 
 async function removeRow(row: ProductCategory) {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有分类管理权限')
+    return
+  }
   try {
     await ElMessageBox.confirm(`确认删除分类“${row.name}”？`, '删除确认', {
       type: 'warning',
@@ -103,6 +126,10 @@ async function removeRow(row: ProductCategory) {
 }
 
 async function toggleActive(row: ProductCategory) {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有分类管理权限')
+    return
+  }
   const next = !row.is_active
   try {
     await productCategoriesApi.update(row.id, { is_active: next })
@@ -123,7 +150,7 @@ onMounted(refresh)
       </div>
       <div class="toolbar__right">
         <el-button :icon="Icons.Refresh" @click="refresh">刷新</el-button>
-        <el-button type="primary" :icon="Icons.Plus" @click="openCreate">新建分类</el-button>
+        <el-button type="primary" :icon="Icons.Plus" :disabled="!canManage" @click="openCreate">新建分类</el-button>
       </div>
     </div>
 
@@ -149,10 +176,10 @@ onMounted(refresh)
         <el-table-column label="操作" width="200" fixed="right" align="center">
           <template #default="{ row }">
             <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button link type="warning" @click="toggleActive(row)">
+            <el-button link type="warning" :disabled="!canManage" @click="toggleActive(row)">
               {{ row.is_active ? '停用' : '启用' }}
             </el-button>
-            <el-button link type="danger" @click="removeRow(row)">删除</el-button>
+            <el-button link type="danger" :disabled="!canManage" @click="removeRow(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -178,7 +205,7 @@ onMounted(refresh)
       </el-form>
       <template #footer>
         <el-button @click="dialogOpen = false">取消</el-button>
-        <el-button type="primary" @click="submit">提交</el-button>
+        <el-button type="primary" :disabled="!canManage" @click="submit">提交</el-button>
       </template>
     </el-dialog>
   </div>

@@ -6,10 +6,10 @@ import { useRouter } from 'vue-router'
 import { dictsApi } from '@/api/modules/dicts'
 import { dronesApi, type DroneCreate } from '@/api/modules/drones'
 import type { DictOption, Drone } from '@/api/types'
-import { useAuthStore } from '@/stores/auth'
+import { usePermissions } from '@/composables/usePermissions'
 
 const router = useRouter()
-const auth = useAuthStore()
+const { can } = usePermissions()
 
 const loading = ref(false)
 const rows = ref<Drone[]>([])
@@ -36,16 +36,8 @@ const form = reactive<DroneCreate>({
   payload_capacity_kg: 2,
 })
 
-const canManage = computed(() => {
-  const perms = auth.account?.permissions ?? []
-  const roleCodes = auth.account?.role_codes ?? []
-  return (
-    auth.account?.role === 'admin' ||
-    roleCodes.includes('super_admin') ||
-    perms.includes('*') ||
-    perms.includes('delivery:manage')
-  )
-})
+const canRead = computed(() => can('drone:read'))
+const canCreate = computed(() => can('drone:create'))
 
 function resetForm() {
   form.drone_code = ''
@@ -56,6 +48,7 @@ function resetForm() {
 }
 
 async function loadDicts() {
+  if (!canRead.value) return
   try {
     const dicts = await dictsApi.admin()
     statusOptions.value = dicts.drone_status || []
@@ -65,6 +58,10 @@ async function loadDicts() {
 }
 
 async function load() {
+  if (!canRead.value) {
+    rows.value = []
+    return
+  }
   loading.value = true
   try {
     rows.value = await dronesApi.list()
@@ -80,7 +77,7 @@ function openDetail(row: Drone) {
 }
 
 function openCreate() {
-  if (!canManage.value) {
+  if (!canCreate.value) {
     ElMessage.warning('当前账号没有新增权限')
     return
   }
@@ -98,7 +95,7 @@ async function submit() {
     ElMessage.warning('请输入 S/N 码')
     return
   }
-  if (!canManage.value) {
+  if (!canCreate.value) {
     ElMessage.warning('当前账号没有新增权限')
     return
   }
@@ -134,7 +131,7 @@ onMounted(() => {
         <div class="title">无人机中心</div>
         <div class="header__actions">
           <el-button @click="load">刷新</el-button>
-          <el-button v-if="canManage" type="primary" @click="openCreate">新增无人机</el-button>
+          <el-button v-if="canCreate" type="primary" @click="openCreate">新增无人机</el-button>
         </div>
       </div>
     </template>
@@ -218,3 +215,4 @@ onMounted(() => {
   gap: 8px;
 }
 </style>
+

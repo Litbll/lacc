@@ -11,18 +11,23 @@ from app.api import (
     admin_metrics,
     admin_rbac,
     alerts,
+    app_config,
     appointments,
+    addresses,
     auth,
     cart,
     delivery_points,
     dicts,
     drones,
+    feedbacks,
     files,
     health,
     inventory,
+    marketing,
     memberships,
     orders,
     payments,
+    procurement,
     product_categories,
     products,
     routes,
@@ -54,6 +59,7 @@ app.include_router(products.router, prefix=settings.api_v1_prefix)
 app.include_router(product_categories.router, prefix=settings.api_v1_prefix)
 app.include_router(cart.router, prefix=settings.api_v1_prefix)
 app.include_router(appointments.router, prefix=settings.api_v1_prefix)
+app.include_router(addresses.router, prefix=settings.api_v1_prefix)
 app.include_router(orders.router, prefix=settings.api_v1_prefix)
 app.include_router(drones.router, prefix=settings.api_v1_prefix)
 app.include_router(routes.router, prefix=settings.api_v1_prefix)
@@ -61,11 +67,16 @@ app.include_router(users.router, prefix=settings.api_v1_prefix)
 app.include_router(memberships.router, prefix=settings.api_v1_prefix)
 app.include_router(alerts.router, prefix=settings.api_v1_prefix)
 app.include_router(files.router, prefix=settings.api_v1_prefix)
+app.include_router(marketing.router, prefix=settings.api_v1_prefix)
+app.include_router(procurement.router, prefix=settings.api_v1_prefix)
+app.include_router(feedbacks.router, prefix=settings.api_v1_prefix)
+app.include_router(feedbacks.router_admin, prefix=settings.api_v1_prefix)
 app.include_router(admin_metrics.router, prefix=settings.api_v1_prefix)
 app.include_router(admin_rbac.router, prefix=settings.api_v1_prefix)
 app.include_router(delivery_points.router, prefix=settings.api_v1_prefix)
 app.include_router(inventory.router, prefix=settings.api_v1_prefix)
 app.include_router(payments.router, prefix=settings.api_v1_prefix)
+app.include_router(app_config.router, prefix=settings.api_v1_prefix)
 app.include_router(admin.router)
 
 

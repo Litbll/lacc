@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRoute } from 'vue-router'
@@ -6,6 +6,7 @@ import * as Icons from '@element-plus/icons-vue'
 
 import { dronesApi } from '@/api/modules/drones'
 import type { Drone, DroneTelemetry } from '@/api/types'
+import { usePermissions } from '@/composables/usePermissions'
 import AMapContainer from '@/components/AMapContainer.vue'
 
 const route = useRoute()
@@ -13,6 +14,8 @@ const route = useRoute()
 const loading = ref(false)
 const drone = ref<Drone | null>(null)
 const telemetry = ref<DroneTelemetry[]>([])
+const { can } = usePermissions()
+const canRead = computed(() => can('drone:read'))
 let amapLib: any = null
 let mapInstance: any = null
 let droneMarker: any = null
@@ -21,6 +24,10 @@ let trackPath: any = null
 const droneId = computed(() => Number(route.params.id))
 
 async function load() {
+  if (!canRead.value) {
+    ElMessage.warning('当前账号没有无人机查看权限')
+    return
+  }
   loading.value = true
   try {
     drone.value = await dronesApi.get(droneId.value)
@@ -153,50 +160,39 @@ onMounted(load)
   display: flex;
   flex-direction: column;
 }
-
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-
 .title {
   font-weight: 800;
-  color: var(--text-main);
 }
-
 .detail-grid {
   display: grid;
-  grid-template-columns: 450px 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 20px;
-  flex: 1;
-  min-height: 0;
+  height: 100%;
 }
-
 .detail-info {
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
+  gap: 16px;
 }
-
 .detail-map {
-  border-radius: 12px;
+  height: 100%;
+  border-radius: 14px;
   overflow: hidden;
-  border: 1px solid var(--app-border);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid rgba(15, 23, 42, 0.08);
 }
-
 .split-y {
-  height: 20px;
+  height: 1px;
+  background: rgba(15, 23, 42, 0.05);
 }
-
-.sub-title {
-  font-weight: 700;
-  font-size: 14px;
-}
-
 .telemetry-panel {
-  flex: 1;
   border-radius: 12px;
+}
+.sub-title {
+  font-weight: 600;
 }
 </style>

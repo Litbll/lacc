@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy import desc, insert, select, update, func
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.core.rbac import require_permissions
 from app.core.security import get_current_admin, get_current_user
 from app.db.session import get_db
 from app.db.tables import (
@@ -14,6 +15,9 @@ from app.db.tables import (
     drone_telemetry,
     drones,
     feedback,
+    membership_ledger,
+    membership_tiers,
+    memberships,
     order_items,
     orders,
     payments,
@@ -35,6 +39,68 @@ from app.utils.geo import haversine_m
 
 router = APIRouter(prefix="/orders")
 NO_PREPAY_METHODS = {"cod", "cash", "offline"}
+
+
+def quarter_start(dt: datetime) -> datetime:
+    month = ((dt.month - 1) // 3) * 3 + 1
+    return datetime(dt.year, month, 1)
+
+
+async def refresh_membership(conn: AsyncConnection, user_id: int) -> dict:
+    now = datetime.utcnow()
+    q_start = quarter_start(now)
+
+    spend = float(
+        (
+            await conn.execute(
+                select(func.sum(orders.c.total_price)).where(
+                    orders.c.user_id == user_id,
+                    orders.c.status == "delivered",
+                    orders.c.updated_at >= q_start,
+                )
+            )
+        ).scalar()
+        or 0.0
+    )
+
+    points = int(
+        (
+            await conn.execute(
+                select(func.sum(membership_ledger.c.points_change)).where(membership_ledger.c.user_id == user_id)
+            )
+        ).scalar()
+        or 0
+    )
+
+    tiers_result = await conn.execute(
+        select(membership_tiers).order_by(membership_tiers.c.quarter_spend_threshold.asc())
+    )
+    tiers = tiers_result.mappings().all()
+    tier_code = tiers[0]["code"] if tiers else "tier_1"
+    for t in tiers:
+        if spend >= float(t["quarter_spend_threshold"]):
+            tier_code = t["code"]
+
+    existing = (await conn.execute(select(memberships).where(memberships.c.user_id == user_id))).mappings().first()
+    if existing:
+        await conn.execute(
+            update(memberships)
+            .where(memberships.c.user_id == user_id)
+            .values(tier=tier_code, points=points, annual_spend=spend, updated_at=datetime.utcnow())
+        )
+    else:
+        await conn.execute(
+            insert(memberships).values(
+                user_id=user_id,
+                tier=tier_code,
+                points=points,
+                annual_spend=spend,
+                created_at=datetime.utcnow(),
+                updated_at=datetime.utcnow(),
+            )
+        )
+    row = (await conn.execute(select(memberships).where(memberships.c.user_id == user_id))).mappings().first()
+    return dict(row) if row else {}
 
 
 async def load_order(conn: AsyncConnection, order_id: int) -> dict:
@@ -66,6 +132,8 @@ async def list_orders(
     limit: int = 50,
     offset: int = 0,
     conn: AsyncConnection = Depends(get_db),
+    _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["order:read"])),
 ) -> dict:
     query = select(orders)
     if status:
@@ -120,17 +188,33 @@ async def create_order_endpoint(payload: OrderCreateRequest, conn: AsyncConnecti
     if not result.first():
         raise HTTPException(status_code=404, detail="User not found")
 
-    order = await create_order(
-        conn=conn,
-        user_id=payload.user_id,
-        appointment_slot=slot,
-        address=payload.address.model_dump(),
-        items=[item.model_dump() for item in payload.items],
-        cold_chain_type=payload.cold_chain_type,
-        payment_method=payload.payment_method,
-        delivery_fee=15.0,
-        notes=payload.notes,
-    )
+    try:
+        order = await create_order(
+            conn=conn,
+            user_id=payload.user_id,
+            appointment_slot=slot,
+            address=payload.address.model_dump(),
+            items=[item.model_dump() for item in payload.items],
+            cold_chain_type=payload.cold_chain_type,
+            payment_method=payload.payment_method,
+            delivery_fee=15.0,
+            notes=payload.notes,
+            coupon_issue_id=payload.coupon_issue_id,
+        )
+    except ValueError as err:
+        code = str(err)
+        mapping = {
+            "coupon_not_found": "优惠券不存在",
+            "coupon_not_owned": "优惠券不属于当前用户",
+            "coupon_used": "优惠券已使用",
+            "coupon_expired": "优惠券已过期",
+            "coupon_inactive": "优惠券未启用",
+            "coupon_not_started": "优惠券未开始",
+            "coupon_min_spend": "未满足使用门槛",
+        }
+        if code in mapping:
+            raise HTTPException(status_code=409, detail=mapping[code])
+        raise
 
     await order_hub.broadcast(
         str(order["id"]),
@@ -191,6 +275,7 @@ async def dispatch_order(
     payload: DispatchRequest | None = None,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["order:dispatch"])),
 ) -> dict:
     order = await load_order(conn, order_id)
     if order["status"] not in {"created", "pending", "paid"}:
@@ -279,6 +364,7 @@ async def update_status(
     payload: OrderStatusUpdate,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["order:status"])),
 ) -> dict:
     order = await load_order(conn, order_id)
     previous_status = str(order["status"])
@@ -310,10 +396,18 @@ async def update_status(
 
         # Increase product sales when an order is completed (delivered)
         for it in items:
+            line_total = float(it["quantity"]) * float(
+                (await conn.execute(select(products.c.price).where(products.c.id == int(it["product_id"]))))
+                .scalar()
+                or 0
+            )
             await conn.execute(
                 update(products)
                 .where(products.c.id == int(it["product_id"]))
-                .values(sales=products.c.sales + int(it["quantity"]))
+                .values(
+                    sales=products.c.sales + int(it["quantity"]),
+                    sales_amount=products.c.sales_amount + line_total,
+                )
             )
 
     if (
@@ -345,6 +439,45 @@ async def update_status(
         "orders",
         {"type": "order_event", "summary": f"Order {order['order_no']} status: {order['status']}"},
     )
+    return {"ok": True, "data": jsonable_encoder(order)}
+
+
+@router.post("/{order_id}/confirm")
+async def confirm_order(
+    order_id: int,
+    current_user: dict = Depends(get_current_user),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    order = await load_order(conn, order_id)
+    if int(order["user_id"]) != int(current_user["id"]):
+        raise HTTPException(status_code=404, detail="Order not found")
+    if order["status"] != "delivered":
+        raise HTTPException(status_code=409, detail="Order not delivered")
+    if order.get("confirmed_at") is None:
+        await conn.execute(
+            update(orders)
+            .where(orders.c.id == order_id)
+            .values(confirmed_at=datetime.utcnow(), updated_at=datetime.utcnow())
+        )
+        points = int(round(float(order["total_price"]) * 10))
+        exists = (
+            await conn.execute(
+                select(membership_ledger.c.id).where(membership_ledger.c.order_id == order_id)
+            )
+        ).first()
+        if not exists:
+            await conn.execute(
+                insert(membership_ledger).values(
+                    user_id=int(order["user_id"]),
+                    order_id=order_id,
+                    points_change=points,
+                    spend_amount=float(order["total_price"]),
+                    created_at=datetime.utcnow(),
+                )
+            )
+        await refresh_membership(conn, int(order["user_id"]))
+
+    order = await load_order(conn, order_id)
     return {"ok": True, "data": jsonable_encoder(order)}
 
 
@@ -471,6 +604,7 @@ async def update_order_address(
     payload: OrderAddressUpdate,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["order:address"])),
 ) -> dict:
     order = await load_order(conn, order_id)
     updates = {}
@@ -541,8 +675,8 @@ async def update_order_address(
 @router.post("/{order_id}/feedback")
 async def submit_feedback(order_id: int, payload: FeedbackCreate, conn: AsyncConnection = Depends(get_db)) -> dict:
     order = await load_order(conn, order_id)
-    if order["status"] != "delivered":
-        raise HTTPException(status_code=409, detail="Order not delivered")
+    if order["status"] != "delivered" or order.get("confirmed_at") is None:
+        raise HTTPException(status_code=409, detail="Order not confirmed")
 
     import json
 
@@ -552,6 +686,7 @@ async def submit_feedback(order_id: int, payload: FeedbackCreate, conn: AsyncCon
         "rating": payload.rating,
         "comment": payload.comment,
         "photos_json": json.dumps(payload.photos or []),
+        "is_public": True,
     }
     res = await conn.execute(insert(feedback).values(**fb_payload))
     fb_id = res.lastrowid

@@ -6,9 +6,12 @@ import dayjs from 'dayjs'
 import { dictsApi } from '@/api/modules/dicts'
 import { deliveryPointsApi, type DeliveryPointCreate, type DeliveryPointUpdate } from '@/api/modules/deliveryPoints'
 import type { DeliveryPoint, DictOption } from '@/api/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 const loading = ref(false)
 const rows = ref<DeliveryPoint[]>([])
+const { can } = usePermissions()
+const canManage = computed(() => can('delivery-point:manage'))
 
 const statusOptions = ref<DictOption[]>([])
 const statusAllOption = ref<DictOption | null>(null)
@@ -56,6 +59,7 @@ function resetForm() {
 }
 
 async function loadDicts() {
+  if (!canManage.value) return
   try {
     const dicts = await dictsApi.admin()
     statusOptions.value = dicts.delivery_point_status || []
@@ -69,6 +73,10 @@ async function loadDicts() {
 }
 
 async function load() {
+  if (!canManage.value) {
+    rows.value = []
+    return
+  }
   loading.value = true
   try {
     const status =
@@ -82,6 +90,10 @@ async function load() {
 }
 
 function openCreate() {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有配送点维护权限')
+    return
+  }
   resetForm()
   editingId.value = null
   dialogTitle.value = '新建配送点'
@@ -89,6 +101,10 @@ function openCreate() {
 }
 
 function openEdit(row: DeliveryPoint) {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有配送点维护权限')
+    return
+  }
   editingId.value = row.id
   dialogTitle.value = `编辑：${row.name}`
   form.name = row.name
@@ -103,6 +119,10 @@ function openEdit(row: DeliveryPoint) {
 }
 
 async function submit() {
+  if (!canManage.value) {
+    ElMessage.warning('当前账号没有配送点维护权限')
+    return
+  }
   if (!form.name.trim()) {
     ElMessage.warning('请输入名称')
     return
@@ -152,11 +172,11 @@ onMounted(async () => {
             <el-select v-model="filters.status" placeholder="状态筛选" style="width: 180px" @change="load">
               <el-option v-for="s in statusFilterOptions" :key="s.value" :label="s.label" :value="s.value" />
             </el-select>
-            <el-button @click="load">刷新</el-button>
-            <el-button type="primary" @click="openCreate">新建</el-button>
-          </div>
+          <el-button @click="load">刷新</el-button>
+          <el-button type="primary" :disabled="!canManage" @click="openCreate">新建</el-button>
         </div>
-      </template>
+      </div>
+    </template>
 
       <el-table :data="rows" v-loading="loading" stripe class="table">
         <el-table-column prop="id" label="ID" width="80" />
@@ -178,11 +198,11 @@ onMounted(async () => {
             {{ dayjs(row.updated_at).format('YYYY-MM-DD HH:mm:ss') }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="120" fixed="right">
-          <template #default="{ row }">
-            <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-          </template>
-        </el-table-column>
+      <el-table-column label="操作" width="120" fixed="right">
+        <template #default="{ row }">
+          <el-button link type="primary" :disabled="!canManage" @click="openEdit(row)">编辑</el-button>
+        </template>
+      </el-table-column>
       </el-table>
     </el-card>
 
@@ -264,3 +284,4 @@ onMounted(async () => {
   font-size: 12px;
 }
 </style>
+

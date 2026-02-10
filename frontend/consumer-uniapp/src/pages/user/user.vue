@@ -148,6 +148,7 @@ const displayName = computed(() => {
 });
 
 const tierLabel = computed(() => {
+  if (membership.value?.tier_name) return membership.value.tier_name;
   const tier = membership.value?.tier ?? '';
   return tierLabels.value[tier] ?? '普通会员';
 });

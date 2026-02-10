@@ -1,4 +1,4 @@
-SET NAMES utf8mb4;
+﻿SET NAMES utf8mb4;
 
 -- 商品示例（避免重复）
 INSERT INTO products (name, category, price, stock, cold_chain_type, rating, sales, description, image_url)
@@ -40,7 +40,12 @@ VALUES
 ('DR-002', 'SN-LACC-DR-0002', 'maintenance', 45, 3.0, 39.904, 116.405, 0, 0, NOW()),
 ('DR-003', 'SN-LACC-DR-0003', 'in_flight', 72, 2.0, 39.915, 116.389, 120, 12.5, NOW()),
 ('DR-004', 'SN-LACC-DR-0004', 'idle', 95, 1.8, 39.908, 116.412, 0, 0, NOW()),
-('DR-005', 'SN-LACC-DR-0005', 'offline', 12, 2.2, NULL, NULL, NULL, NULL, NULL)
+('DR-005', 'SN-LACC-DR-0005', 'offline', 12, 2.2, NULL, NULL, NULL, NULL, NULL),
+('DR-006', 'SN-LACC-DR-0006', 'idle', 78, 2.0, 39.913, 116.399, 0, 0, NOW()),
+('DR-007', 'SN-LACC-DR-0007', 'idle', 66, 2.8, 39.906, 116.392, 0, 0, NOW()),
+('DR-008', 'SN-LACC-DR-0008', 'maintenance', 38, 3.2, 39.902, 116.406, 0, 0, NOW()),
+('DR-009', 'SN-LACC-DR-0009', 'in_flight', 59, 2.4, 39.918, 116.401, 110, 11.2, NOW()),
+('DR-010', 'SN-LACC-DR-0010', 'idle', 91, 2.6, 39.907, 116.394, 0, 0, NOW())
 ON DUPLICATE KEY UPDATE
   status = VALUES(status),
   battery_pct = VALUES(battery_pct),
@@ -50,3 +55,8 @@ ON DUPLICATE KEY UPDATE
   altitude_m = VALUES(altitude_m),
   speed_mps = VALUES(speed_mps),
   last_seen_at = VALUES(last_seen_at);
+
+-- 默认配送点（单仓库场景）
+INSERT INTO delivery_points (name, address, lat, lng, capacity, temperature_min, temperature_max, status)
+SELECT '济南中心冷链仓', '济南市历下区经十路 1000 号', 36.6512, 117.1201, 800, 2, 8, 'active'
+WHERE NOT EXISTS (SELECT 1 FROM delivery_points WHERE address = '济南市历下区经十路 1000 号');

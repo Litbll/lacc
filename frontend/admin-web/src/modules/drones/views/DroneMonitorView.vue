@@ -1,17 +1,24 @@
-<script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+﻿<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { dronesApi } from '@/api/modules/drones'
 import type { Drone } from '@/api/types'
 import AMapContainer from '@/components/AMapContainer.vue'
 import * as Icons from '@element-plus/icons-vue'
+import { usePermissions } from '@/composables/usePermissions'
 
 const drones = ref<Drone[]>([])
 const markers = shallowRef<Record<number, any>>({})
 let mapInstance: any = null
 let AMapLib: any = null
 let timer: ReturnType<typeof setInterval> | null = null
+const { can } = usePermissions()
+const canRead = computed(() => can('drone:read'))
 
 async function loadDrones() {
+  if (!canRead.value) {
+    drones.value = []
+    return
+  }
   try {
     drones.value = await dronesApi.list()
     updateMarkers()
@@ -77,10 +84,12 @@ onBeforeUnmount(() => {
       </div>
       <div class="stats">
         <el-tag type="success" effect="dark">在线：{{ drones.length }}</el-tag>
-        <el-tag type="primary" effect="dark">飞行中：{{ drones.filter((d) => d.status === 'in_flight').length }}</el-tag>
+        <el-tag type="primary" effect="dark">
+          飞行中：{{ drones.filter((d) => d.status === 'in_flight').length }}
+        </el-tag>
       </div>
     </div>
-    
+
     <div class="map-wrapper">
       <AMapContainer @map-ready="onMapReady" :zoom="12" />
     </div>
@@ -111,38 +120,22 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   padding: 0 24px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-  
-  .title {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-weight: 800;
-    font-size: 18px;
-    color: #fff;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
-  }
-  
-  .stats {
-    display: flex;
-    gap: 12px;
-  }
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+
+.stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .map-wrapper {
   flex: 1;
-  min-height: 0;
-}
-
-:deep(.drone-label) {
-  background: rgba(15, 23, 42, 0.9);
-  color: #fff;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  transform: translateY(-5px);
 }
 </style>

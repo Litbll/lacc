@@ -1,28 +1,43 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import * as Icons from '@element-plus/icons-vue'
 
+import { dictsApi } from '@/api/modules/dicts'
 import { systemApi, type RoleCreate } from '@/api/modules/system'
-import type { Role } from '@/api/types'
+import type { DictOption, Role } from '@/api/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 type PermissionItem = { id: number; code: string; name: string; description: string | null }
+
+const { can } = usePermissions()
+const canRead = computed(() => can('system:rbac:read'))
+const canWrite = computed(() => can('system:rbac:write'))
 
 const loading = ref(false)
 const roles = ref<Role[]>([])
 const permissions = ref<PermissionItem[]>([])
+const dataScopeOptions = ref<DictOption[]>([])
 
 const dialogOpen = ref(false)
 const dialogTitle = ref('新建角色')
 const editingRoleId = ref<number | null>(null)
 
-const form = reactive<RoleCreate>({ code: '', name: '', description: '' })
+const form = reactive<RoleCreate>({ code: '', name: '', description: '', data_scope: 'all' })
 const checkedPerms = ref<string[]>([])
+
+const dataScopeMap = computed(() => {
+  const map: Record<string, string> = {}
+  for (const item of dataScopeOptions.value) {
+    map[item.value] = item.label
+  }
+  return map
+})
 
 const permsGrouped = computed(() => {
   const groups: Record<string, PermissionItem[]> = {}
   for (const p of permissions.value) {
-    const prefix = p.code.split(':')[0] || '其它'
+    const prefix = p.code.split(':')[0] || '其他'
     groups[prefix] = groups[prefix] || []
     groups[prefix].push(p)
   }
@@ -30,11 +45,18 @@ const permsGrouped = computed(() => {
 })
 
 async function refresh() {
+  if (!canRead.value) {
+    roles.value = []
+    permissions.value = []
+    dataScopeOptions.value = []
+    return
+  }
   loading.value = true
   try {
-    const [ps, rs] = await Promise.all([systemApi.permissions(), systemApi.roles()])
+    const [dicts, ps, rs] = await Promise.all([dictsApi.admin(), systemApi.permissions(), systemApi.roles()])
     permissions.value = ps
     roles.value = rs
+    dataScopeOptions.value = dicts.role_data_scope || []
   } finally {
     loading.value = false
   }
@@ -44,23 +66,33 @@ function resetForm() {
   form.code = ''
   form.name = ''
   form.description = ''
+  form.data_scope = 'all'
   checkedPerms.value = []
   editingRoleId.value = null
   dialogTitle.value = '新建角色'
 }
 
 function openCreate() {
+  if (!canWrite.value) {
+    ElMessage.warning('当前账号没有角色管理权限')
+    return
+  }
   resetForm()
   dialogOpen.value = true
 }
 
 function openEdit(r: Role) {
+  if (!canWrite.value) {
+    ElMessage.warning('当前账号没有角色管理权限')
+    return
+  }
   resetForm()
   editingRoleId.value = r.id
   dialogTitle.value = '编辑角色'
   form.code = r.code
   form.name = r.name
   form.description = r.description || ''
+  form.data_scope = r.data_scope || 'all'
   checkedPerms.value = [...(r.permission_codes || [])]
   dialogOpen.value = true
 }
@@ -69,12 +101,16 @@ async function submit() {
   try {
     if (!form.name.trim()) return ElMessage.warning('请输入角色名称')
     if (!editingRoleId.value) {
-      if (!form.code.trim()) return ElMessage.warning('请输入角色 code（英文/下划线）')
+      if (!form.code.trim()) return ElMessage.warning('请输入角色编码（英文/下划线）')
       const created = await systemApi.createRole(form)
       await systemApi.replaceRolePermissions(created.id, { permission_codes: checkedPerms.value })
       ElMessage.success('创建成功')
     } else {
-      await systemApi.updateRole(editingRoleId.value, { name: form.name, description: form.description })
+      await systemApi.updateRole(editingRoleId.value, {
+        name: form.name,
+        description: form.description,
+        data_scope: form.data_scope,
+      })
       await systemApi.replaceRolePermissions(editingRoleId.value, { permission_codes: checkedPerms.value })
       ElMessage.success('更新成功')
     }
@@ -82,6 +118,30 @@ async function submit() {
     await refresh()
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.detail || '操作失败')
+  }
+}
+
+async function removeRole(r: Role) {
+  if (r.is_system) {
+    ElMessage.warning('系统角色不可删除')
+    return
+  }
+  if (!canWrite.value) {
+    ElMessage.warning('当前账号没有角色管理权限')
+    return
+  }
+  try {
+    await ElMessageBox.confirm(`确认删除角色“${r.name}”？`, '删除确认', {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+    })
+    await systemApi.deleteRole(r.id)
+    ElMessage.success('已删除')
+    await refresh()
+  } catch (e: any) {
+    if (e === 'cancel' || e === 'close') return
+    ElMessage.error(e?.response?.data?.detail || '删除失败')
   }
 }
 
@@ -94,7 +154,7 @@ onMounted(refresh)
       <div class="toolbar__left"></div>
       <div class="toolbar__right">
         <el-button :icon="Icons.Refresh" @click="refresh">刷新</el-button>
-        <el-button type="primary" :icon="Icons.Plus" @click="openCreate">新建角色</el-button>
+        <el-button v-if="canWrite" type="primary" :icon="Icons.Plus" @click="openCreate">新建角色</el-button>
       </div>
     </div>
 
@@ -102,12 +162,17 @@ onMounted(refresh)
       <el-table :data="roles" v-loading="loading" stripe>
         <el-table-column prop="id" label="ID" width="70" />
         <el-table-column prop="name" label="角色" min-width="140" show-overflow-tooltip />
-        <el-table-column prop="code" label="Code" min-width="160" show-overflow-tooltip>
+        <el-table-column prop="code" label="编码" min-width="160" show-overflow-tooltip>
           <template #default="{ row }">
             <el-tag size="small" class="code-tag">{{ row.code }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="description" label="说明" min-width="220" show-overflow-tooltip />
+        <el-table-column prop="data_scope" label="数据范围" width="140">
+          <template #default="{ row }">
+            {{ dataScopeMap[row.data_scope] || row.data_scope || '—' }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="description" label="说明" min-width="200" show-overflow-tooltip />
         <el-table-column label="权限" min-width="320">
           <template #default="{ row }">
             <el-tag
@@ -122,23 +187,34 @@ onMounted(refresh)
             <el-tag v-if="(row.permission_codes || []).length === 0" size="small" type="info" effect="light">暂无</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="90" fixed="right" align="center">
+        <el-table-column label="操作" width="160" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button class="btn-edit" size="small" @click="openEdit(row)">
-              编辑
+            <el-button class="btn-edit" size="small" :disabled="!canWrite" @click="openEdit(row)">编辑</el-button>
+            <el-button
+              class="btn-delete"
+              size="small"
+              :disabled="row.is_system || !canWrite"
+              @click="removeRole(row)"
+            >
+              删除
             </el-button>
           </template>
         </el-table-column>
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialogOpen" :title="dialogTitle" width="720px" append-to-body align-center>
+    <el-dialog v-model="dialogOpen" :title="dialogTitle" width="760px" append-to-body align-center>
       <el-form label-width="90px">
-        <el-form-item label="Code">
+        <el-form-item label="编码">
           <el-input v-model="form.code" :disabled="Boolean(editingRoleId)" placeholder="例如：market_staff" />
         </el-form-item>
         <el-form-item label="名称">
           <el-input v-model="form.name" placeholder="例如：市场部员工" />
+        </el-form-item>
+        <el-form-item label="数据范围">
+          <el-select v-model="form.data_scope" placeholder="选择范围" style="width: 100%">
+            <el-option v-for="o in dataScopeOptions" :key="o.value" :label="o.label" :value="o.value" />
+          </el-select>
         </el-form-item>
         <el-form-item label="说明">
           <el-input v-model="form.description" placeholder="可选" />
@@ -158,7 +234,7 @@ onMounted(refresh)
       </el-form>
       <template #footer>
         <el-button @click="dialogOpen = false">取消</el-button>
-        <el-button type="primary" @click="submit">提交</el-button>
+        <el-button type="primary" :disabled="!canWrite" @click="submit">提交</el-button>
       </template>
     </el-dialog>
   </div>
@@ -183,59 +259,35 @@ onMounted(refresh)
   margin-bottom: 6px;
   border-color: transparent;
   background: rgba(59, 130, 246, 0.12);
-  color: #1d4ed8;
 }
 
 .perm-box {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  background: rgba(255, 255, 255, 0.6);
-}
-.perm-group__title {
-  font-weight: 800;
-  color: rgba(15, 23, 42, 0.85);
-  margin-bottom: 6px;
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid #edf0f5;
+  border-radius: 10px;
+  padding: 12px;
 }
 
-
-
+.perm-group {
+  &__title {
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  & + & {
+    margin-top: 12px;
+  }
+}
 
 .btn-edit {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  border: none;
-  color: #fff;
-  border-radius: 20px;
-  padding: 8px 18px;
-  height: 32px;
-  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  
-  &:hover {
-    background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
-    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
-    transform: translateY(-2px);
-  }
-    
-  &:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 10px rgba(59, 130, 246, 0.4);
-  }
+  border-radius: 999px;
+  padding: 0 12px;
 }
 
-:deep(.el-table th.el-table__cell) {
-  background: #f8fafc;
-  color: #334155;
-  font-weight: 700;
-}
-
-:deep(.el-table__row:hover td) {
-  background: rgba(15, 23, 42, 0.02);
+.btn-delete {
+  border-radius: 999px;
+  padding: 0 12px;
+  border-color: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
 }
 </style>

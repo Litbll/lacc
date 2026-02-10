@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 
 from app.db.tables import delivery_point_inventory, inventory_flows
+from app.services.procurement_service import sync_procurement_alert
 
 
 @dataclass(frozen=True)
@@ -95,6 +96,11 @@ async def apply_inventory_delta(
         .values(on_hand=new_on_hand, reserved=new_reserved, updated_at=_now())
     )
 
+    try:
+        await sync_procurement_alert(conn, product_id=product_id, current_stock=new_on_hand)
+    except Exception:
+        pass
+
     flow_payload = {
         "delivery_point_id": delivery_point_id,
         "product_id": product_id,
@@ -167,4 +173,3 @@ async def release_for_order(
             source_order_id=order_id,
             remarks="release reserved on cancel",
         )
-

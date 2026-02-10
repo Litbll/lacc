@@ -33,11 +33,13 @@ class RoleCreate(BaseModel):
     code: str = Field(..., min_length=1, max_length=64)
     name: str = Field(..., min_length=1, max_length=64)
     description: str | None = Field(None, max_length=255)
+    data_scope: str = Field("all", max_length=32)
 
 
 class RoleUpdate(BaseModel):
     name: str | None = Field(None, min_length=1, max_length=64)
     description: str | None = Field(None, max_length=255)
+    data_scope: str | None = Field(None, max_length=32)
 
 
 class RolePermissionsUpdate(BaseModel):
@@ -147,6 +149,7 @@ async def create_role(
                 code=payload.code,
                 name=payload.name,
                 description=payload.description,
+                data_scope=payload.data_scope or "all",
                 is_system=False,
                 created_at=now,
                 updated_at=now,
@@ -166,11 +169,13 @@ async def update_role(
     _ctx=Depends(require_permissions(["system:rbac:write"])),
     conn: AsyncConnection = Depends(get_db),
 ) -> dict:
-    values = {}
+    values: dict = {}
     if payload.name is not None:
         values["name"] = payload.name
     if payload.description is not None:
         values["description"] = payload.description
+    if payload.data_scope is not None:
+        values["data_scope"] = payload.data_scope
     if not values:
         return {"ok": True, "data": None}
     values["updated_at"] = datetime.utcnow()
@@ -180,6 +185,21 @@ async def update_role(
     if not row:
         raise HTTPException(status_code=404, detail="角色不存在")
     return {"ok": True, "data": jsonable_encoder(row)}
+
+
+@router.delete("/roles/{role_id}")
+async def delete_role(
+    role_id: int,
+    _ctx=Depends(require_permissions(["system:rbac:write"])),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    row = (await conn.execute(select(roles).where(roles.c.id == role_id))).mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="角色不存在")
+    if row.get("is_system"):
+        raise HTTPException(status_code=403, detail="系统角色不可删除")
+    await conn.execute(delete(roles).where(roles.c.id == role_id))
+    return {"ok": True, "data": {"deleted": True}}
 
 
 @router.put("/roles/{role_id}/permissions")
@@ -195,7 +215,11 @@ async def replace_role_permissions(
 
     codes = [c.strip() for c in payload.permission_codes if c and c.strip()]
     if codes:
-        perms = (await conn.execute(select(permissions.c.id, permissions.c.code).where(permissions.c.code.in_(codes)))).all()
+        perms = (
+            await conn.execute(
+                select(permissions.c.id, permissions.c.code).where(permissions.c.code.in_(codes))
+            )
+        ).all()
         found_codes = {str(p[1]) for p in perms}
         missing = [c for c in codes if c not in found_codes]
         if missing:
@@ -225,7 +249,9 @@ async def _employee_out(conn: AsyncConnection, admin_row: dict) -> dict:
 
     dep = None
     if admin_row.get("department_id"):
-        dep_row = (await conn.execute(select(departments).where(departments.c.id == admin_row["department_id"]))).mappings().first()
+        dep_row = (
+            await conn.execute(select(departments).where(departments.c.id == admin_row["department_id"]))
+        ).mappings().first()
         if dep_row:
             dep = {"id": int(dep_row["id"]), "name": str(dep_row["name"])}
 
@@ -240,7 +266,18 @@ async def list_employees(
     _ctx=Depends(require_permissions(["system:employee:manage"])),
     conn: AsyncConnection = Depends(get_db),
 ) -> dict:
-    result = await conn.execute(select(admin_accounts).order_by(admin_accounts.c.id))
+    scope = str(_ctx.get("data_scope") or "all")
+    query = select(admin_accounts).order_by(admin_accounts.c.id)
+    if scope == "self":
+        query = query.where(admin_accounts.c.id == int(_ctx["account"]["id"]))
+    elif scope == "department":
+        dept_id = _ctx["account"].get("department_id")
+        if dept_id:
+            query = query.where(admin_accounts.c.department_id == int(dept_id))
+        else:
+            query = query.where(admin_accounts.c.id == int(_ctx["account"]["id"]))
+
+    result = await conn.execute(query)
     rows = result.mappings().all()
     data = [await _employee_out(conn, dict(r)) for r in rows]
     return {"ok": True, "data": jsonable_encoder(data)}
@@ -357,9 +394,7 @@ async def update_consumer(
     if is_active is None:
         raise HTTPException(status_code=400, detail="缺少字段：is_active")
     await conn.execute(
-        update(users)
-        .where(users.c.id == user_id)
-        .values(is_active=bool(is_active), updated_at=datetime.utcnow())
+        update(users).where(users.c.id == user_id).values(is_active=bool(is_active), updated_at=datetime.utcnow())
     )
     row2 = (await conn.execute(select(users).where(users.c.id == user_id))).mappings().first()
     return {"ok": True, "data": jsonable_encoder(row2)}
@@ -386,4 +421,3 @@ async def reset_consumer_password(
 @router.get("/me")
 async def admin_me(ctx: dict = Depends(get_current_admin_ctx)) -> dict:
     return {"ok": True, "data": jsonable_encoder(ctx)}
-

@@ -26,6 +26,7 @@ export type Role = {
   code: string
   name: string
   description: string | null
+  data_scope: string
   is_system: boolean
   created_at: string
   updated_at: string
@@ -69,6 +70,7 @@ export type Product = {
   cold_chain_type: string
   rating: number
   sales: number
+  sales_amount?: number
   description: string
   image_url: string | null
   created_at: string
@@ -224,6 +226,136 @@ export type InventoryFlow = {
   created_at: string
 }
 
+export type ProcurementCategoryRule = {
+  code: string
+  name: string
+  threshold: number
+  manager_id: number | null
+  manager_name: string | null
+  staff: Array<{ id: number; display_name: string }>
+}
+
+export type ProcurementAlert = {
+  id: number
+  category_code: string
+  product_id: number
+  product_name: string
+  product_category: string
+  current_stock: number
+  threshold: number
+  status: string
+  created_at: string
+  updated_at: string
+  manager?: { id: number; display_name: string } | null
+  staff?: Array<{ id: number; display_name: string }>
+}
+
+export type ProcurementRequestItem = {
+  product_id: number
+  product_name: string
+  quantity: number
+}
+
+export type ProcurementRequest = {
+  id: number
+  request_no: string
+  category_code: string
+  requester_id: number
+  status: string
+  remark: string | null
+  created_at: string
+  updated_at: string
+  items: ProcurementRequestItem[]
+}
+
+export type ProcurementOrder = {
+  id: number
+  order_no: string
+  request_id: number
+  category_code: string
+  status: string
+  approved_by: number | null
+  approved_at: string | null
+  created_at: string
+  updated_at: string
+  items: ProcurementRequestItem[]
+}
+
+export type ProcurementReceiptItem = {
+  product_id: number
+  product_name: string
+  expected_qty: number
+  actual_qty: number
+}
+
+export type ProcurementReceipt = {
+  id: number
+  order_id: number
+  order_no: string
+  category_code: string
+  delivery_point_id: number | null
+  received_by: number
+  verified_by: number | null
+  verified_at: string | null
+  status: string
+  created_at: string
+  updated_at: string
+  items: ProcurementReceiptItem[]
+}
+
+export type MarketingCampaign = {
+  id: number
+  name: string
+  description: string | null
+  status: string
+  start_at: string | null
+  end_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type CouponTemplate = {
+  id: number
+  code: string
+  name: string
+  coupon_type: string
+  value: number
+  min_spend: number
+  max_discount: number | null
+  total_limit: number | null
+  per_user_limit: number | null
+  issued_count: number
+  used_count: number
+  claimed_count?: number
+  start_at: string | null
+  end_at: string | null
+  status: string
+  created_at: string
+  updated_at: string
+}
+
+export type CouponIssue = {
+  id: number
+  template_id: number
+  user_id: number
+  status: string
+  issued_at: string | null
+  expires_at: string | null
+}
+
+export type FeedbackItem = {
+  id: number
+  order_id: number
+  user_id: number
+  user_name: string
+  rating: number
+  comment: string
+  photos: string[]
+  created_at: string
+  is_public?: boolean
+  products?: Array<{ id: number; name: string }>
+}
+
 export type Payment = {
   id: number
   order_id: number
@@ -249,4 +381,13 @@ export type AdminDicts = {
   delivery_point_status: DictOption[]
   cold_chain_type: DictOption[]
   product_sort: DictOption[]
+  role_data_scope: DictOption[]
+  procurement_alert_status: DictOption[]
+  procurement_request_status: DictOption[]
+  procurement_order_status: DictOption[]
+  procurement_receipt_status: DictOption[]
+  coupon_type: DictOption[]
+  coupon_status: DictOption[]
+  coupon_issue_status: DictOption[]
+  campaign_status: DictOption[]
 }

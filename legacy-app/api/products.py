@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.core.rbac import require_permissions
 from app.core.security import get_current_admin
 from app.db.session import get_db
 from app.db.tables import product_categories, products
@@ -107,6 +108,7 @@ async def create_product(
     payload: ProductCreate,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["product:create"])),
 ) -> dict:
     now = datetime.utcnow()
     res = await conn.execute(
@@ -118,6 +120,7 @@ async def create_product(
             cold_chain_type=payload.cold_chain_type,
             rating=0,
             sales=0,
+            sales_amount=0,
             description=payload.description or "",
             image_url=payload.image_url,
             created_at=now,
@@ -135,6 +138,7 @@ async def update_product(
     payload: ProductUpdate,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["product:update"])),
 ) -> dict:
     result = await conn.execute(select(products.c.id).where(products.c.id == product_id))
     if not result.first():
@@ -160,6 +164,7 @@ async def delete_product(
     product_id: int,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["product:delete"])),
 ) -> dict:
     result = await conn.execute(select(products.c.id).where(products.c.id == product_id))
     if not result.first():
@@ -173,6 +178,7 @@ async def import_products(
     payload: ProductsImport,
     conn: AsyncConnection = Depends(get_db),
     _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["product:import"])),
 ) -> dict:
     if not payload.items:
         return {"ok": True, "data": {"inserted": 0}}
@@ -187,6 +193,7 @@ async def import_products(
             cold_chain_type=i.cold_chain_type,
             rating=0,
             sales=0,
+            sales_amount=0,
             description=i.description or "",
             image_url=i.image_url,
             created_at=now,

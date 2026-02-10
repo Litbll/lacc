@@ -8,10 +8,13 @@ import * as Icons from '@element-plus/icons-vue'
 import { dictsApi } from '@/api/modules/dicts'
 import { ordersApi } from '@/api/modules/orders'
 import type { DictOption, Order } from '@/api/types'
+import { usePermissions } from '@/composables/usePermissions'
 
 const router = useRouter()
 const loading = ref(false)
 const rows = ref<Order[]>([])
+const { can } = usePermissions()
+const canRead = computed(() => can('order:read'))
 
 const filters = reactive({
   status: '',
@@ -38,6 +41,7 @@ function money(value: number) {
 }
 
 async function loadDicts() {
+  if (!canRead.value) return
   try {
     const dicts = await dictsApi.admin()
     statusOptions.value = dicts.order_status_filters || []
@@ -47,6 +51,10 @@ async function loadDicts() {
 }
 
 async function load() {
+  if (!canRead.value) {
+    rows.value = []
+    return
+  }
   loading.value = true
   try {
     rows.value = await ordersApi.list({
@@ -224,4 +232,5 @@ onMounted(() => {
   }
 }
 </style>
+
 

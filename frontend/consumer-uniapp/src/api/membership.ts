@@ -3,7 +3,11 @@ import { get } from '@/utils/request';
 export interface Membership {
   id: number;
   user_id: number;
-  tier: 'platinum' | 'gold' | 'silver' | 'bronze';
+  tier: 'tier_1' | 'tier_2' | 'tier_3' | 'tier_4' | 'tier_5';
+  tier_name?: string | null;
+  tier_level?: number | null;
+  quarter_spend?: number | null;
+  quarter_threshold?: number | null;
   points: number;
   annual_spend: number;
   created_at?: string;
@@ -13,4 +17,3 @@ export interface Membership {
 export function getMyMembership(): Promise<Membership> {
   return get<Membership>('/memberships/me', undefined, true);
 }
-

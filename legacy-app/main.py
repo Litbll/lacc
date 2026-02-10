@@ -2,7 +2,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api import admin, admin_metrics, admin_rbac, addresses, alerts, app_config, appointments, auth, cart, delivery_points, dicts, drones, files, health, inventory, memberships, orders, payments, product_categories, products, routes, users
+from app.api import admin, admin_metrics, admin_rbac, addresses, alerts, app_config, appointments, auth, cart, delivery_points, dicts, drones, feedbacks, files, health, inventory, marketing, memberships, orders, payments, procurement, product_categories, products, routes, users
 from app.core.config import settings
 from app.realtime.manager import drone_hub, order_hub
 
@@ -37,10 +37,15 @@ app.include_router(dicts.public_router, prefix=settings.api_v1_prefix)
 app.include_router(admin_metrics.router, prefix=settings.api_v1_prefix)
 app.include_router(admin_rbac.router, prefix=settings.api_v1_prefix)
 app.include_router(dicts.admin_router, prefix=settings.api_v1_prefix)
+app.include_router(marketing.router_admin, prefix=settings.api_v1_prefix)
+app.include_router(procurement.router, prefix=settings.api_v1_prefix)
 app.include_router(delivery_points.router, prefix=settings.api_v1_prefix)
 app.include_router(inventory.router, prefix=settings.api_v1_prefix)
 app.include_router(payments.router, prefix=settings.api_v1_prefix)
 app.include_router(admin.router)
+app.include_router(feedbacks.router, prefix=settings.api_v1_prefix)
+app.include_router(feedbacks.router_admin, prefix=settings.api_v1_prefix)
+app.include_router(marketing.router, prefix=settings.api_v1_prefix)
 
 
 @app.websocket("/ws/drones")

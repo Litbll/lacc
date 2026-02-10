@@ -18,6 +18,7 @@ class OrderCreateRequest(BaseModel):
     cold_chain_type: str
     payment_method: str
     notes: str | None = None
+    coupon_issue_id: int | None = None
 
 
 class OrderItemOut(BaseModel):
@@ -41,6 +42,8 @@ class OrderOut(BaseModel):
     cold_chain_type: str
     payment_method: str
     delivery_fee: float
+    discount_amount: float | None = None
+    coupon_issue_id: int | None = None
     total_price: float
     notes: str | None
     eta_at: datetime | None

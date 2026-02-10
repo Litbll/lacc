@@ -3,10 +3,12 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import * as Icons from '@element-plus/icons-vue'
 
+import { usePermissions } from '@/composables/usePermissions'
 import { useAuthStore } from '@/stores/auth'
 import ErrorBoundary from '@/components/ErrorBoundary.vue'
 
 const auth = useAuthStore()
+const { can } = usePermissions()
 const route = useRoute()
 const router = useRouter()
 
@@ -21,7 +23,12 @@ const menuRoutes = computed(() => {
     .getRoutes()
     .find((r) => r.path === '/' && (r.children?.length ?? 0) > 0)
   const children = root?.children ?? []
-  return children.filter((r) => !r.meta?.hidden)
+  return children.filter((r) => {
+    if (r.meta?.hidden) return false
+    const permission = r.meta?.permission
+    if (!permission) return true
+    return can(permission as string | string[])
+  })
 })
 
 function resolveIcon(name?: unknown) {
@@ -84,7 +91,7 @@ function handleLogout() {
             </el-icon>
           </div>
           <div class="breadcrumb">
-            <span class="breadcrumb__parent">Platform</span>
+            <span class="breadcrumb__parent">平台</span>
             <el-icon :size="12"><Icons.ArrowRight /></el-icon>
             <span class="breadcrumb__current">{{ route.meta?.title ?? route.name }}</span>
           </div>

@@ -39,7 +39,17 @@
       <view class="section-title">操作</view>
       <view class="actions">
         <button class="btn" @click="goTrack">查看物流</button>
-        <button class="btn btn-secondary" @click="goReview">去评价</button>
+        <button
+          v-if="order?.status === 'delivered' && !order?.confirmed_at"
+          class="btn btn-secondary"
+          :disabled="confirming"
+          @click="confirmReceipt"
+        >确认收货</button>
+        <button
+          v-if="order?.status === 'delivered' && order?.confirmed_at"
+          class="btn btn-secondary"
+          @click="goReview"
+        >去评价</button>
       </view>
     </view>
   </view>
@@ -48,7 +58,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
-import { getOrderDetail, type Order } from '@/api/order';
+import { confirmOrder, getOrderDetail, type Order } from '@/api/order';
 import { getProductById, type Product } from '@/api/product';
 
 type OrderItemRow = {
@@ -64,6 +74,7 @@ type OrderItemRow = {
 const orderId = ref<number | null>(null);
 const order = ref<Order | null>(null);
 const items = ref<OrderItemRow[]>([]);
+const confirming = ref(false);
 
 const statusMap: Record<string, { text: string; color: string }> = {
   created: { text: '已创建', color: '#6366f1' },
@@ -113,6 +124,20 @@ function goTrack() {
 function goReview() {
   if (!orderId.value) return;
   uni.navigateTo({ url: `/pages/order/review?id=${orderId.value}` });
+}
+
+async function confirmReceipt() {
+  if (!orderId.value || confirming.value) return;
+  confirming.value = true;
+  try {
+    const updated = await confirmOrder(orderId.value);
+    order.value = { ...(order.value || {}), ...updated };
+    uni.showToast({ title: '已确认收货', icon: 'success' });
+  } catch (e) {
+    uni.showToast({ title: '确认失败，请稍后再试', icon: 'none' });
+  } finally {
+    confirming.value = false;
+  }
 }
 
 onLoad((options: any) => {

@@ -2,10 +2,10 @@
   <view class="container">
     <!-- Coupon Stats -->
     <view class="stats-bar">
-      <view class="stat-item">
-        <text class="value">{{ myCoupons.length }}</text>
-        <text class="label">我的优惠券</text>
-      </view>
+    <view class="stat-item">
+      <text class="value">{{ usableCoupons.length }}</text>
+      <text class="label">我的优惠券</text>
+    </view>
       <view class="divider"></view>
       <view class="stat-item">
         <text class="value">¥{{ totalSavings }}</text>
@@ -44,10 +44,10 @@
         >
           <view class="coupon-left">
             <view class="amount">
-              <text class="symbol">¥</text>
-              <text class="value">{{ coupon.amount }}</text>
+              <text v-if="coupon.valueUnit" class="symbol">{{ coupon.valueUnit }}</text>
+              <text class="value">{{ coupon.valueText }}</text>
             </view>
-            <text class="condition">满{{ coupon.minSpend }}可用</text>
+            <text class="condition">{{ coupon.condition }}</text>
           </view>
           <view class="coupon-divider">
             <view class="circle top"></view>
@@ -83,75 +83,203 @@
       </view>
 
       <!-- Empty State -->
-      <view v-else class="empty-state">
-        <text class="empty-icon">🎫</text>
-        <text class="empty-text">暂无{{ currentTab === 'all' ? '' : tabs.find(t => t.value === currentTab)?.label }}优惠券</text>
-      </view>
-    </scroll-view>
-  </view>
+    <view v-else class="empty-state">
+      <text class="empty-icon">🎫</text>
+      <text class="empty-text">暂无{{ currentTab === 'all' ? '' : tabs.find(t => t.value === currentTab)?.label }}优惠券</text>
+    </view>
+  </scroll-view>
+</view>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { getAppConfig } from '@/api/app-config';
+import { onShow } from '@dcloudio/uni-app';
+import { getAvailableCoupons, getMyCoupons, claimCoupon as claimCouponApi, type CouponTemplate, type CouponIssue } from '@/api/coupons';
+import { getPublicDicts, type DictOption } from '@/api/dicts';
+import { isLoggedIn } from '@/api/auth';
 
-const statusBarHeight = ref(0);
 const currentTab = ref('all');
 const loading = ref(false);
-const hasMore = ref(true);
+const hasMore = ref(false);
 
 const tabs = ref<Array<{ label: string; value: string }>>([]);
-const myCoupons = ref<Array<{ id: string; name: string; amount: number }>>([]);
-const couponList = ref<
-  Array<{
-    id: string;
-    name: string;
-    amount: number;
-    minSpend: number;
-    desc: string;
-    time: string;
-    type: string;
-    claimed: boolean;
-    expired: boolean;
-  }>
->([]);
+const typeOptions = ref<DictOption[]>([]);
+const availableCoupons = ref<CouponTemplate[]>([]);
+const myCoupons = ref<CouponIssue[]>([]);
 
-const totalSavings = computed(() => myCoupons.value.reduce((sum, c) => sum + Number(c.amount || 0), 0));
+type CouponView = {
+  id: number;
+  name: string;
+  type: string;
+  valueText: string;
+  valueUnit: string;
+  condition: string;
+  desc: string;
+  time: string;
+  claimed: boolean;
+  expired: boolean;
+};
 
-const filteredCoupons = computed(() => {
-  if (currentTab.value === 'all') return couponList.value;
-  return couponList.value.filter((c) => c.type === currentTab.value);
+const typeLabelMap = computed(() => {
+  const map: Record<string, string> = {};
+  for (const item of typeOptions.value) {
+    map[item.value] = item.label;
+  }
+  return map;
 });
 
-async function loadConfig() {
+const usableCoupons = computed(() => myCoupons.value.filter((c) => c.status === 'unused'));
+const totalSavings = computed(() => {
+  const total = usableCoupons.value.reduce((sum, c) => {
+    if (c.coupon_type === 'discount') return sum;
+    return sum + toNumber(c.value);
+  }, 0);
+  return total.toFixed(1);
+});
+
+const filteredCoupons = computed(() => {
+  const list = couponViews.value;
+  if (currentTab.value === 'all') return list;
+  if (currentTab.value === 'mine') return list.filter((c) => c.claimed);
+  return list.filter((c) => c.type === currentTab.value);
+});
+
+const couponViews = computed<CouponView[]>(() => {
+  const claimedMap = new Map<number, number>();
+  for (const issue of myCoupons.value) {
+    const templateId = Number(issue.template_id);
+    claimedMap.set(templateId, (claimedMap.get(templateId) || 0) + 1);
+  }
+  const now = Date.now();
+  return availableCoupons.value.map((c) => {
+    const perLimit = c.per_user_limit ?? null;
+    const claimedCount = claimedMap.get(c.id) || Number(c.claimed_count || 0);
+    const claimed = perLimit ? claimedCount >= perLimit : claimedCount > 0;
+    const expired =
+      c.status !== 'active' || (c.end_at ? new Date(c.end_at).getTime() < now : false);
+    const typeLabel = typeLabelMap.value[c.coupon_type] || c.coupon_type;
+    const { valueText, valueUnit } = formatValue(c);
+    return {
+      id: c.id,
+      name: c.name,
+      type: c.coupon_type,
+      valueText,
+      valueUnit,
+      condition: buildCondition(c),
+      desc: typeLabel,
+      time: formatDateRange(c.start_at || null, c.end_at || null),
+      claimed,
+      expired,
+    };
+  });
+});
+
+async function loadBase() {
   try {
-    const config = await getAppConfig();
-    tabs.value = config.coupons?.tabs || [];
-    myCoupons.value = config.coupons?.my || [];
-    couponList.value = config.coupons?.list || [];
+    const dicts = await getPublicDicts();
+    typeOptions.value = dicts.coupon_type || [];
+    tabs.value = [
+      { label: '全部', value: 'all' },
+      { label: '我的券', value: 'mine' },
+      ...typeOptions.value.map((t) => ({ label: t.label, value: t.value })),
+    ];
   } catch (error) {
-    console.error('Failed to load app config:', error);
+    console.error('Failed to load dicts:', error);
+    tabs.value = [
+      { label: '全部', value: 'all' },
+      { label: '我的券', value: 'mine' },
+    ];
   }
 }
 
 onMounted(() => {
-  const info = uni.getSystemInfoSync();
-  statusBarHeight.value = info.statusBarHeight || 0;
-  loadConfig();
+  loadBase();
+  loadCoupons();
+});
+
+onShow(() => {
+  loadCoupons();
 });
 
 function switchTab(tab: string) {
   currentTab.value = tab;
 }
 
-function claimCoupon(coupon: any) {
+function formatDateRange(start: string | null, end: string | null) {
+  if (!start && !end) return '长期有效';
+  const fmt = (value: string | null) => {
+    if (!value) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return value;
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}.${mm}.${dd}`;
+  };
+  if (start && end) return `${fmt(start)} - ${fmt(end)}`;
+  if (start) return `自 ${fmt(start)} 起`;
+  return `有效期至 ${fmt(end)}`;
+}
+
+function toNumber(value: number | string | null | undefined) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function formatValue(c: CouponTemplate) {
+  if (c.coupon_type === 'discount') {
+    const raw = toNumber(c.value);
+    const discount = raw <= 1 ? raw * 10 : raw;
+    const text = discount % 1 === 0 ? String(Math.trunc(discount)) : discount.toFixed(1);
+    return { valueText: `${text}折`, valueUnit: '' };
+  }
+  if (c.coupon_type === 'shipping') {
+    return { valueText: '免邮', valueUnit: '' };
+  }
+  const raw = toNumber(c.value);
+  const text = raw % 1 === 0 ? String(Math.trunc(raw)) : raw.toFixed(2);
+  return { valueText: text, valueUnit: '¥' };
+}
+
+function buildCondition(c: CouponTemplate) {
+  const minSpend = toNumber(c.min_spend);
+  if (c.coupon_type === 'shipping') return '免配送费';
+  if (minSpend <= 0) return '无门槛';
+  return `满${minSpend}可用`;
+}
+
+async function loadCoupons() {
+  if (!isLoggedIn()) {
+    availableCoupons.value = [];
+    myCoupons.value = [];
+    return;
+  }
+  loading.value = true;
+  try {
+    const [available, mine] = await Promise.all([getAvailableCoupons(), getMyCoupons()]);
+    availableCoupons.value = available;
+    myCoupons.value = mine;
+  } catch (error) {
+    console.error('Failed to load coupons:', error);
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function claimCoupon(coupon: CouponView) {
+  if (!isLoggedIn()) {
+    uni.navigateTo({ url: '/pages/auth/login' });
+    return;
+  }
   uni.showLoading({ title: '领取中...' });
-  setTimeout(() => {
-    uni.hideLoading();
-    coupon.claimed = true;
-    myCoupons.value.push({ id: coupon.id, name: coupon.name, amount: coupon.amount });
+  try {
+    await claimCouponApi(coupon.id);
     uni.showToast({ title: '领取成功', icon: 'success' });
-  }, 800);
+    await loadCoupons();
+  } catch (e) {
+    console.error('领取失败:', e);
+  } finally {
+    uni.hideLoading();
+  }
 }
 
 function loadMore() {
@@ -159,7 +287,7 @@ function loadMore() {
 }
 
 function viewMyCoupons() {
-  uni.showToast({ title: '查看我的优惠券', icon: 'none' });
+  currentTab.value = 'mine';
 }
 </script>
 

@@ -5,6 +5,7 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import case, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.core.rbac import require_permissions
 from app.core.security import get_current_admin
 from app.db.session import get_db
 from app.db.tables import (
@@ -38,7 +39,11 @@ def _trend(current: float, previous: float, compare_label: str) -> dict:
 
 
 @router.get("/metrics")
-async def metrics(conn: AsyncConnection = Depends(get_db), _admin=Depends(get_current_admin)) -> dict:
+async def metrics(
+    conn: AsyncConnection = Depends(get_db),
+    _admin=Depends(get_current_admin),
+    _ctx=Depends(require_permissions(["dashboard:read"])),
+) -> dict:
     now = datetime.utcnow()
 
     # Overview numbers
@@ -231,12 +236,12 @@ async def metrics(conn: AsyncConnection = Depends(get_db), _admin=Depends(get_cu
     )
 
     trends = {
-        "drones_total": _trend(drones_new_7d, drones_prev_7d, "较上周（新增无人机）"),
-        "drones_in_flight": _trend(active_flight_5m, active_flight_prev_5m, "较前 5 分钟（活跃飞行）"),
-        "orders_total": _trend(orders_24h, orders_prev_24h, "较前 24 小时（新增订单）"),
-        "alerts_unacknowledged": _trend(alerts_24h, alerts_prev_24h, "较前 24 小时（新增告警）"),
-        "sales_total": _trend(sales_7d, sales_prev_7d, "较前 7 天（销售额）"),
-        "on_time_rate": _trend(on_time_rate, on_time_rate_prev, "较前 7 天（按时率）"),
+        "drones_total": _trend(drones_new_7d, drones_prev_7d, "?? 7 ???"),
+        "drones_in_flight": _trend(active_flight_5m, active_flight_prev_5m, "?? 5 ??"),
+        "orders_total": _trend(orders_24h, orders_prev_24h, "?? 24 ??"),
+        "alerts_unacknowledged": _trend(alerts_24h, alerts_prev_24h, "?? 24 ??"),
+        "sales_total": _trend(sales_7d, sales_prev_7d, "?? 7 ?"),
+        "on_time_rate": _trend(on_time_rate, on_time_rate_prev, "?? 7 ?"),
     }
 
     # Series: orders hourly (last 24h)

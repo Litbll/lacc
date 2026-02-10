@@ -2,8 +2,8 @@ import { http } from '@/api/http'
 import type { ApiEnvelope, ConsumerUser, Department, Employee, Role } from '@/api/types'
 
 export type DepartmentCreate = { name: string; parent_id?: number | null }
-export type RoleCreate = { code: string; name: string; description?: string | null }
-export type RoleUpdate = { name?: string; description?: string | null }
+export type RoleCreate = { code: string; name: string; description?: string | null; data_scope?: string }
+export type RoleUpdate = { name?: string; description?: string | null; data_scope?: string }
 export type RolePermissionsUpdate = { permission_codes: string[] }
 
 export type EmployeeCreate = {
@@ -50,6 +50,9 @@ export const systemApi = {
     const resp = await http.put<ApiEnvelope<Role>>(`/api/v1/admin/roles/${roleId}`, payload)
     return resp.data.data
   },
+  async deleteRole(roleId: number): Promise<void> {
+    await http.delete<ApiEnvelope<{ deleted: boolean }>>(`/api/v1/admin/roles/${roleId}`)
+  },
   async replaceRolePermissions(roleId: number, payload: RolePermissionsUpdate): Promise<{ role_id: number }> {
     const resp = await http.put<ApiEnvelope<{ role_id: number }>>(`/api/v1/admin/roles/${roleId}/permissions`, payload)
     return resp.data.data
@@ -83,4 +86,3 @@ export const systemApi = {
     await http.post<ApiEnvelope<{ id: number }>>(`/api/v1/admin/consumers/${userId}/reset-password`, { password })
   },
 }
-
