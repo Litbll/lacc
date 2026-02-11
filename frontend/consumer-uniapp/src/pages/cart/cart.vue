@@ -5,7 +5,7 @@
       <view class="header-content">
         <text class="title">购物车</text>
         <view class="subtitle-group">
-          <text class="subtitle">精品鲜活 · 极速直送</text>
+          <text class="subtitle">精品鲜活 · 极速直达</text>
           <text class="count-badge">{{ cartItems.length }}</text>
         </view>
       </view>
@@ -37,19 +37,19 @@
 
           <view class="product-visual" :style="{ background: item.product.color || '#f8fafc' }">
             <image v-if="item.product.image_url" class="img" :src="item.product.image_url" mode="aspectFill"></image>
-            <text v-else class="emoji">{{ item.product.emoji || '🍒' }}</text>
+            <text v-else class="emoji">{{ item.product.emoji || '🥚' }}</text>
           </view>
 
           <view class="product-info">
             <view class="top-row">
               <text class="name">{{ item.product.name }}</text>
-              <view class="sku-tag">标准份</view>
+              <view class="sku-tag">标准价</view>
             </view>
             
             <view class="mid-row">
               <view class="delivery-tag">
                 <uni-icons type="paperplane-filled" size="10" color="#6366f1"></uni-icons>
-                <text>无人机直送</text>
+                <text>无人机直达</text>
               </view>
             </view>
 
@@ -109,14 +109,25 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { getCart, updateQuantity, removeFromCart, toggleSelect as toggleSelectItem, toggleSelectAll, getSelectedItems, getTotalPrice } from '@/utils/cart';
+import { onShow } from '@dcloudio/uni-app';
+import {
+  getCart,
+  updateQuantity,
+  removeFromCart,
+  toggleSelect as toggleSelectItem,
+  toggleSelectAll,
+  getSelectedItems,
+  getTotalPrice,
+  type CartItem,
+} from '@/utils/cart';
 import { isLoggedIn } from '@/api/auth';
 import { useSystemInfo } from '@/hooks/useSystemInfo';
 
 const { statusBarHeight } = useSystemInfo();
 
-const cartItems = ref(getCart());
+const cartItems = ref<CartItem[]>([]);
 const isEditing = ref(false);
+const hasPromptedLogin = ref(false);
 
 const totalPrice = computed(() => getTotalPrice());
 const selectedCount = computed(() => getSelectedItems().length);
@@ -125,7 +136,29 @@ const isAllSelected = computed(() => {
   return cartItems.value.every(item => item.selected);
 });
 
+function ensureLogin(): boolean {
+  if (isLoggedIn()) return true;
+  cartItems.value = [];
+  if (hasPromptedLogin.value) return false;
+  hasPromptedLogin.value = true;
+  uni.showModal({
+    title: '提示',
+    content: '请登录后使用购物车',
+    confirmText: '去登录',
+    success: (res) => {
+      hasPromptedLogin.value = false;
+      if (res.confirm) {
+        uni.navigateTo({ url: '/pages/auth/login' });
+      } else {
+        uni.switchTab({ url: '/pages/index/index' });
+      }
+    },
+  });
+  return false;
+}
+
 function refreshCart() {
+  if (!ensureLogin()) return;
   cartItems.value = getCart();
 }
 
@@ -198,6 +231,10 @@ function goCheckout() {
 
   uni.navigateTo({ url: '/pages/order/checkout' });
 }
+
+onShow(() => {
+  refreshCart();
+});
 
 onMounted(() => {
   refreshCart();

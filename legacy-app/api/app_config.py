@@ -1,7 +1,18 @@
-from fastapi import APIRouter
+import json
+from datetime import datetime
+
+from fastapi import APIRouter, Depends
 from fastapi.encoders import jsonable_encoder
+from pydantic import BaseModel
+from sqlalchemy import insert, select, update
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from app.core.security import get_current_admin
+from app.db.session import get_db
+from app.db.tables import app_configs
 
 router = APIRouter(prefix="/app", tags=["app"])
+router_admin = APIRouter(prefix="/admin/app", tags=["app"])
 
 
 def _app_config() -> dict:
@@ -362,6 +373,71 @@ def _app_config() -> dict:
     }
 
 
+class AppConfigUpdate(BaseModel):
+    payload: dict
+
+
+async def _load_config(conn: AsyncConnection) -> dict | None:
+    row = (
+        await conn.execute(
+            select(app_configs.c.payload_json).where(app_configs.c.config_key == "default").limit(1)
+        )
+    ).first()
+    if not row:
+        return None
+    try:
+        return json.loads(row[0])
+    except Exception:
+        return None
+
+
+async def _upsert_config(conn: AsyncConnection, payload: dict) -> None:
+    now = datetime.utcnow()
+    payload_json = json.dumps(payload, ensure_ascii=False)
+    row = (
+        await conn.execute(select(app_configs.c.id).where(app_configs.c.config_key == "default").limit(1))
+    ).first()
+    if row:
+        await conn.execute(
+            update(app_configs)
+            .where(app_configs.c.config_key == "default")
+            .values(payload_json=payload_json, updated_at=now)
+        )
+    else:
+        await conn.execute(
+            insert(app_configs).values(config_key="default", payload_json=payload_json, updated_at=now)
+        )
+
+
+async def _ensure_config(conn: AsyncConnection) -> dict:
+    payload = await _load_config(conn)
+    if payload is not None:
+        return payload
+    payload = _app_config()
+    await _upsert_config(conn, payload)
+    return payload
+
+
 @router.get("/config")
-async def get_app_config() -> dict:
-    return {"ok": True, "data": jsonable_encoder(_app_config())}
+async def get_app_config(conn: AsyncConnection = Depends(get_db)) -> dict:
+    payload = await _ensure_config(conn)
+    return {"ok": True, "data": jsonable_encoder(payload)}
+
+
+@router_admin.get("/config")
+async def get_admin_config(
+    _admin=Depends(get_current_admin),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    payload = await _ensure_config(conn)
+    return {"ok": True, "data": jsonable_encoder(payload)}
+
+
+@router_admin.put("/config")
+async def update_admin_config(
+    payload: AppConfigUpdate,
+    _admin=Depends(get_current_admin),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    await _upsert_config(conn, payload.payload)
+    return {"ok": True, "data": jsonable_encoder(payload.payload)}

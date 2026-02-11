@@ -353,10 +353,10 @@ onMounted(async () => {
           <el-select v-model="filters.sort" placeholder="排序" @change="load">
             <el-option v-for="s in sortOptions" :key="s.value" :label="s.label" :value="s.value" />
           </el-select>
-          <el-button :icon="Icons.Refresh" @click="load">刷新</el-button>
-          <el-button :icon="Icons.Download" @click="exportCurrent">导出</el-button>
-          <el-button :icon="Icons.Upload" :disabled="!canImport" @click="openImport">导入</el-button>
-          <el-button type="primary" :icon="Icons.Plus" :disabled="!canCreate" @click="openCreate">新建</el-button>
+          <el-button class="btn-refresh" :icon="Icons.Refresh" @click="load">刷新</el-button>
+          <el-button class="btn-export" :icon="Icons.Download" @click="exportCurrent">导出</el-button>
+          <el-button class="btn-import" :icon="Icons.Upload" :disabled="!canImport" @click="openImport">导入</el-button>
+          <el-button class="btn-new" :icon="Icons.Plus" :disabled="!canCreate" @click="openCreate">新建</el-button>
         </div>
       </div>
     </template>
@@ -389,10 +389,10 @@ onMounted(async () => {
       <el-table-column label="总收入" width="140">
         <template #default="{ row }">￥{{ Number(row.sales_amount || 0).toFixed(2) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="140" fixed="right">
+      <el-table-column label="操作" width="160" fixed="right" align="center">
         <template #default="{ row }">
-          <el-button link type="primary" :disabled="!canUpdate" @click="openEdit(row)">编辑</el-button>
-          <el-button link type="danger" :disabled="!canDelete" @click="removeRow(row)">删除</el-button>
+          <el-button size="small" type="primary" :disabled="!canUpdate" @click="openEdit(row)">编辑</el-button>
+          <el-button size="small" type="danger" :disabled="!canDelete" @click="removeRow(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -441,7 +441,7 @@ onMounted(async () => {
         <div class="image-row">
           <el-input v-model="form.image_url" placeholder="粘贴链接或上传图片" clearable />
           <input ref="imageInputRef" type="file" accept="image/*" @change="onPickImageFile" />
-          <el-button :icon="Icons.Upload" class="upload-btn split-btn" :loading="uploadingImage" @click="triggerImagePick">
+          <el-button :icon="Icons.Upload" :loading="uploadingImage" @click="triggerImagePick">
             上传图片
           </el-button>
         </div>
@@ -466,7 +466,7 @@ onMounted(async () => {
         <el-button :icon="Icons.Document" @click="downloadTemplate">下载模板</el-button>
         <label class="file-btn">
           <input type="file" accept=".csv,text/csv" @change="onPickImportFile" />
-          <el-button :icon="Icons.Upload" class="split-btn">选择 CSV 文件</el-button>
+          <el-button :icon="Icons.Upload">选择 CSV 文件</el-button>
         </label>
         <span v-if="importFileName" class="file-name">{{ importFileName }}</span>
       </div>
@@ -538,34 +538,6 @@ onMounted(async () => {
 }
 .image-row input[type='file'] {
   display: none;
-}
-.upload-btn {
-  border-radius: 12px;
-}
-.split-btn {
-  height: 36px;
-  padding: 0 16px;
-  border-radius: 12px;
-  border: 1px solid rgba(15, 23, 42, 0.16);
-  background: #fff;
-  color: #0f172a;
-  font-weight: 600;
-  box-shadow: none;
-}
-.split-btn:hover {
-  border-color: rgba(15, 23, 42, 0.3);
-  color: #0b1220;
-  background: #fff;
-}
-.split-btn:active {
-  background: rgba(15, 23, 42, 0.04);
-}
-.split-btn :deep(.el-icon) {
-  margin-right: 10px;
-  padding-right: 10px;
-  border-right: 1px solid rgba(15, 23, 42, 0.16);
-  display: inline-flex;
-  align-items: center;
 }
 .image-preview {
   margin-top: 10px;

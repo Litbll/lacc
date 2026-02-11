@@ -13,6 +13,24 @@ from sqlalchemy import (
 
 metadata = MetaData()
 
+app_configs = Table(
+    "app_configs",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("config_key", String(64), nullable=False),
+    Column("payload_json", Text, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+app_dicts = Table(
+    "app_dicts",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("dict_key", String(64), nullable=False),
+    Column("items_json", Text, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
 delivery_points = Table(
     "delivery_points",
     metadata,
@@ -145,9 +163,11 @@ addresses = Table(
     Column("user_id", Integer, nullable=False),
     Column("name", String(64), nullable=False),
     Column("phone", String(32), nullable=False),
+    Column("province", String(64), nullable=True),
     Column("city", String(64), nullable=False),
     Column("district", String(64), nullable=False),
     Column("detail", String(255), nullable=False),
+    Column("tag", String(32), nullable=True),
     Column("lat", Float, nullable=False),
     Column("lng", Float, nullable=False),
     Column("is_default", String(1), nullable=False),
@@ -325,6 +345,41 @@ payments = Table(
     Column("updated_at", DateTime, nullable=False),
 )
 
+finance_entries = Table(
+    "finance_entries",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("entry_type", String(16), nullable=False),
+    Column("source_type", String(32), nullable=True),
+    Column("source_id", Integer, nullable=True),
+    Column("amount", Float, nullable=False),
+    Column("occurred_at", DateTime, nullable=False),
+    Column("notes", String(255), nullable=True),
+    Column("created_by", Integer, nullable=True),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
+finance_reconciliations = Table(
+    "finance_reconciliations",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("period_start", Date, nullable=False),
+    Column("period_end", Date, nullable=False),
+    Column("status", String(16), nullable=False),
+    Column("income_total", Float, nullable=False),
+    Column("cost_total", Float, nullable=False),
+    Column("adjustment_total", Float, nullable=False),
+    Column("profit_total", Float, nullable=False),
+    Column("discrepancy_total", Float, nullable=False),
+    Column("notes", String(255), nullable=True),
+    Column("created_by", Integer, nullable=True),
+    Column("closed_by", Integer, nullable=True),
+    Column("closed_at", DateTime, nullable=True),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
+
 route_points = Table(
     "route_points",
     metadata,
@@ -354,7 +409,7 @@ memberships = Table(
     metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
     Column("user_id", Integer, nullable=False),
-    Column("tier", String(16), nullable=False),
+    Column("tier", String(32), nullable=False),
     Column("points", Integer, nullable=False),
     Column("annual_spend", Float, nullable=False),
     Column("created_at", DateTime, nullable=False),

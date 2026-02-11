@@ -63,6 +63,37 @@ export interface OrderDetail extends Order {
     items?: OrderItem[];
 }
 
+export interface OrderTrackingAlert {
+    id: number;
+    message: string;
+    temperature_c: number | null;
+    min_temp: number | null;
+    max_temp: number | null;
+    created_at: string;
+    acknowledged: boolean;
+}
+
+export interface OrderTrackingDrone {
+    drone_id: number;
+    lat: number;
+    lng: number;
+    altitude_m: number | null;
+    speed_mps: number | null;
+    battery_pct: number | null;
+}
+
+export interface OrderTracking {
+    order_id: number;
+    status: string;
+    eta_minutes: number | null;
+    temperature_c: number | null;
+    humidity_pct: number | null;
+    drone: OrderTrackingDrone | null;
+    route: Array<{ seq: number; lat: number; lng: number }>;
+    alerts: OrderTrackingAlert[];
+    last_update: string | null;
+}
+
 export interface AppointmentSlot {
     id: number;
     slot_date: string;
@@ -99,6 +130,13 @@ export function getOrderDetail(id: number): Promise<OrderDetail> {
  */
 export function confirmOrder(id: number): Promise<Order> {
     return post<Order>(`/orders/${id}/confirm`, {}, true);
+}
+
+/**
+ * 获取订单轨迹追踪
+ */
+export function getOrderTracking(id: number): Promise<OrderTracking> {
+    return get<OrderTracking>(`/orders/${id}/tracking`, undefined, true);
 }
 
 /**

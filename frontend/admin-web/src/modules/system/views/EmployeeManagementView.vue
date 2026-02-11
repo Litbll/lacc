@@ -197,11 +197,11 @@ onMounted(refresh)
         </el-table-column>
         <el-table-column label="操作" width="300" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button class="btn-edit" size="small" :disabled="!canManage" @click="openEdit(row)">编辑</el-button>
-            <el-button class="btn-reset" size="small" :disabled="!canManage" @click="resetPassword(row)">重置密码</el-button>
-            <el-button 
-              :class="row.is_active ? 'btn-danger' : 'btn-success'" 
-              size="small" 
+            <el-button type="primary" size="small" :disabled="!canManage" @click="openEdit(row)">编辑</el-button>
+            <el-button type="warning" size="small" :disabled="!canManage" @click="resetPassword(row)">重置密码</el-button>
+            <el-button
+              :type="row.is_active ? 'danger' : 'success'"
+              size="small"
               :disabled="!canManage"
               @click="toggleActive(row)"
             >
@@ -253,101 +253,4 @@ onMounted(refresh)
   margin-bottom: 12px;
 }
 
-.btn-edit {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  border: none;
-  color: #fff;
-  border-radius: 20px;
-  padding: 8px 18px;
-  height: 32px;
-  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  margin-right: 8px;
-  
-  &:hover {
-    background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
-    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
-    transform: translateY(-2px);
-  }
-    
-  &:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 10px rgba(59, 130, 246, 0.4);
-  }
-}
-
-.btn-reset {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  border: none;
-  color: #fff;
-  border-radius: 20px;
-  padding: 8px 18px;
-  height: 32px;
-  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.4);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  margin-right: 8px;
-
-  &:hover {
-    background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.6);
-    transform: translateY(-2px);
-  }
-
-  &:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 10px rgba(245, 158, 11, 0.4);
-  }
-}
-
-.btn-danger {
-  background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
-  border: none;
-  color: #fff;
-  border-radius: 20px;
-  padding: 8px 18px;
-  height: 32px;
-  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  font-weight: 600;
-  letter-spacing: 0.5px;
-
-  &:hover {
-    background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
-    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.6);
-    transform: translateY(-2px);
-  }
-
-  &:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 10px rgba(239, 68, 68, 0.4);
-  }
-}
-
-.btn-success {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  border: none;
-  color: #fff;
-  border-radius: 20px;
-  padding: 8px 18px;
-  height: 32px;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  font-weight: 600;
-  letter-spacing: 0.5px;
-
-  &:hover {
-    background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
-    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6);
-    transform: translateY(-2px);
-  }
-
-  &:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 10px rgba(16, 185, 129, 0.4);
-  }
-}
 </style>

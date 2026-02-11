@@ -4,6 +4,12 @@ import { installGuards } from './installGuards'
 
 const routes: RouteRecordRaw[] = [
   {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/modules/auth/views/LoginView.vue'),
+    meta: { title: '登录', public: true },
+  },
+  {
     path: '/',
     component: () => import('@/layouts/AdminLayout.vue'),
     children: [
@@ -78,6 +84,13 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/modules/marketing/views/MarketingView.vue'),
         meta: { title: '营销中心', icon: 'Discount', permission: ['marketing:campaign:manage', 'marketing:coupon:manage'] },
       },
+
+      {
+        path: 'finance',
+        name: 'finance',
+        component: () => import('@/modules/finance/views/FinanceView.vue'),
+        meta: { title: '财务中心', icon: 'Coin', permission: 'finance:read' },
+      },
       {
         path: 'feedbacks',
         name: 'feedbacks',
@@ -131,6 +144,18 @@ const routes: RouteRecordRaw[] = [
         name: 'systemDepartments',
         component: () => import('@/modules/system/views/DepartmentManagementView.vue'),
         meta: { title: '部门管理', icon: 'Menu', permission: 'system:employee:manage' },
+      },
+      {
+        path: 'system/profile',
+        name: 'systemProfile',
+        component: () => import('@/modules/system/views/ProfileView.vue'),
+        meta: { title: '个人中心', hidden: true },
+      },
+      {
+        path: 'system/settings',
+        name: 'systemSettings',
+        component: () => import('@/modules/system/views/SystemSettingsView.vue'),
+        meta: { title: '系统设置', hidden: true, permission: 'system:rbac:write' },
       },
     ],
   },

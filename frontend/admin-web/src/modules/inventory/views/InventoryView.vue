@@ -201,9 +201,9 @@ onMounted(async () => {
             <el-select v-model="pointId" placeholder="选择配送点" style="width: 260px">
               <el-option v-for="p in points" :key="p.id" :label="`${p.name} (#${p.id})`" :value="p.id" />
             </el-select>
-            <el-button @click="refreshAll">刷新库存</el-button>
+            <el-button class="btn-refresh" @click="refreshAll">刷新库存</el-button>
             <el-button
-              type="primary"
+              class="btn-new"
               :disabled="pointId == null || !products.length || !canAdjust"
               @click="openAdjust('in')"
             >
@@ -226,11 +226,11 @@ onMounted(async () => {
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="170" fixed="right">
+        <el-table-column label="操作" width="180" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button link type="success" :disabled="!canAdjust" @click="openAdjust('in', row)">入库</el-button>
+            <el-button size="small" type="success" :disabled="!canAdjust" @click="openAdjust('in', row)">入库</el-button>
             <el-button
-              link
+              size="small"
               type="danger"
               :disabled="!canAdjust || (availableByProductId.get(row.product_id) || 0) <= 0"
               @click="openAdjust('out', row)"
@@ -247,7 +247,7 @@ onMounted(async () => {
         <div class="header">
           <div class="title">库存流水</div>
           <div class="actions">
-            <el-button @click="loadFlows">刷新</el-button>
+            <el-button class="btn-refresh" @click="loadFlows">刷新</el-button>
           </div>
         </div>
       </template>

@@ -367,6 +367,53 @@ export type Payment = {
   updated_at: string
 }
 
+export type MembershipTier = {
+  id: number
+  code: string
+  name: string
+  level: number
+  quarter_spend_threshold: number
+  created_at: string
+  updated_at: string
+}
+
+export type FinanceEntry = {
+  id: number
+  entry_type: string
+  source_type: string | null
+  source_id: number | null
+  amount: number
+  occurred_at: string
+  notes: string | null
+  created_by: number | null
+  created_at: string
+  updated_at: string
+}
+
+export type FinanceSummary = {
+  range: { start: string; end: string }
+  totals: { income: number; cost: number; adjustment: number; profit: number }
+  daily: Array<{ date: string; income: number; cost: number; adjustment: number; profit: number }>
+}
+
+export type FinanceReconciliation = {
+  id: number
+  period_start: string
+  period_end: string
+  status: string
+  income_total: number
+  cost_total: number
+  adjustment_total: number
+  profit_total: number
+  discrepancy_total: number
+  notes: string | null
+  created_by: number | null
+  closed_by: number | null
+  closed_at: string | null
+  created_at: string
+  updated_at: string
+}
+
 export type DictOption = {
   value: string
   label: string

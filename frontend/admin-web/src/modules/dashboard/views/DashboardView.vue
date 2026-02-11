@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="dashboard">
     <!-- KPI Header -->
     <div class="kpi-grid">
@@ -30,7 +30,7 @@
           <div class="card-header">
             <div class="card-header__title">
               <el-icon><Icons.PieChart /></el-icon>
-              <span>订单状态分布</span>
+              <span>订单状态分配</span>
             </div>
             <el-button text :icon="Icons.Refresh" circle @click="refreshMetrics" />
           </div>
@@ -93,7 +93,7 @@
         </template>
         <div class="activity-list">
           <div v-if="recentActivities.length === 0" class="activity-empty">
-            暂无动态，等待实时事件推送…
+            暂无动态，等待实时活动推送……
           </div>
           <div v-for="(item, i) in recentActivities" :key="i" class="activity-item">
             <div class="activity-item__dot" :class="item.type"></div>
@@ -282,23 +282,23 @@ function pushActivity(
 
 const chartData = computed(() => {
   const map = metrics.value?.orders_by_status ?? {}
-  return Object.entries(map).map(([name, value]) => ({ 
-    name, 
+  return Object.entries(map).map(([name, value]) => ({
+    name,
     value,
     itemStyle: {
-      color: getStatusColor(name)
-    }
+      color: getStatusColor(name),
+    },
   }))
 })
 
 function getStatusColor(status: string) {
   const colors: Record<string, string> = {
-    'PENDING_PAYMENT': '#94a3b8',
-    'PAID': '#3b82f6',
-    'DISPATCHING': '#6366f1',
-    'DELIVERING': '#10b981',
-    'DELIVERED': '#059669',
-    'CANCELLED': '#f43f5e'
+    PENDING_PAYMENT: '#94a3b8',
+    PAID: '#3b82f6',
+    DISPATCHING: '#6366f1',
+    DELIVERING: '#10b981',
+    DELIVERED: '#059669',
+    CANCELLED: '#f43f5e',
   }
   return colors[status] || '#cbd5e1'
 }
@@ -371,7 +371,7 @@ function initChart() {
 
   chartInstance.value = echarts.init(chartEl.value)
   chartInstance.value.setOption({
-    tooltip: { 
+    tooltip: {
       trigger: 'item',
       backgroundColor: 'rgba(255, 255, 255, 0.9)',
       padding: [10, 15],
@@ -528,7 +528,7 @@ onMounted(async () => {
       connectHub('/ws/drones', {
         onMessage: (msg) => {
           if (msg?.type === 'telemetry') {
-            pushActivity({ text: `无人机 #${msg.drone_id} 上报遥测`, type: 'success' })
+            pushActivity({ text: `无人机#${msg.drone_id} 上报遥测`, type: 'success' })
           }
           refreshMetrics()
         },
@@ -622,7 +622,7 @@ onBeforeUnmount(() => {
     transform: translateY(-3px);
     box-shadow: var(--shadow-lg);
     border-color: hsla(var(--primary-h), var(--primary-s), var(--primary-l), 0.2);
-    
+
     &::after { opacity: 0.6; }
   }
 
@@ -653,7 +653,7 @@ onBeforeUnmount(() => {
     gap: 4px;
     font-size: 12px;
     font-weight: 600;
-    
+
     &.up { color: var(--success); }
     &.down { color: var(--danger); }
     &.neutral { color: var(--text-muted); }
@@ -707,7 +707,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  
+
   &__title {
     display: flex;
     align-items: center;
@@ -715,7 +715,7 @@ onBeforeUnmount(() => {
     font-weight: 700;
     font-size: 16px;
     color: var(--text-main);
-    
+
     .el-icon {
       color: var(--primary);
     }
@@ -742,14 +742,14 @@ onBeforeUnmount(() => {
   transform: translate(-50%, -50%);
   text-align: center;
   pointer-events: none;
-  
+
   &__val {
     font-size: 20px;
     font-weight: 800;
     color: var(--text-main);
     line-height: 1;
   }
-  
+
   &__label {
     font-size: 12px;
     color: var(--text-muted);
@@ -786,7 +786,7 @@ onBeforeUnmount(() => {
     width: 2px;
     background: rgba(15, 23, 42, 0.03);
   }
-  
+
   &:last-child::before { display: none; }
 
   &__dot {
@@ -799,7 +799,7 @@ onBeforeUnmount(() => {
     border: 2px solid #fff;
     box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.02);
     z-index: 1;
-    
+
     &.success { background: var(--success); }
     &.warning { background: var(--warning); }
     &.danger { background: var(--danger); }

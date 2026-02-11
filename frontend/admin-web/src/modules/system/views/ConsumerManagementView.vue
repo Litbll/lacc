@@ -92,11 +92,11 @@ onMounted(refresh)
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="220" fixed="right">
+        <el-table-column label="操作" width="220" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button link :disabled="!canManage" @click="resetPassword(row)">重置密码</el-button>
+            <el-button size="small" :disabled="!canManage" @click="resetPassword(row)">重置密码</el-button>
             <el-button
-              link
+              size="small"
               :type="row.is_active ? 'danger' : 'success'"
               :disabled="!canManage"
               @click="toggleActive(row)"

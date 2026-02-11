@@ -6,27 +6,29 @@
   --primary: hsl(var(--primary-h), var(--primary-s), var(--primary-l));
   --primary-soft: hsla(var(--primary-h), var(--primary-s), var(--primary-l), 0.1);
   --primary-glow: hsla(var(--primary-h), var(--primary-s), var(--primary-l), 0.25);
-  
+
   --success: #10b981;
   --warning: #f59e0b;
   --danger: #f43f5e;
-  
+
   --app-bg: #f8fafc;
   --app-card-bg: rgba(255, 255, 255, 0.85);
   --app-border: rgba(2, 6, 23, 0.05);
   --text-main: #0f172a;
   --text-muted: #64748b;
-  
+
   /* Shadows */
   --shadow-sm: 0 4px 12px rgba(2, 6, 23, 0.03);
   --shadow-md: 0 12px 36px rgba(2, 6, 23, 0.06);
   --shadow-lg: 0 24px 64px rgba(2, 6, 23, 0.08);
-  
+
   --radius-md: 14px;
   --radius-lg: 20px;
 }
 
-html, body, #app {
+html,
+body,
+#app {
   height: 100%;
   overflow: hidden;
 }
@@ -34,7 +36,7 @@ html, body, #app {
 body {
   margin: 0;
   background-color: var(--app-bg);
-  background-image: 
+  background-image:
     radial-gradient(at 0% 0%, hsla(235, 100%, 90%, 0.15) 0px, transparent 50%),
     radial-gradient(at 100% 0%, hsla(160, 100%, 90%, 0.1) 0px, transparent 50%),
     radial-gradient(at 50% 100%, hsla(220, 100%, 95%, 0.2) 0px, transparent 50%);
@@ -57,7 +59,7 @@ body {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   background: var(--app-card-bg) !important;
   backdrop-filter: blur(10px);
-  
+
   &:hover {
     transform: translateY(-4px);
     box-shadow: var(--shadow-lg) !important;
@@ -67,9 +69,11 @@ body {
 .el-table {
   --el-table-border-color: var(--app-border);
   background-color: transparent !important;
-  
-  tr { background-color: transparent !important; }
-  
+
+  tr {
+    background-color: transparent !important;
+  }
+
   thead th {
     background: rgba(248, 250, 252, 0.5) !important;
     color: var(--text-main);
@@ -77,20 +81,282 @@ body {
   }
 }
 
+// Glassmorphism Button System (Rainbow Glass Edition)
 .el-button {
-  border-radius: 10px !important;
-  font-weight: 600 !important;
-  transition: all 0.2s ease !important;
-  
-  &--primary {
-    background: var(--primary) !important;
-    border-color: var(--primary) !important;
-    box-shadow: 0 4px 14px var(--primary-glow);
-    
+  height: auto;
+  border-radius: 12px;
+  font-weight: 700;
+  backdrop-filter: blur(14px) saturate(180%);
+  background: rgba(255, 255, 255, 0.01);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  color: #475569;
+  transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+  letter-spacing: 0.01em;
+  overflow: visible;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  .el-icon {
+    font-size: 14px !important;
+  }
+
+  &:hover {
+    transform: none;
+  }
+
+  &.is-disabled {
+    opacity: 0.25;
+    pointer-events: none;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  // --- Unique Pastel Action Palette ---
+
+  // 1. Basic / Refresh (Slate)
+  &.el-button--default,
+  &.btn-refresh {
+    border-color: rgba(100, 116, 139, 0.6);
+    color: #64748b;
+
     &:hover {
-      transform: scale(1.02);
-      box-shadow: 0 6px 20px var(--primary-glow);
+      background: rgba(100, 116, 139, 0.1);
+      border-color: #64748b;
+      box-shadow: 0 0 30px rgba(100, 116, 139, 0.25);
     }
+  }
+
+  // 2. Primary / New (Elegant Indigo)
+  &.el-button--primary,
+  &.btn-new {
+    color: #6366f1;
+    border-color: rgba(99, 102, 241, 0.7);
+    background: rgba(99, 102, 241, 0.01);
+
+    &:hover {
+      background: rgba(99, 102, 241, 0.12);
+      border-color: #6366f1;
+      box-shadow: 0 0 30px rgba(99, 102, 241, 0.35);
+    }
+  }
+
+  // 3. Export (Violet)
+  &.btn-export {
+    color: #8b5cf6;
+    border-color: rgba(139, 92, 246, 0.7);
+    background: rgba(139, 92, 246, 0.01);
+
+    &:hover {
+      background: rgba(139, 92, 246, 0.12);
+      border-color: #8b5cf6;
+      box-shadow: 0 0 30px rgba(139, 92, 246, 0.35);
+    }
+  }
+
+  // 4. Import (Teal)
+  &.btn-import {
+    color: #14b8a6;
+    border-color: rgba(20, 184, 166, 0.7);
+    background: rgba(20, 184, 166, 0.01);
+
+    &:hover {
+      background: rgba(20, 184, 166, 0.12);
+      border-color: #14b8a6;
+      box-shadow: 0 0 30px rgba(20, 184, 166, 0.35);
+    }
+  }
+
+  // 5. Edit (Sky Blue)
+  &.btn-edit,
+  .el-table &.el-button--primary {
+    color: #0ea5e9;
+    border-color: rgba(14, 165, 233, 0.7);
+    background: rgba(14, 165, 233, 0.01);
+
+    &:hover {
+      background: rgba(14, 165, 233, 0.12);
+      border-color: #0ea5e9;
+      box-shadow: 0 0 30px rgba(14, 165, 233, 0.35);
+    }
+  }
+
+  // 6. Success (Emerald)
+  &.el-button--success {
+    color: #10b981;
+    border-color: rgba(16, 185, 129, 0.7);
+    background: rgba(16, 185, 129, 0.01);
+
+    &:hover {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: #10b981;
+      box-shadow: 0 0 30px rgba(16, 185, 129, 0.35);
+    }
+  }
+
+  // 7. Warning (Amber)
+  &.el-button--warning {
+    color: #f59e0b;
+    border-color: rgba(245, 158, 11, 0.7);
+    background: rgba(245, 158, 11, 0.01);
+
+    &:hover {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: #f59e0b;
+      box-shadow: 0 0 30px rgba(245, 158, 11, 0.35);
+    }
+  }
+
+  // 8. Danger (Rose)
+  &.el-button--danger,
+  &.btn-delete {
+    color: #f43f5e;
+    border-color: rgba(244, 63, 94, 0.7);
+    background: rgba(244, 63, 94, 0.01);
+
+    &:hover {
+      background: rgba(244, 63, 94, 0.12);
+      border-color: #f43f5e;
+      box-shadow: 0 0 30px rgba(244, 63, 94, 0.35);
+    }
+  }
+}
+
+// List-level action buttons (match new-button hover behavior)
+.toolbar .el-button,
+.toolbar__right .el-button,
+.header-actions .el-button,
+.header__actions .el-button,
+.header .actions .el-button,
+.page-container > .actions .el-button,
+.page-container .actions .el-button,
+.list-actions .el-button {
+  --list-btn-rgb: 100, 116, 139;
+  padding: 6px 18px !important;
+  font-size: 13px !important;
+  height: 34px !important;
+  border-radius: 16px !important;
+  font-weight: 700 !important;
+  background: #fff !important;
+  color: rgb(var(--list-btn-rgb)) !important;
+  border-color: rgba(var(--list-btn-rgb), 0.35) !important;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08) !important;
+  transition: all 0.2s ease !important;
+}
+
+.toolbar .el-button:hover,
+.toolbar__right .el-button:hover,
+.header-actions .el-button:hover,
+.header__actions .el-button:hover,
+.header .actions .el-button:hover,
+.page-container > .actions .el-button:hover,
+.page-container .actions .el-button:hover,
+.list-actions .el-button:hover {
+  background: rgba(var(--list-btn-rgb), 0.12) !important;
+  border-color: rgba(var(--list-btn-rgb), 0.7) !important;
+  color: rgb(var(--list-btn-rgb)) !important;
+  box-shadow: 0 10px 24px rgba(var(--list-btn-rgb), 0.25) !important;
+  transform: translateY(-1px) !important;
+}
+
+.toolbar .el-button:active,
+.toolbar__right .el-button:active,
+.header-actions .el-button:active,
+.header__actions .el-button:active,
+.header .actions .el-button:active,
+.page-container > .actions .el-button:active,
+.page-container .actions .el-button:active,
+.list-actions .el-button:active {
+  transform: translateY(0) scale(0.98) !important;
+  box-shadow: 0 6px 14px rgba(var(--list-btn-rgb), 0.2) !important;
+}
+
+.toolbar .el-button.el-button--primary,
+.toolbar__right .el-button.el-button--primary,
+.header-actions .el-button.el-button--primary,
+.header__actions .el-button.el-button--primary,
+.header .actions .el-button.el-button--primary,
+.page-container > .actions .el-button.el-button--primary,
+.page-container .actions .el-button.el-button--primary,
+.list-actions .el-button.el-button--primary,
+.toolbar .el-button.btn-new,
+.toolbar__right .el-button.btn-new,
+.header-actions .el-button.btn-new,
+.header__actions .el-button.btn-new,
+.header .actions .el-button.btn-new,
+.page-container > .actions .el-button.btn-new,
+.page-container .actions .el-button.btn-new,
+.list-actions .el-button.btn-new {
+  --list-btn-rgb: 99, 102, 241;
+}
+
+.toolbar .el-button.el-button--success,
+.toolbar__right .el-button.el-button--success,
+.header-actions .el-button.el-button--success,
+.header__actions .el-button.el-button--success,
+.header .actions .el-button.el-button--success,
+.page-container > .actions .el-button.el-button--success,
+.page-container .actions .el-button.el-button--success,
+.list-actions .el-button.el-button--success {
+  --list-btn-rgb: 16, 185, 129;
+}
+
+.toolbar .el-button.el-button--warning,
+.toolbar__right .el-button.el-button--warning,
+.header-actions .el-button.el-button--warning,
+.header__actions .el-button.el-button--warning,
+.header .actions .el-button.el-button--warning,
+.page-container > .actions .el-button.el-button--warning,
+.page-container .actions .el-button.el-button--warning,
+.list-actions .el-button.el-button--warning {
+  --list-btn-rgb: 245, 158, 11;
+}
+
+.toolbar .el-button.el-button--danger,
+.toolbar__right .el-button.el-button--danger,
+.header-actions .el-button.el-button--danger,
+.header__actions .el-button.el-button--danger,
+.header .actions .el-button.el-button--danger,
+.page-container > .actions .el-button.el-button--danger,
+.page-container .actions .el-button.el-button--danger,
+.list-actions .el-button.el-button--danger {
+  --list-btn-rgb: 244, 63, 94;
+}
+
+.toolbar .el-button.is-disabled,
+.toolbar__right .el-button.is-disabled,
+.header-actions .el-button.is-disabled,
+.header__actions .el-button.is-disabled,
+.header .actions .el-button.is-disabled,
+.page-container > .actions .el-button.is-disabled,
+.page-container .actions .el-button.is-disabled,
+.list-actions .el-button.is-disabled {
+  opacity: 0.5 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+// Compact Table / Inline Buttons (Fix for tall rows)
+.el-table .el-button {
+  padding: 3px 10px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+  border-width: 1px !important;
+  height: 28px !important;
+  letter-spacing: 0;
+
+  &:hover {
+    transform: none !important;
+  }
+
+  &+.el-button {
+    margin-left: 6px !important;
   }
 }
 
@@ -144,19 +410,24 @@ body {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 10px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 
 /* Page Transitions */
-.fade-enter-active, .fade-leave-active {
+.fade-enter-active,
+.fade-leave-active {
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
-.fade-enter-from, .fade-leave-to {
+
+.fade-enter-from,
+.fade-leave-to {
   opacity: 0;
   transform: translateY(10px);
 }

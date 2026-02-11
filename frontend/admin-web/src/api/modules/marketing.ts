@@ -1,5 +1,5 @@
 import { http } from '@/api/http'
-import type { ApiEnvelope, CouponIssue, CouponTemplate, MarketingCampaign } from '@/api/types'
+import type { ApiEnvelope, CouponIssue, CouponTemplate, MarketingCampaign, MembershipTier } from '@/api/types'
 
 export type CampaignCreate = {
   name: string
@@ -26,6 +26,20 @@ export type CouponTemplateCreate = {
 }
 
 export type CouponTemplateUpdate = Omit<CouponTemplateCreate, 'code'>
+
+export type CouponIssueCreate = {
+  user_id: number
+  expires_at?: string | null
+}
+
+export type MembershipTierCreate = {
+  code: string
+  name: string
+  level: number
+  quarter_spend_threshold: number
+}
+
+export type MembershipTierUpdate = Omit<MembershipTierCreate, 'code'>
 
 export const marketingApi = {
   async listCampaigns(): Promise<MarketingCampaign[]> {
@@ -55,5 +69,24 @@ export const marketingApi = {
   async listCouponIssues(templateId: number): Promise<CouponIssue[]> {
     const resp = await http.get<ApiEnvelope<CouponIssue[]>>(`/api/v1/admin/marketing/coupons/${templateId}/issues`)
     return resp.data.data
+  },
+  async issueCoupon(templateId: number, payload: CouponIssueCreate): Promise<CouponIssue> {
+    const resp = await http.post<ApiEnvelope<CouponIssue>>(`/api/v1/admin/marketing/coupons/${templateId}/issues`, payload)
+    return resp.data.data
+  },
+  async listMembershipTiers(): Promise<MembershipTier[]> {
+    const resp = await http.get<ApiEnvelope<MembershipTier[]>>('/api/v1/admin/memberships/tiers')
+    return resp.data.data
+  },
+  async createMembershipTier(payload: MembershipTierCreate): Promise<MembershipTier> {
+    const resp = await http.post<ApiEnvelope<MembershipTier>>('/api/v1/admin/memberships/tiers', payload)
+    return resp.data.data
+  },
+  async updateMembershipTier(id: number, payload: MembershipTierUpdate): Promise<MembershipTier> {
+    const resp = await http.patch<ApiEnvelope<MembershipTier>>(`/api/v1/admin/memberships/tiers/${id}`, payload)
+    return resp.data.data
+  },
+  async deleteMembershipTier(id: number): Promise<void> {
+    await http.delete(`/api/v1/admin/memberships/tiers/${id}`)
   },
 }

@@ -1,7 +1,16 @@
-﻿from fastapi import APIRouter, Depends
+﻿import json
+from datetime import datetime
+from typing import Any
+
+from fastapi import APIRouter, Depends
 from fastapi.encoders import jsonable_encoder
+from pydantic import BaseModel
+from sqlalchemy import insert, select, update
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.core.security import get_current_admin
+from app.db.session import get_db
+from app.db.tables import app_dicts
 
 public_router = APIRouter(prefix="/dicts", tags=["公共字典"])
 admin_router = APIRouter(prefix="/admin", tags=["管理字典"])
@@ -90,11 +99,83 @@ def _dict_payload() -> dict:
     }
 
 
+class DictUpdate(BaseModel):
+    items: Any
+
+
+async def _load_dicts(conn: AsyncConnection) -> dict | None:
+    rows = (await conn.execute(select(app_dicts.c.dict_key, app_dicts.c.items_json))).all()
+    if not rows:
+        return None
+    payload: dict[str, Any] = {}
+    for key, items_json in rows:
+        try:
+            payload[str(key)] = json.loads(items_json)
+        except Exception:
+            payload[str(key)] = []
+    return payload
+
+
+async def _seed_dicts(conn: AsyncConnection, payload: dict) -> None:
+    now = datetime.utcnow()
+    rows = [
+        {
+            "dict_key": key,
+            "items_json": json.dumps(value, ensure_ascii=False),
+            "updated_at": now,
+        }
+        for key, value in payload.items()
+    ]
+    if rows:
+        await conn.execute(insert(app_dicts), rows)
+
+
+async def _ensure_dicts(conn: AsyncConnection) -> dict:
+    payload = await _load_dicts(conn)
+    if payload is not None:
+        return payload
+    payload = _dict_payload()
+    await _seed_dicts(conn, payload)
+    return payload
+
+
+async def _upsert_dict(conn: AsyncConnection, dict_key: str, items: Any) -> None:
+    now = datetime.utcnow()
+    items_json = json.dumps(items, ensure_ascii=False)
+    exists = (await conn.execute(select(app_dicts.c.id).where(app_dicts.c.dict_key == dict_key).limit(1))).first()
+    if exists:
+        await conn.execute(
+            update(app_dicts)
+            .where(app_dicts.c.dict_key == dict_key)
+            .values(items_json=items_json, updated_at=now)
+        )
+    else:
+        await conn.execute(
+            insert(app_dicts).values(dict_key=dict_key, items_json=items_json, updated_at=now)
+        )
+
+
 @public_router.get("")
-async def get_public_dicts() -> dict:
-    return {"ok": True, "data": jsonable_encoder(_dict_payload())}
+async def get_public_dicts(conn: AsyncConnection = Depends(get_db)) -> dict:
+    payload = await _ensure_dicts(conn)
+    return {"ok": True, "data": jsonable_encoder(payload)}
 
 
 @admin_router.get("/dicts")
-async def get_admin_dicts(_admin=Depends(get_current_admin)) -> dict:
-    return {"ok": True, "data": jsonable_encoder(_dict_payload())}
+async def get_admin_dicts(
+    _admin=Depends(get_current_admin),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    payload = await _ensure_dicts(conn)
+    return {"ok": True, "data": jsonable_encoder(payload)}
+
+
+@admin_router.put("/dicts/{dict_key}")
+async def update_admin_dict(
+    dict_key: str,
+    payload: DictUpdate,
+    _admin=Depends(get_current_admin),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    await _upsert_dict(conn, dict_key, payload.items)
+    return {"ok": True, "data": {dict_key: payload.items}}

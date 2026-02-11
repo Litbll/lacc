@@ -9,7 +9,7 @@ from sqlalchemy import delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.core.rbac import get_current_admin_ctx, require_permissions
-from app.core.security import hash_password
+from app.core.security import get_current_admin, hash_password, verify_password
 from app.db.session import get_db
 from app.db.tables import (
     admin_account_roles,
@@ -66,6 +66,15 @@ class EmployeeUpdate(BaseModel):
 
 class ResetPassword(BaseModel):
     password: str = Field(..., min_length=6, max_length=64)
+
+
+class SelfUpdate(BaseModel):
+    display_name: str | None = Field(None, min_length=1, max_length=64)
+
+
+class SelfPasswordUpdate(BaseModel):
+    current_password: str = Field(..., min_length=6, max_length=64)
+    new_password: str = Field(..., min_length=6, max_length=64)
 
 
 @router.get("/departments")
@@ -420,4 +429,44 @@ async def reset_consumer_password(
 
 @router.get("/me")
 async def admin_me(ctx: dict = Depends(get_current_admin_ctx)) -> dict:
-    return {"ok": True, "data": jsonable_encoder(ctx)}
+    safe = dict(ctx)
+    account = dict(safe.get("account") or {})
+    account.pop("hashed_password", None)
+    safe["account"] = account
+    return {"ok": True, "data": jsonable_encoder(safe)}
+
+
+@router.patch("/me")
+async def update_me(
+    payload: SelfUpdate,
+    admin: dict = Depends(get_current_admin),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    values: dict = {}
+    if payload.display_name is not None:
+        values["display_name"] = payload.display_name
+    if not values:
+        return {"ok": True, "data": None}
+    values["updated_at"] = datetime.utcnow()
+    await conn.execute(update(admin_accounts).where(admin_accounts.c.id == admin["id"]).values(**values))
+    row = (await conn.execute(select(admin_accounts).where(admin_accounts.c.id == admin["id"]))).mappings().first()
+    if row and "hashed_password" in row:
+        row = dict(row)
+        row.pop("hashed_password", None)
+    return {"ok": True, "data": jsonable_encoder(row)}
+
+
+@router.post("/me/password")
+async def update_me_password(
+    payload: SelfPasswordUpdate,
+    admin: dict = Depends(get_current_admin),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    if not verify_password(payload.current_password, admin.get("hashed_password") or ""):
+        raise HTTPException(status_code=400, detail="当前密码不正确")
+    await conn.execute(
+        update(admin_accounts)
+        .where(admin_accounts.c.id == admin["id"])
+        .values(hashed_password=hash_password(payload.new_password), updated_at=datetime.utcnow())
+    )
+    return {"ok": True, "data": {"id": admin["id"]}}

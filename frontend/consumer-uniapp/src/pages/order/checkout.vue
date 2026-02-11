@@ -48,10 +48,10 @@
             <view class="icon-box" style="background: #eef2ff">
               <uni-icons type="calendar-filled" size="18" color="#6366f1"></uni-icons>
             </view>
-            <text class="label">é…é€æ—¶æ®?/text>
+            <text class="label">é…é€æ—¶é—´</text>
           </view>
           <view class="s-right">
-            <text :class="{ unselected: !deliveryTime }">{{ deliveryTime || 'è¯·é€‰æ‹©æé€Ÿè¾¾æ—¶æ®µ' }}</text>
+            <text :class="{ unselected: !deliveryTime }">{{ deliveryTime || 'è¯·é€‰æ‹©å¯è¾¾æ—¶æ®µ' }}</text>
             <uni-icons type="right" size="12" color="#cbd5e1"></uni-icons>
           </view>
         </view>
@@ -92,14 +92,14 @@
           <view class="goods-item" v-for="item in orderItems" :key="item.product.id">
             <view class="g-img-box" :style="{ background: item.product.color || '#f8fafc' }">
               <image v-if="item.product.image_url" class="img" :src="item.product.image_url" mode="aspectFill"></image>
-              <text v-else class="emoji">{{ item.product.emoji || 'ğŸ’' }}</text>
+              <text v-else class="emoji">{{ item.product.emoji || 'ğŸ¥š' }}</text>
             </view>
             <view class="g-info">
               <view class="g-top">
                 <text class="g-name">{{ item.product.name }}</text>
                 <text class="g-qty">x{{ item.quantity }}</text>
               </view>
-              <text class="g-spec">å…¨ç¨‹å†·é“¾ Â· äº§åœ°ç›´é€?/text>
+              <text class="g-spec">å…¨ç¨‹å†·é“¾ Â· äº§åœ°ç›´è¾¾</text>
               <view class="g-bottom">
                 <view class="g-price">
                   <text class="unit">Â¥</text>
@@ -116,7 +116,7 @@
             <text class="v">Â¥{{ productTotal.toFixed(2) }}</text>
           </view>
           <view class="p-row">
-            <text>æ— äººæœºè¿è´?/text>
+            <text>æ— äººæœºè¿è´¹</text>
             <text class="v">Â¥{{ droneFee.toFixed(2) }}</text>
           </view>
           <view class="p-row discount">
@@ -129,7 +129,12 @@
 
     <view class="remark-section">
       <view class="remark-box glass shadow-sm">
-        <input class="r-input" placeholder="è®¢å•å¤‡æ³¨ï¼ˆé€‰å¡«ï¼? v-model="remark" placeholder-style="color: #94a3b8; font-size: 24rpx;" />
+        <input
+          class="r-input"
+          v-model="remark"
+          placeholder="è®¢å•å¤‡æ³¨ï¼ˆé€‰å¡«ï¼‰"
+          placeholder-style="color: #94a3b8; font-size: 24rpx;"
+        />
       </view>
     </view>
 
@@ -156,7 +161,7 @@
     <view class="modal-overlay" v-if="showTimePicker" @click="showTimePicker = false">
       <view class="modal-pane glass" @click.stop>
         <view class="pane-header">
-          <text class="title">é€‰æ‹©é…é€æ—¶æ®?/text>
+          <text class="title">é€‰æ‹©é…é€æ—¶é—´</text>
           <uni-icons type="closeempty" size="20" color="#94a3b8" @click="showTimePicker = false"></uni-icons>
         </view>
         <view class="time-slots">
@@ -179,6 +184,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { onShow } from '@dcloudio/uni-app';
 import { getAppConfig } from '@/api/app-config';
 import { getSelectedItems, clearCart } from '@/utils/cart';
 import { createOrder, getAvailableSlots, type AppointmentSlot } from '@/api/order';
@@ -207,8 +213,8 @@ const droneFee = ref(12);
 const totalAmount = computed(() => productTotal.value + droneFee.value);
 
 const tempModes = ref<Array<{ label: string; val: 'cold' | 'frozen' }>>([
-  { label: 'Àä²Ø 2-8¡æ', val: 'cold' },
-  { label: 'Àä¶³ < -18¡æ', val: 'frozen' },
+  { label: '2-8â„ƒ', val: 'cold' },
+  { label: 'â‰¤-18â„ƒ', val: 'frozen' },
 ]);
 
 type SlotOption = AppointmentSlot & { label: string; isRecommended: boolean };
@@ -217,7 +223,7 @@ const timeSlots = ref<SlotOption[]>([]);
 onMounted(async () => {
   const items = getSelectedItems();
   if (items.length === 0) {
-    uni.showToast({ title: 'Î´Ñ¡Ôñ½áËãÉÌÆ·', icon: 'none' });
+    uni.showToast({ title: 'æœªé€‰å•†å“', icon: 'none' });
     setTimeout(() => uni.navigateBack(), 1500);
     return;
   }
@@ -225,6 +231,14 @@ onMounted(async () => {
   orderItems.value = items;
   loadDefaultAddress();
   loadSlots();
+});
+
+onShow(() => {
+  const cached = uni.getStorageSync('checkoutAddress');
+  if (cached) {
+    selectedAddress.value = cached;
+    uni.removeStorageSync('checkoutAddress');
+  }
 });
 
 async function loadConfig() {
@@ -237,16 +251,26 @@ async function loadConfig() {
       }
     }
   } catch (e) {
-    console.error('¼ÓÔØÅäÖÃÊ§°Ü:', e);
+    console.error('è·å–é…ç½®å¤±è´¥:', e);
   }
 }
 
 function goBack() {
   uni.navigateBack();
 }
+
 function changeAddress() {
-  uni.navigateTo({ url: '/pages/user/address-list' });
+  uni.navigateTo({
+    url: '/pages/user/address-list?select=1',
+    events: {
+      selectAddress(address: Address) {
+        selectedAddress.value = address;
+        uni.setStorageSync('checkoutAddress', address);
+      },
+    },
+  });
 }
+
 function selectTime(t: SlotOption) {
   selectedSlotId.value = t.id;
   deliveryTime.value = t.label;
@@ -258,7 +282,7 @@ async function loadDefaultAddress() {
     const list = await getAddressList();
     selectedAddress.value = list.find((a) => a.is_default === 'Y') || list[0] || null;
   } catch (e) {
-    console.error('¼ÓÔØµØÖ·Ê§°Ü:', e);
+    console.error('åœ°å€è·å–å¤±è´¥:', e);
   }
 }
 
@@ -269,7 +293,7 @@ function formatSlotLabel(slot: AppointmentSlot) {
     const now = new Date();
     return s.getFullYear() === now.getFullYear() && s.getMonth() === now.getMonth() && s.getDate() === now.getDate();
   })();
-  const day = isToday ? '½ñÌì' : `${s.getMonth() + 1}ÔÂ${s.getDate()}ÈÕ`;
+  const day = isToday ? '' : `${s.getMonth() + 1}${s.getDate()}`;
   const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   return `${day} ${hhmm(s)} - ${hhmm(e)}`;
 }
@@ -292,29 +316,29 @@ async function loadSlots() {
       deliveryTime.value = first.label;
     }
   } catch (e) {
-    console.error('¼ÓÔØÊ±¶ÎÊ§°Ü:', e);
+    console.error('æ—¶æ®µè·å–å¤±è´¥:', e);
   }
 }
 
 async function submitOrder() {
   if (!selectedAddress.value) {
-    uni.showToast({ title: 'ÇëÏÈÑ¡ÔñÊÕ»õµØÖ·', icon: 'none' });
+    uni.showToast({ title: 'è¯·é€‰æ‹©æ”¶è´§åœ°å€', icon: 'none' });
     return;
   }
   if (!selectedSlotId.value) {
-    uni.showToast({ title: 'ÇëÑ¡ÔñÅäËÍÊ±¶Î', icon: 'none' });
+    uni.showToast({ title: 'è¯·é€‰æ‹©é…é€æ—¶æ®µ', icon: 'none' });
     return;
   }
   if (loading.value) return;
 
   loading.value = true;
-  uni.showLoading({ title: '°²È«Ìá½»ÖĞ...' });
+  uni.showLoading({ title: 'æäº¤ä¸­...' });
 
   try {
     const userInfo = uni.getStorageSync('userInfo') || {};
     const userId = Number(userInfo.id || 0);
     if (!userId) {
-      uni.showToast({ title: 'ÇëÏÈµÇÂ¼', icon: 'none' });
+      uni.showToast({ title: 'è¯·å…ˆç™»å½•', icon: 'none' });
       uni.navigateTo({ url: '/pages/auth/login' });
       return;
     }
@@ -344,7 +368,7 @@ async function submitOrder() {
     clearCart();
 
     uni.hideLoading();
-    uni.showToast({ title: 'ÏÂµ¥³É¹¦', icon: 'success' });
+    uni.showToast({ title: 'æäº¤æˆåŠŸ', icon: 'success' });
 
     setTimeout(() => {
       uni.redirectTo({ url: `/pages/order/detail?id=${res.id}` });
@@ -352,7 +376,7 @@ async function submitOrder() {
   } catch (error) {
     uni.hideLoading();
     console.error('Submit order failed:', error);
-    uni.showToast({ title: 'ÏÂµ¥Ê§°Ü£¬ÇëÖØÊÔ', icon: 'none' });
+    uni.showToast({ title: 'æäº¤å¤±è´¥', icon: 'none' });
   } finally {
     loading.value = false;
   }
@@ -654,4 +678,3 @@ async function submitOrder() {
 
 @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 </style>
-

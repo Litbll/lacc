@@ -20,6 +20,7 @@ from app.api import (
     dicts,
     drones,
     feedbacks,
+    finance,
     files,
     health,
     inventory,
@@ -67,16 +68,21 @@ app.include_router(users.router, prefix=settings.api_v1_prefix)
 app.include_router(memberships.router, prefix=settings.api_v1_prefix)
 app.include_router(alerts.router, prefix=settings.api_v1_prefix)
 app.include_router(files.router, prefix=settings.api_v1_prefix)
+app.include_router(marketing.router_admin, prefix=settings.api_v1_prefix)
 app.include_router(marketing.router, prefix=settings.api_v1_prefix)
+app.include_router(marketing.router_public, prefix=settings.api_v1_prefix)
 app.include_router(procurement.router, prefix=settings.api_v1_prefix)
 app.include_router(feedbacks.router, prefix=settings.api_v1_prefix)
 app.include_router(feedbacks.router_admin, prefix=settings.api_v1_prefix)
 app.include_router(admin_metrics.router, prefix=settings.api_v1_prefix)
 app.include_router(admin_rbac.router, prefix=settings.api_v1_prefix)
+app.include_router(memberships.router_admin, prefix=settings.api_v1_prefix)
+app.include_router(finance.router, prefix=settings.api_v1_prefix)
 app.include_router(delivery_points.router, prefix=settings.api_v1_prefix)
 app.include_router(inventory.router, prefix=settings.api_v1_prefix)
 app.include_router(payments.router, prefix=settings.api_v1_prefix)
 app.include_router(app_config.router, prefix=settings.api_v1_prefix)
+app.include_router(app_config.router_admin, prefix=settings.api_v1_prefix)
 app.include_router(admin.router)
 
 

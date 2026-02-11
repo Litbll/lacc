@@ -5,7 +5,7 @@
       <!-- In real mini-program, use <map> component. 
            For H5/Web simulation, we use the library we set up. -->
       <view class="map-placeholder">
-        <text class="status-badge glass">🛸 无人机飞行中</text>
+        <text class="status-badge glass">🛸 {{ statusBadge }}</text>
         <view class="marker drone"></view>
         <view class="marker target"></view>
         <svg class="track-svg" width="100%" height="100%">
@@ -20,8 +20,8 @@
         <uni-icons type="left" size="20" color="#1e293b"></uni-icons>
       </view>
       <view class="title-box glass">
-        <text class="main">预计 12 分钟后送达</text>
-        <text class="sub">物流单号: LACC-9527-UAV</text>
+        <text class="main">{{ etaText }}</text>
+        <text class="sub">{{ orderLabel }}</text>
       </view>
     </view>
 
@@ -29,17 +29,17 @@
     <view class="stats-panel glass">
       <view class="stat-item">
         <text class="label">当前高度</text>
-        <text class="val">45.2m</text>
+        <text class="val">{{ altitudeText }}</text>
       </view>
       <view class="divider-v"></view>
       <view class="stat-item">
         <text class="label">实时风速</text>
-        <text class="val">3.2m/s</text>
+        <text class="val">{{ speedText }}</text>
       </view>
       <view class="divider-v"></view>
       <view class="stat-item">
         <text class="label">环境温度</text>
-        <text class="val highlight">4.2℃</text>
+        <text class="val highlight">{{ temperatureText }}</text>
       </view>
     </view>
 
@@ -49,8 +49,8 @@
       <view class="order-simple">
         <view class="goods-circle"></view>
         <view class="text-meta">
-          <text class="title">正在为您极速派送</text>
-          <text class="desc">无人机 [M300-Pro] 已从济南1号站起飞</text>
+          <text class="title">{{ detailTitle }}</text>
+          <text class="desc">{{ detailDesc }}</text>
         </view>
         <view class="call-btn">
           <uni-icons type="chat" size="20" color="#6366f1"></uni-icons>
@@ -58,18 +58,11 @@
       </view>
 
       <view class="timeline">
-        <view class="time-node active">
+        <view v-for="(item, idx) in timeline" :key="idx" class="time-node" :class="{ active: idx === 0 }">
           <view class="dot"></view>
           <view class="node-content">
-            <text class="state">无人机配送中</text>
-            <text class="time">14:32 - 济南经十路上空</text>
-          </view>
-        </view>
-        <view class="time-node">
-          <view class="dot"></view>
-          <view class="node-content">
-            <text class="state">已装载并起飞</text>
-            <text class="time">14:28 - 济南1号配送站</text>
+            <text class="state">{{ item.state }}</text>
+            <text v-if="item.time" class="time">{{ item.time }}</text>
           </view>
         </view>
       </view>
@@ -78,13 +71,121 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { computed, ref, onMounted } from 'vue';
+import { onLoad, onShow } from '@dcloudio/uni-app';
+
+import { getOrderTracking, type OrderTracking } from '@/api/order';
 
 const statusBarHeight = ref(0);
+const orderId = ref<number | null>(null);
+const tracking = ref<OrderTracking | null>(null);
+
+const statusLabels: Record<string, string> = {
+  created: '待支付',
+  pending: '待处理',
+  paid: '待派单',
+  dispatched: '已派单',
+  in_transit: '配送中',
+  delivered: '已送达',
+  cancelled: '已取消',
+};
+
+const statusLabel = computed(() => {
+  if (!tracking.value) return '正在加载';
+  return statusLabels[tracking.value.status] || tracking.value.status;
+});
+
+const statusBadge = computed(() => {
+  if (!tracking.value) return '正在加载';
+  if (tracking.value.status === 'delivered' || tracking.value.status === 'cancelled') return statusLabel.value;
+  if (!tracking.value.drone) return '暂无无人机轨迹';
+  return statusLabel.value;
+});
+
+const etaText = computed(() => {
+  if (!tracking.value) return '正在加载轨迹';
+  if (tracking.value.status === 'delivered') return '订单已送达';
+  if (tracking.value.status === 'cancelled') return '订单已取消';
+  if (!tracking.value.drone) return '等待无人机派单';
+  if (tracking.value.eta_minutes) return `预计 ${tracking.value.eta_minutes} 分钟后送达`;
+  return '正在配送中';
+});
+
+const orderLabel = computed(() => {
+  if (orderId.value) return `订单号: ${orderId.value}`;
+  return '订单轨迹';
+});
+
+function formatMetric(value: number | null | undefined, unit: string, digits = 1): string {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '--';
+  return `${Number(value).toFixed(digits)}${unit}`;
+}
+
+const altitudeText = computed(() => formatMetric(tracking.value?.drone?.altitude_m, 'm'));
+const speedText = computed(() => formatMetric(tracking.value?.drone?.speed_mps, 'm/s'));
+const temperatureText = computed(() => formatMetric(tracking.value?.temperature_c, '℃'));
+
+const detailTitle = computed(() => {
+  if (!tracking.value) return '正在加载轨迹';
+  if (tracking.value.status === 'delivered') return '订单已送达';
+  if (tracking.value.status === 'cancelled') return '订单已取消';
+  if (!tracking.value.drone) return '等待无人机派单';
+  return '正在为您极速派送';
+});
+
+const detailDesc = computed(() => {
+  if (!tracking.value) return '正在获取实时数据';
+  const droneId = tracking.value.drone?.drone_id;
+  if (!droneId) return '系统正在分配无人机或生成航线';
+  const pointCount = tracking.value.route?.length || 0;
+  return pointCount
+    ? `无人机 #${droneId} 已生成航线，共 ${pointCount} 个节点`
+    : `无人机 #${droneId} 正在配送中`;
+});
+
+function formatTime(value?: string | null): string {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+const timeline = computed(() => {
+  if (!tracking.value) return [{ state: '暂无轨迹信息', time: '' }];
+  const items: Array<{ state: string; time: string }> = [];
+  if (tracking.value.last_update) {
+    items.push({ state: statusLabel.value, time: formatTime(tracking.value.last_update) });
+  }
+  for (const alert of tracking.value.alerts || []) {
+    items.push({ state: alert.message || '温控异常提醒', time: formatTime(alert.created_at) });
+  }
+  if (!items.length) items.push({ state: '暂无轨迹信息', time: '' });
+  return items;
+});
+
+async function loadTracking() {
+  if (!orderId.value) return;
+  try {
+    tracking.value = await getOrderTracking(orderId.value);
+  } catch (e) {
+    console.error('加载轨迹失败:', e);
+  }
+}
 
 onMounted(() => {
   const info = uni.getSystemInfoSync();
   statusBarHeight.value = info.statusBarHeight || 0;
+});
+
+onLoad((options: any) => {
+  const id = options?.orderId || options?.id;
+  if (id) orderId.value = Number(id);
+  loadTracking();
+});
+
+onShow(() => {
+  loadTracking();
 });
 
 function goBack() {

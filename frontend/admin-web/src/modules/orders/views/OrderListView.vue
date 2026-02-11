@@ -92,7 +92,7 @@ onMounted(() => {
             <el-select v-model="filters.status" placeholder="订单状态" @change="load" class="status-select">
               <el-option v-for="s in statusOptions" :key="s.value" :label="s.label" :value="s.value" />
             </el-select>
-            <el-button :icon="Icons.Refresh" @click="load" circle />
+            <el-button class="btn-refresh" :icon="Icons.Refresh" @click="load" circle />
           </div>
         </div>
       </template>
@@ -143,9 +143,9 @@ onMounted(() => {
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="100" fixed="right" align="center">
+        <el-table-column label="操作" width="120" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button link type="primary" :icon="Icons.ArrowRight" @click="openDetail(row)">详情</el-button>
+            <el-button class="btn-edit" size="small" :icon="Icons.ArrowRight" @click="openDetail(row)">详情</el-button>
           </template>
         </el-table-column>
       </el-table>

@@ -82,12 +82,12 @@
         </view>
 
         <view v-if="loading" class="loading-more">加载中...</view>
-        <view v-if="!hasMore && orderList.length > 0" class="no-more">没有更多了</view>
+        <view v-if="!hasMore && orderList.length > 0" class="no-more">没有更多啦</view>
       </view>
 
       <!-- Empty State -->
       <view v-else class="empty-state">
-        <text class="empty-icon">📦</text>
+        <text class="empty-icon">🧾</text>
         <text class="empty-text">暂无{{ currentStatus === 'all' ? '' : getStatusText(currentStatus) }}订单</text>
         <button class="btn-go-shop" @click="goToShop">去逛逛</button>
       </view>
@@ -97,7 +97,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { onLoad, onShow } from '@dcloudio/uni-app';
 import { getAppConfig } from '@/api/app-config';
 import { confirmOrder, getOrderList, type Order } from '@/api/order';
 import { getUserSummary } from '@/api/user';
@@ -111,6 +111,7 @@ const refreshing = ref(false);
 const hasMore = ref(true);
 const page = ref(1);
 const pageSize = 10;
+const promptedLogin = ref(false);
 
 const statusTabs = ref<Array<{ label: string; value: string; count: number }>>([]);
 const statusMap = ref<Record<string, { text: string; color: string }>>({});
@@ -149,13 +150,42 @@ function applyCounts(counts: Record<string, number>, total = 0) {
   });
 }
 
+function ensureLogin(): boolean {
+  if (isLoggedIn()) return true;
+  orderList.value = [];
+  if (promptedLogin.value) return false;
+  promptedLogin.value = true;
+  uni.showModal({
+    title: '提示',
+    content: '请登录后查看订单',
+    confirmText: '去登录',
+    success: (res) => {
+      promptedLogin.value = false;
+      if (res.confirm) {
+        uni.navigateTo({ url: '/pages/auth/login' });
+      } else {
+        uni.switchTab({ url: '/pages/index/index' });
+      }
+    },
+  });
+  return false;
+}
+
 onLoad((options: any) => {
   if (options.status) {
     currentStatus.value = options.status;
   }
   const info = uni.getSystemInfoSync();
   statusBarHeight.value = info.statusBarHeight || 0;
-  fetchOrders();
+  if (ensureLogin()) {
+    fetchOrders();
+  }
+});
+
+onShow(() => {
+  if (!ensureLogin()) return;
+  fetchOrders(true);
+  loadCounts();
 });
 
 onMounted(async () => {
@@ -178,6 +208,7 @@ function formatTime(timeStr: string): string {
 }
 
 async function fetchOrders(isRefresh = false) {
+  if (!isLoggedIn()) return;
   if (loading.value) return;
   loading.value = true;
 

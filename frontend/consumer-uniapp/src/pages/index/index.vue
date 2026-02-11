@@ -44,6 +44,26 @@
       </swiper>
     </view>
 
+
+    <!-- Campaigns -->
+    <view v-if="campaigns.length" class="campaign-section">
+      <view class="section-title-box">
+        <view class="title-left">
+          <view class="accent-line"></view>
+          <text class="title">活动推荐</text>
+        </view>
+      </view>
+      <view class="campaign-list">
+        <view v-for="c in campaigns" :key="c.id" class="campaign-card">
+          <view class="campaign-main">
+            <text class="campaign-name">{{ c.name }}</text>
+            <text class="campaign-desc">{{ c.description || '暂无描述' }}</text>
+          </view>
+          <text class="campaign-time">{{ formatCampaignTime(c) }}</text>
+        </view>
+      </view>
+    </view>
+
     <!-- Categories: Premium Rounded Cards -->
     <view class="cate-container">
       <scroll-view class="cate-scroll" scroll-x shows-horizontal-scroll-indicator="false">
@@ -115,12 +135,14 @@ import LaccCard from '@/components/LaccCard.vue';
 import { useSystemInfo } from '@/hooks/useSystemInfo';
 import { getAppConfig, type AppConfig } from '@/api/app-config';
 import { getCategories, getProducts, type Product, type ProductCategory } from '@/api/product';
+import { getCampaigns, type MarketingCampaign } from '@/api/marketing';
 import { addToCart } from '@/utils/cart';
 
 const { statusBarHeight } = useSystemInfo();
 
 const loading = ref(false);
 const products = ref<Product[]>([]);
+const campaigns = ref<MarketingCampaign[]>([]);
 
 const appConfig = ref<AppConfig | null>(null);
 const brand = ref({ title: 'LACC', subtitle: '' });
@@ -193,6 +215,31 @@ async function loadProducts() {
   }
 }
 
+async function loadCampaigns() {
+  try {
+    const data = await getCampaigns();
+    campaigns.value = data;
+  } catch (error) {
+    console.error('Failed to load campaigns:', error);
+  }
+}
+
+function formatCampaignTime(campaign: MarketingCampaign) {
+  const fmt = (value?: string | null) => {
+    if (!value) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return value;
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${mm}.${dd}`;
+  };
+  if (campaign.start_at || campaign.end_at) {
+    return `${fmt(campaign.start_at)} - ${fmt(campaign.end_at)}`;
+  }
+  return '活动进行中';
+}
+
+
 function handleAddToCart(product: Product) {
   addToCart(product, 1);
   uni.showToast({ title: '宸插姞鍏ヨ喘鐗╄溅', icon: 'none' });
@@ -215,6 +262,7 @@ onMounted(async () => {
   await loadConfig();
   await loadCategories();
   await loadProducts();
+  await loadCampaigns();
 });
 </script>
 
@@ -366,6 +414,46 @@ onMounted(async () => {
       filter: blur(1px);
     }
   }
+}
+
+
+.campaign-section {
+  padding: 0 40rpx 20rpx;
+}
+
+.campaign-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.campaign-card {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 12rpx 24rpx rgba(15, 23, 42, 0.06);
+}
+
+.campaign-name {
+  font-size: 30rpx;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.campaign-desc {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #94a3b8;
+}
+
+.campaign-time {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #6366f1;
 }
 
 .cate-container {

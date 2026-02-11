@@ -13,12 +13,40 @@ export interface CartItem {
 
 const CART_KEY = 'shopping_cart';
 
+function getCurrentUserId(): string | null {
+    const userInfo = uni.getStorageSync('userInfo');
+    const userId = userInfo?.id ?? userInfo?.user_id ?? userInfo?.userId;
+    if (userId === undefined || userId === null || userId === '') return null;
+    return String(userId);
+}
+
+function getCartStorageKey(): string {
+    const userId = getCurrentUserId();
+    return userId ? `${CART_KEY}:user:${userId}` : `${CART_KEY}:guest`;
+}
+
+function normalizeCart(value: any): CartItem[] {
+    return Array.isArray(value) ? value : [];
+}
+
 /**
  * 获取购物车
  */
 export function getCart(): CartItem[] {
-    const cart = uni.getStorageSync(CART_KEY);
-    return cart || [];
+    const key = getCartStorageKey();
+    const cart = normalizeCart(uni.getStorageSync(key));
+    if (cart.length) return cart;
+
+    const legacy = normalizeCart(uni.getStorageSync(CART_KEY));
+    if (legacy.length) {
+        uni.setStorageSync(key, legacy);
+        if (key !== CART_KEY) {
+            uni.removeStorageSync(CART_KEY);
+        }
+        return legacy;
+    }
+
+    return [];
 }
 
 /**
@@ -32,7 +60,8 @@ export function getCartItems(): CartItem[] {
  * 保存购物车
  */
 function saveCart(cart: CartItem[]): void {
-    uni.setStorageSync(CART_KEY, cart);
+    const key = getCartStorageKey();
+    uni.setStorageSync(key, cart);
 }
 
 /**

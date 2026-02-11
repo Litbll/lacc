@@ -149,8 +149,8 @@ onMounted(refresh)
         <el-input v-model="filters.search" placeholder="搜索分类编码/名称" clearable style="width: 240px" />
       </div>
       <div class="toolbar__right">
-        <el-button :icon="Icons.Refresh" @click="refresh">刷新</el-button>
-        <el-button type="primary" :icon="Icons.Plus" :disabled="!canManage" @click="openCreate">新建分类</el-button>
+        <el-button class="btn-refresh" :icon="Icons.Refresh" @click="refresh">刷新</el-button>
+        <el-button class="btn-new" :icon="Icons.Plus" :disabled="!canManage" @click="openCreate">新建分类</el-button>
       </div>
     </div>
 
@@ -173,13 +173,13 @@ onMounted(refresh)
             {{ dayjs(row.updated_at).format('YYYY-MM-DD HH:mm:ss') }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right" align="center">
+        <el-table-column label="操作" width="220" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button link type="warning" :disabled="!canManage" @click="toggleActive(row)">
+            <el-button size="small" type="primary" @click="openEdit(row)">编辑</el-button>
+            <el-button size="small" type="warning" :disabled="!canManage" @click="toggleActive(row)">
               {{ row.is_active ? '停用' : '启用' }}
             </el-button>
-            <el-button link type="danger" :disabled="!canManage" @click="removeRow(row)">删除</el-button>
+            <el-button size="small" type="danger" :disabled="!canManage" @click="removeRow(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

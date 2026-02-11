@@ -236,12 +236,12 @@ async def metrics(
     )
 
     trends = {
-        "drones_total": _trend(drones_new_7d, drones_prev_7d, "?? 7 ???"),
-        "drones_in_flight": _trend(active_flight_5m, active_flight_prev_5m, "?? 5 ??"),
-        "orders_total": _trend(orders_24h, orders_prev_24h, "?? 24 ??"),
-        "alerts_unacknowledged": _trend(alerts_24h, alerts_prev_24h, "?? 24 ??"),
-        "sales_total": _trend(sales_7d, sales_prev_7d, "?? 7 ?"),
-        "on_time_rate": _trend(on_time_rate, on_time_rate_prev, "?? 7 ?"),
+        "drones_total": _trend(drones_new_7d, drones_prev_7d, "较前 7 天"),
+        "drones_in_flight": _trend(active_flight_5m, active_flight_prev_5m, "较前 5 分钟"),
+        "orders_total": _trend(orders_24h, orders_prev_24h, "较前 24 小时"),
+        "alerts_unacknowledged": _trend(alerts_24h, alerts_prev_24h, "较前 24 小时"),
+        "sales_total": _trend(sales_7d, sales_prev_7d, "较前 7 天"),
+        "on_time_rate": _trend(on_time_rate, on_time_rate_prev, "较前 7 天"),
     }
 
     # Series: orders hourly (last 24h)

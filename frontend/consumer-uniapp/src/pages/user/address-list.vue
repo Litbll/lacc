@@ -6,10 +6,11 @@
         <view 
           v-for="address in addressList" 
           :key="address.id" 
-          class="address-card"
+          class="address-card glass shadow-sm pressable"
           :class="{ default: address.is_default === 'Y' }"
+          @click="selectAddress(address)"
         >
-          <view class="address-main" @click="selectAddress(address)">
+          <view class="address-main">
             <view class="user-info">
               <text class="name">{{ address.name }}</text>
               <text class="phone">{{ maskPhone(address.phone) }}</text>
@@ -21,11 +22,11 @@
             </view>
           </view>
           <view class="address-actions">
-            <view class="action-btn" @click.stop="editAddress(address)">
-              <uni-icons type="compose" size="18" color="#64748b"></uni-icons>
+            <view class="action-btn edit glass-btn" @click.stop="editAddress(address)">
+              <uni-icons type="compose" size="16" color="#64748b"></uni-icons>
             </view>
-            <view class="action-btn" @click.stop="deleteAddress(address)">
-              <uni-icons type="trash" size="18" color="#f43f5e"></uni-icons>
+            <view class="action-btn delete glass-btn" @click.stop="deleteAddress(address)">
+              <uni-icons type="trash" size="16" color="#f43f5e"></uni-icons>
             </view>
           </view>
         </view>
@@ -33,7 +34,7 @@
 
       <!-- Empty State -->
       <view v-else class="empty-state">
-        <text class="empty-icon">📍</text>
+        <text class="empty-icon">📭</text>
         <text class="empty-text">暂无收货地址</text>
         <text class="empty-sub">添加地址，享受便捷的冷链配送服务</text>
       </view>
@@ -51,14 +52,23 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { onShow } from '@dcloudio/uni-app';
+import { onShow, onLoad, getOpenerEventChannel } from '@dcloudio/uni-app';
 import { getAddressList, deleteAddress as deleteAddressApi, type Address } from '@/api/address';
 
 const addressList = ref<Address[]>([]);
 const loading = ref(false);
+const selectMode = ref(false);
+const eventChannel = ref<any>(null);
 
 onMounted(() => {
   loadAddresses();
+});
+
+onLoad((options: any) => {
+  selectMode.value = options?.select === '1' || options?.select === 'true';
+  if (selectMode.value) {
+    eventChannel.value = getOpenerEventChannel();
+  }
 });
 
 onShow(() => {
@@ -84,13 +94,12 @@ function maskPhone(phone: string): string {
 }
 
 function selectAddress(address: Address) {
-  // 如果是选择模式，返回地址
-  const pages = getCurrentPages();
-  const prevPage = pages[pages.length - 2];
-  if (prevPage && (prevPage as any).$vm && (prevPage as any).$vm.selectedAddress !== undefined) {
-    (prevPage as any).$vm.selectedAddress = address;
-    uni.navigateBack();
+  if (!selectMode.value) return;
+  if (eventChannel.value) {
+    eventChannel.value.emit('selectAddress', address);
   }
+  uni.setStorageSync('checkoutAddress', address);
+  uni.navigateBack();
 }
 
 function addAddress() {
@@ -135,17 +144,22 @@ function deleteAddress(address: Address) {
 
   .list-content {
     .address-card {
-      background: #fff;
-      border-radius: 24rpx;
-      padding: 30rpx;
-      margin-bottom: 20rpx;
+      border-radius: 44rpx;
+      padding: 40rpx;
+      margin-bottom: 24rpx;
       display: flex;
-      align-items: flex-start;
-      box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.03);
+      align-items: center;
+      transition: all 0.2s ease;
       border: 2rpx solid transparent;
 
       &.default {
         border-color: #6366f1;
+        background: rgba(99, 102, 241, 0.02);
+      }
+
+      &:active {
+        transform: scale(0.98);
+        filter: brightness(0.95);
       }
 
       .address-main {
@@ -157,24 +171,26 @@ function deleteAddress(address: Address) {
           margin-bottom: 12rpx;
 
           .name {
-            font-size: 30rpx;
-            font-weight: 700;
-            color: #1e293b;
+            font-size: 32rpx;
+            font-weight: 800;
+            color: #1e1b4b;
             margin-right: 20rpx;
           }
 
           .phone {
             font-size: 26rpx;
             color: #64748b;
+            font-weight: 600;
           }
 
           .default-tag {
             margin-left: 16rpx;
             padding: 4rpx 12rpx;
-            background: rgba(99, 102, 241, 0.1);
-            color: #6366f1;
-            font-size: 20rpx;
+            background: #6366f1;
+            color: #fff;
+            font-size: 18rpx;
             border-radius: 8rpx;
+            font-weight: 700;
           }
 
           .address-tag {
@@ -182,15 +198,17 @@ function deleteAddress(address: Address) {
             padding: 4rpx 12rpx;
             background: #f1f5f9;
             color: #64748b;
-            font-size: 20rpx;
+            font-size: 18rpx;
             border-radius: 8rpx;
+            font-weight: 700;
           }
         }
 
         .address-detail {
           font-size: 26rpx;
-          color: #475569;
-          line-height: 1.6;
+          color: #94a3b8;
+          font-weight: 600;
+          line-height: 1.5;
         }
       }
 
@@ -199,14 +217,32 @@ function deleteAddress(address: Address) {
         gap: 20rpx;
         margin-left: 20rpx;
 
-        .action-btn {
-          width: 56rpx;
-          height: 56rpx;
-          border-radius: 28rpx;
-          background: #f8fafc;
+        .glass-btn {
+          width: 72rpx;
+          height: 72rpx;
+          border-radius: 24rpx;
+          background: rgba(255, 255, 255, 0.6);
+          backdrop-filter: blur(8px);
           display: flex;
           align-items: center;
           justify-content: center;
+          border: 1px solid rgba(255, 255, 255, 0.6);
+          box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.03);
+          transition: all 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+
+          &:active {
+            transform: scale(0.9);
+          }
+
+          &.edit:active {
+            box-shadow: 0 0 20rpx rgba(99, 102, 241, 0.3);
+            border-color: rgba(99, 102, 241, 0.4);
+          }
+
+          &.delete:active {
+            box-shadow: 0 0 20rpx rgba(244, 63, 94, 0.3);
+            border-color: rgba(244, 63, 94, 0.4);
+          }
         }
       }
     }

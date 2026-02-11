@@ -8,8 +8,8 @@
         </view>
         
         <view class="form-item">
-          <text class="label">手机号码</text>
-          <input v-model="form.phone" type="number" placeholder="请输入手机号码" maxlength="11" />
+          <text class="label">手机号</text>
+          <input v-model="form.phone" type="number" placeholder="请输入手机号" maxlength="11" />
         </view>
         
         <view class="form-item" @click="showRegionPicker">
@@ -24,7 +24,7 @@
         
         <view class="form-item">
           <text class="label">详细地址</text>
-          <textarea v-model="form.detail" placeholder="请输入街道、楼牌号等详细地址" maxlength="100" />
+          <textarea v-model="form.detail" placeholder="请输入街道、楼栋号等详细地址" maxlength="100" />
         </view>
         
         <view class="form-item">
@@ -57,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import { createAddress, updateAddress, getAddressList, type Address, type AddressCreate } from '@/api/address';
 
@@ -93,7 +93,7 @@ async function loadAddressData(id: number) {
       form.value = {
         name: address.name,
         phone: address.phone,
-        province: address.province,
+        province: address.province || '山东省',
         city: address.city,
         district: address.district,
         detail: address.detail,
@@ -118,6 +118,7 @@ function showRegionPicker() {
         { city: '济南市', district: '历城区' },
       ];
       const selected = regions[res.tapIndex];
+      form.value.province = '山东省';
       form.value.city = selected.city;
       form.value.district = selected.district;
     }
@@ -130,7 +131,7 @@ async function submitForm() {
     return;
   }
   if (!form.value.phone || form.value.phone.length !== 11) {
-    uni.showToast({ title: '请输入正确的手机号码', icon: 'none' });
+    uni.showToast({ title: '请输入正确的手机号', icon: 'none' });
     return;
   }
   if (!form.value.city) {

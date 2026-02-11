@@ -11,9 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from app.core.rbac import require_permissions
 from app.core.security import get_current_user
 from app.db.session import get_db
-from app.db.tables import coupon_issues, coupon_templates, marketing_campaigns
+from app.db.tables import coupon_issues, coupon_templates, marketing_campaigns, users
 
 router_admin = APIRouter(prefix="/admin/marketing", tags=["营销管理"])
+router_public = APIRouter(prefix="/marketing", tags=["营销"])
 router = APIRouter(prefix="/coupons", tags=["优惠券"])
 
 DEFAULT_EXPIRE_DAYS = 30
@@ -60,6 +61,11 @@ class CouponTemplateUpdate(BaseModel):
     start_at: datetime | None = None
     end_at: datetime | None = None
     status: str | None = Field(None, max_length=16)
+
+
+class CouponIssueCreate(BaseModel):
+    user_id: int
+    expires_at: datetime | None = None
 
 
 @router_admin.get("/campaigns")
@@ -181,6 +187,75 @@ async def list_coupon_issues(
         await conn.execute(
             select(coupon_issues).where(coupon_issues.c.template_id == template_id).order_by(coupon_issues.c.id.desc())
         )
+    ).mappings().all()
+    return {"ok": True, "data": jsonable_encoder(rows)}
+
+
+@router_admin.post("/coupons/{template_id}/issues")
+async def issue_coupon(
+    template_id: int,
+    payload: CouponIssueCreate,
+    _ctx=Depends(require_permissions(["marketing:coupon:manage"])),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    now = datetime.utcnow()
+    template = (
+        await conn.execute(select(coupon_templates).where(coupon_templates.c.id == template_id))
+    ).mappings().first()
+    if not template:
+        raise HTTPException(status_code=404, detail="优惠券不存在")
+    if template["status"] != "active":
+        raise HTTPException(status_code=409, detail="优惠券未启用")
+
+    user_row = (await conn.execute(select(users.c.id).where(users.c.id == payload.user_id))).first()
+    if not user_row:
+        raise HTTPException(status_code=404, detail="用户不存在")
+
+    if template.get("total_limit") is not None and int(template["issued_count"]) >= int(template["total_limit"]):
+        raise HTTPException(status_code=409, detail="优惠券已领完")
+
+    if template.get("per_user_limit") is not None:
+        cnt = (
+            await conn.execute(
+                select(func.count(coupon_issues.c.id)).where(
+                    coupon_issues.c.template_id == template_id, coupon_issues.c.user_id == payload.user_id
+                )
+            )
+        ).scalar()
+        if int(cnt or 0) >= int(template["per_user_limit"]):
+            raise HTTPException(status_code=409, detail="超过单人领取上限")
+
+    expires_at = payload.expires_at or template.get("end_at") or (now + timedelta(days=DEFAULT_EXPIRE_DAYS))
+    res = await conn.execute(
+        insert(coupon_issues).values(
+            template_id=template_id,
+            user_id=int(payload.user_id),
+            status="unused",
+            issued_at=now,
+            expires_at=expires_at,
+        )
+    )
+    await conn.execute(
+        update(coupon_templates)
+        .where(coupon_templates.c.id == template_id)
+        .values(issued_count=coupon_templates.c.issued_count + 1)
+    )
+    row = (await conn.execute(select(coupon_issues).where(coupon_issues.c.id == res.lastrowid))).mappings().first()
+    return {"ok": True, "data": jsonable_encoder(row)}
+
+
+@router_public.get("/campaigns")
+async def list_public_campaigns(
+    limit: int = 20,
+    offset: int = 0,
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    now = datetime.utcnow()
+    query = select(marketing_campaigns).where(marketing_campaigns.c.status == "active")
+    query = query.where((marketing_campaigns.c.start_at.is_(None)) | (marketing_campaigns.c.start_at <= now))
+    query = query.where((marketing_campaigns.c.end_at.is_(None)) | (marketing_campaigns.c.end_at >= now))
+    rows = (
+        await conn.execute(query.order_by(marketing_campaigns.c.start_at.desc()).offset(offset).limit(limit))
     ).mappings().all()
     return {"ok": True, "data": jsonable_encoder(rows)}
 

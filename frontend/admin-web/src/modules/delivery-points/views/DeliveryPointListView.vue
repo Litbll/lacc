@@ -172,8 +172,8 @@ onMounted(async () => {
             <el-select v-model="filters.status" placeholder="状态筛选" style="width: 180px" @change="load">
               <el-option v-for="s in statusFilterOptions" :key="s.value" :label="s.label" :value="s.value" />
             </el-select>
-          <el-button @click="load">刷新</el-button>
-          <el-button type="primary" :disabled="!canManage" @click="openCreate">新建</el-button>
+          <el-button class="btn-refresh" @click="load">刷新</el-button>
+          <el-button class="btn-new" :disabled="!canManage" @click="openCreate">新建</el-button>
         </div>
       </div>
     </template>
@@ -198,9 +198,9 @@ onMounted(async () => {
             {{ dayjs(row.updated_at).format('YYYY-MM-DD HH:mm:ss') }}
           </template>
         </el-table-column>
-      <el-table-column label="操作" width="120" fixed="right">
+      <el-table-column label="操作" width="140" fixed="right" align="center">
         <template #default="{ row }">
-          <el-button link type="primary" :disabled="!canManage" @click="openEdit(row)">编辑</el-button>
+          <el-button size="small" type="primary" :disabled="!canManage" @click="openEdit(row)">编辑</el-button>
         </template>
       </el-table-column>
       </el-table>

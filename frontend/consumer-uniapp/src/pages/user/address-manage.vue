@@ -119,11 +119,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { ref } from 'vue';
+import { onLoad, onShow } from '@dcloudio/uni-app';
+
+import {
+  getAddressList,
+  createAddress,
+  updateAddress,
+  deleteAddress as deleteAddressApi,
+  type Address as ApiAddress,
+} from '@/api/address';
+import { isLoggedIn } from '@/api/auth';
 
 interface Address {
-  id: string;
+  id: number;
   name: string;
   phone: string;
   province: string;
@@ -137,10 +146,10 @@ interface Address {
 const statusBarHeight = ref(0);
 const formPopup = ref<any>(null);
 const isEdit = ref(false);
-const currentEditId = ref('');
+const currentEditId = ref<number | null>(null);
 const selectMode = ref(false);
 
-const tagOptions = ['家', '公司', '学校', '其他'];
+const tagOptions = ['Home', 'Company', 'School', 'Other'];
 
 const form = ref({
   name: '',
@@ -150,34 +159,37 @@ const form = ref({
   district: '',
   detail: '',
   isDefault: false,
-  tag: ''
+  tag: '',
 });
 
-// 模拟地址数据
-const addressList = ref<Address[]>([
-  {
-    id: '1',
-    name: '张三',
-    phone: '13800138000',
-    province: '山东省',
-    city: '济南市',
-    district: '历下区',
-    detail: '经十路123号财富广场A座1801室',
-    isDefault: true,
-    tag: '公司'
-  },
-  {
-    id: '2',
-    name: '李四',
-    phone: '13900139000',
-    province: '山东省',
-    city: '济南市',
-    district: '市中区',
-    detail: '舜耕路45号雅居园小区3号楼2单元101',
-    isDefault: false,
-    tag: '家'
+const addressList = ref<Address[]>([]);
+
+function mapAddress(item: ApiAddress): Address {
+  return {
+    id: item.id,
+    name: item.name,
+    phone: item.phone,
+    province: item.province || '',
+    city: item.city,
+    district: item.district,
+    detail: item.detail,
+    isDefault: item.is_default === 'Y',
+    tag: item.tag || '',
+  };
+}
+
+async function loadAddresses() {
+  if (!isLoggedIn()) {
+    addressList.value = [];
+    return;
   }
-]);
+  try {
+    const data = await getAddressList();
+    addressList.value = data.map(mapAddress);
+  } catch (e) {
+    console.error('Failed to load addresses:', e);
+  }
+}
 
 onLoad((options: any) => {
   if (options.select) {
@@ -185,6 +197,11 @@ onLoad((options: any) => {
   }
   const info = uni.getSystemInfoSync();
   statusBarHeight.value = info.statusBarHeight || 0;
+  loadAddresses();
+});
+
+onShow(() => {
+  loadAddresses();
 });
 
 function maskPhone(phone: string): string {
@@ -209,7 +226,7 @@ function selectAddress(address: Address) {
 
 function addAddress() {
   isEdit.value = false;
-  currentEditId.value = '';
+  currentEditId.value = null;
   resetForm();
   formPopup.value?.open();
 }
@@ -232,18 +249,20 @@ function editAddress(address: Address) {
 
 function deleteAddress(address: Address) {
   uni.showModal({
-    title: '确认删除',
-    content: '确定要删除该地址吗？',
+    title: 'Delete address',
+    content: 'Are you sure you want to delete this address?',
     confirmColor: '#f43f5e',
-    success: (res) => {
+    success: async (res) => {
       if (res.confirm) {
-        const index = addressList.value.findIndex(item => item.id === address.id);
-        if (index > -1) {
-          addressList.value.splice(index, 1);
-          uni.showToast({ title: '已删除', icon: 'success' });
+        try {
+          await deleteAddressApi(address.id);
+          await loadAddresses();
+          uni.showToast({ title: 'Deleted', icon: 'success' });
+        } catch (e) {
+          uni.showToast({ title: 'Delete failed', icon: 'none' });
         }
       }
-    }
+    },
   });
 }
 
@@ -260,25 +279,25 @@ function resetForm() {
     district: '',
     detail: '',
     isDefault: false,
-    tag: ''
+    tag: '',
   };
 }
 
 function showRegionPicker() {
   uni.showActionSheet({
-    itemList: ['山东省 济南市 历下区', '山东省 济南市 市中区', '山东省 济南市 槐荫区', '山东省 济南市 天桥区'],
+    itemList: ['Shandong Jinan Lixia', 'Shandong Jinan Shizhong', 'Shandong Jinan Huaiyin', 'Shandong Jinan Tianqiao'],
     success: (res) => {
       const regions = [
-        ['山东省', '济南市', '历下区'],
-        ['山东省', '济南市', '市中区'],
-        ['山东省', '济南市', '槐荫区'],
-        ['山东省', '济南市', '天桥区']
+        ['Shandong', 'Jinan', 'Lixia'],
+        ['Shandong', 'Jinan', 'Shizhong'],
+        ['Shandong', 'Jinan', 'Huaiyin'],
+        ['Shandong', 'Jinan', 'Tianqiao'],
       ];
       const [province, city, district] = regions[res.tapIndex];
       form.value.province = province;
       form.value.city = city;
       form.value.district = district;
-    }
+    },
   });
 }
 
@@ -289,45 +308,48 @@ function onRegionChange(e: any) {
   form.value.district = district;
 }
 
-function submitForm() {
+async function submitForm() {
   if (!form.value.name.trim()) {
-    uni.showToast({ title: '请输入收货人姓名', icon: 'none' });
+    uni.showToast({ title: 'Enter recipient name', icon: 'none' });
     return;
   }
   if (!form.value.phone || form.value.phone.length !== 11) {
-    uni.showToast({ title: '请输入正确的手机号码', icon: 'none' });
+    uni.showToast({ title: 'Enter a valid phone number', icon: 'none' });
     return;
   }
   if (!form.value.province) {
-    uni.showToast({ title: '请选择所在地区', icon: 'none' });
+    uni.showToast({ title: 'Select a region', icon: 'none' });
     return;
   }
   if (!form.value.detail.trim()) {
-    uni.showToast({ title: '请输入详细地址', icon: 'none' });
+    uni.showToast({ title: 'Enter address detail', icon: 'none' });
     return;
   }
 
-  // 如果设为默认，取消其他默认
-  if (form.value.isDefault) {
-    addressList.value.forEach(item => item.isDefault = false);
-  }
+  const payload = {
+    name: form.value.name,
+    phone: form.value.phone,
+    province: form.value.province,
+    city: form.value.city,
+    district: form.value.district,
+    detail: form.value.detail,
+    tag: form.value.tag || undefined,
+    is_default: form.value.isDefault,
+  };
 
-  if (isEdit.value) {
-    const index = addressList.value.findIndex(item => item.id === currentEditId.value);
-    if (index > -1) {
-      addressList.value[index] = { ...form.value, id: currentEditId.value };
+  try {
+    if (isEdit.value && currentEditId.value) {
+      await updateAddress(currentEditId.value, payload);
+      uni.showToast({ title: 'Updated', icon: 'success' });
+    } else {
+      await createAddress(payload);
+      uni.showToast({ title: 'Created', icon: 'success' });
     }
-    uni.showToast({ title: '修改成功', icon: 'success' });
-  } else {
-    const newAddress: Address = {
-      ...form.value,
-      id: Date.now().toString()
-    };
-    addressList.value.push(newAddress);
-    uni.showToast({ title: '添加成功', icon: 'success' });
+    await loadAddresses();
+    closeForm();
+  } catch (e) {
+    uni.showToast({ title: 'Save failed', icon: 'none' });
   }
-
-  closeForm();
 }
 </script>
 

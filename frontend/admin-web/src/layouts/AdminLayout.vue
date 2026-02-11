@@ -113,8 +113,8 @@ function handleLogout() {
             </div>
             <template #dropdown>
               <el-dropdown-menu class="premium-dropdown">
-                <el-dropdown-item :icon="Icons.User">个人中心</el-dropdown-item>
-                <el-dropdown-item :icon="Icons.Setting">系统设置</el-dropdown-item>
+                <el-dropdown-item :icon="Icons.User" @click="router.push({ name: 'systemProfile' })">个人中心</el-dropdown-item>
+                <el-dropdown-item :icon="Icons.Setting" @click="router.push({ name: 'systemSettings' })">系统设置</el-dropdown-item>
                 <el-dropdown-item divided :icon="Icons.SwitchButton" @click="handleLogout" class="logout-item">
                   退出登录
                 </el-dropdown-item>
@@ -204,7 +204,7 @@ function handleLogout() {
 .menu {
   border-right: none;
   background: transparent;
-  padding: 12px 8px;
+  padding: 0 8px 12px;
   
   --el-menu-bg-color: transparent;
   --el-menu-text-color: #94a3b8;

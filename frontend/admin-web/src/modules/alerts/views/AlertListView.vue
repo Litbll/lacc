@@ -74,9 +74,9 @@ onMounted(load)
         </template>
       </el-table-column>
       <el-table-column prop="created_at" label="时间" min-width="180" />
-      <el-table-column label="操作" width="120" fixed="right">
+      <el-table-column label="操作" width="120" fixed="right" align="center">
         <template #default="{ row }">
-          <el-button link type="primary" :disabled="row.acknowledged || !canRead" @click="ack(row)">确认</el-button>
+          <el-button size="small" type="primary" :disabled="row.acknowledged || !canRead" @click="ack(row)">确认</el-button>
         </template>
       </el-table-column>
     </el-table>

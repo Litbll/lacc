@@ -34,6 +34,29 @@ const dataScopeMap = computed(() => {
   return map
 })
 
+const permissionGroupLabels: Record<string, string> = {
+  alert: '告警',
+  dashboard: '仪表盘',
+  delivery: '配送',
+  'delivery-point': '配送点',
+  drone: '无人机',
+  finance: '财务',
+  inventory: '库存',
+  market: '市场',
+  marketing: '营销',
+  membership: '会员',
+  order: '订单',
+  procurement: '采购',
+  product: '商品',
+  'product-category': '分类',
+  system: '系统',
+  warehouse: '仓储',
+}
+
+function groupLabel(key: string) {
+  return permissionGroupLabels[key] || '其他'
+}
+
 const permsGrouped = computed(() => {
   const groups: Record<string, PermissionItem[]> = {}
   for (const p of permissions.value) {
@@ -153,8 +176,8 @@ onMounted(refresh)
     <div class="toolbar">
       <div class="toolbar__left"></div>
       <div class="toolbar__right">
-        <el-button :icon="Icons.Refresh" @click="refresh">刷新</el-button>
-        <el-button v-if="canWrite" type="primary" :icon="Icons.Plus" @click="openCreate">新建角色</el-button>
+        <el-button class="btn-refresh" :icon="Icons.Refresh" @click="refresh">刷新</el-button>
+        <el-button v-if="canWrite" class="btn-new" :icon="Icons.Plus" @click="openCreate">新建角色</el-button>
       </div>
     </div>
 
@@ -222,10 +245,10 @@ onMounted(refresh)
         <el-form-item label="权限">
           <div class="perm-box">
             <div v-for="[g, items] in permsGrouped" :key="g" class="perm-group">
-              <div class="perm-group__title">{{ g }}</div>
+              <div class="perm-group__title">{{ groupLabel(g) }}</div>
               <el-checkbox-group v-model="checkedPerms">
                 <el-checkbox v-for="p in items" :key="p.code" :label="p.code">
-                  {{ p.name }}（{{ p.code }}）
+                  {{ p.name }}
                 </el-checkbox>
               </el-checkbox-group>
             </div>
@@ -278,16 +301,5 @@ onMounted(refresh)
     margin-top: 12px;
   }
 }
-
-.btn-edit {
-  border-radius: 999px;
-  padding: 0 12px;
-}
-
-.btn-delete {
-  border-radius: 999px;
-  padding: 0 12px;
-  border-color: rgba(239, 68, 68, 0.2);
-  color: #ef4444;
-}
 </style>
+

@@ -114,13 +114,14 @@ import { useSystemInfo } from '@/hooks/useSystemInfo';
 import { getAppConfig, type AppConfig } from '@/api/app-config';
 import { getUserInfo, isLoggedIn, logout, type User } from '@/api/auth';
 import { getUserSummary, type UserSummary } from '@/api/user';
-import { getMyMembership, type Membership } from '@/api/membership';
+import { getMyMembership, getMembershipTiers, type Membership, type MembershipTier } from '@/api/membership';
 import { getMyAvatarUrl, uploadMyAvatar } from '@/api/files';
 
 const { statusBarHeight } = useSystemInfo();
 
 const userInfo = ref<User | null>(null);
 const membership = ref<Membership | null>(null);
+const membershipTiers = ref<MembershipTier[]>([]);
 const avatarUrl = ref<string>('');
 const stats = ref({ balance: 0.0, coupons: 0, points: 0 });
 const appConfig = ref<AppConfig | null>(null);
@@ -147,10 +148,18 @@ const displayName = computed(() => {
   return userInfo.value.name || userInfo.value.phone;
 });
 
+const tierLabelMap = computed(() => {
+  const map: Record<string, string> = {};
+  for (const tier of membershipTiers.value) {
+    map[tier.code] = tier.name;
+  }
+  return Object.keys(map).length ? map : tierLabels.value;
+});
+
 const tierLabel = computed(() => {
   if (membership.value?.tier_name) return membership.value.tier_name;
   const tier = membership.value?.tier ?? '';
-  return tierLabels.value[tier] ?? '普通会员';
+  return tierLabelMap.value[tier] ?? '普通会员';
 });
 
 const balanceText = computed(() => (stats.value.balance || 0).toFixed(1));
@@ -176,6 +185,14 @@ async function loadConfig() {
     avatarEmojis.value = config.user_center?.avatar_emojis || [];
   } catch (e) {
     console.error('Failed to load app config:', e);
+  }
+}
+
+async function loadMembershipTiers() {
+  try {
+    membershipTiers.value = await getMembershipTiers();
+  } catch (e) {
+    console.error('Failed to load membership tiers:', e);
   }
 }
 
@@ -260,6 +277,7 @@ async function handleAvatarClick() {
 onShow(() => refreshUserContext());
 onMounted(() => {
   loadConfig();
+  loadMembershipTiers();
   refreshUserContext();
 });
 </script>

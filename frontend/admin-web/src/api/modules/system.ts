@@ -1,10 +1,13 @@
 import { http } from '@/api/http'
-import type { ApiEnvelope, ConsumerUser, Department, Employee, Role } from '@/api/types'
+import type { AdminAccount, ApiEnvelope, ConsumerUser, Department, Employee, Role } from '@/api/types'
 
 export type DepartmentCreate = { name: string; parent_id?: number | null }
 export type RoleCreate = { code: string; name: string; description?: string | null; data_scope?: string }
 export type RoleUpdate = { name?: string; description?: string | null; data_scope?: string }
 export type RolePermissionsUpdate = { permission_codes: string[] }
+export type AdminProfileUpdate = { display_name?: string | null }
+export type AdminPasswordUpdate = { current_password: string; new_password: string }
+export type AppConfigPayload = Record<string, any>
 
 export type EmployeeCreate = {
   username: string
@@ -84,5 +87,22 @@ export const systemApi = {
   },
   async resetConsumerPassword(userId: number, password: string): Promise<void> {
     await http.post<ApiEnvelope<{ id: number }>>(`/api/v1/admin/consumers/${userId}/reset-password`, { password })
+  },
+
+  async updateMe(payload: AdminProfileUpdate): Promise<AdminAccount> {
+    const resp = await http.patch<ApiEnvelope<AdminAccount>>('/api/v1/admin/me', payload)
+    return resp.data.data
+  },
+  async updateMyPassword(payload: AdminPasswordUpdate): Promise<void> {
+    await http.post<ApiEnvelope<{ id: number }>>('/api/v1/admin/me/password', payload)
+  },
+
+  async getAdminConfig(): Promise<AppConfigPayload> {
+    const resp = await http.get<ApiEnvelope<AppConfigPayload>>('/api/v1/admin/app/config')
+    return resp.data.data
+  },
+  async updateAdminConfig(payload: AppConfigPayload): Promise<AppConfigPayload> {
+    const resp = await http.put<ApiEnvelope<AppConfigPayload>>('/api/v1/admin/app/config', { payload })
+    return resp.data.data
   },
 }

@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from typing import List, Optional
 from datetime import datetime
 
+from app.core.security import get_current_user
 from app.db.session import get_db
 from app.db.tables import addresses
 
@@ -19,6 +20,8 @@ class AddressCreate(BaseModel):
     city: str
     district: str
     detail: str
+    lat: float | None = None
+    lng: float | None = None
     tag: Optional[str] = None
     is_default: bool = False
 
@@ -30,6 +33,8 @@ class AddressUpdate(BaseModel):
     city: Optional[str] = None
     district: Optional[str] = None
     detail: Optional[str] = None
+    lat: float | None = None
+    lng: float | None = None
     tag: Optional[str] = None
     is_default: Optional[bool] = None
 
@@ -53,67 +58,84 @@ class AddressOut(BaseModel):
 
 
 @router.get("", response_model=dict)
-async def get_addresses(conn: AsyncConnection = Depends(get_db)) -> dict:
+async def get_addresses(
+    user: dict = Depends(get_current_user),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
     """获取当前用户的所有地址"""
     result = await conn.execute(
-        select(addresses).order_by(addresses.c.is_default.desc(), addresses.c.created_at.desc())
+        select(addresses)
+        .where(addresses.c.user_id == int(user["id"]))
+        .order_by(addresses.c.is_default.desc(), addresses.c.created_at.desc())
     )
     rows = result.mappings().all()
     return {"ok": True, "data": [jsonable_encoder(dict(row)) for row in rows]}
 
 
 @router.post("", response_model=dict)
-async def create_address(payload: AddressCreate, conn: AsyncConnection = Depends(get_db)) -> dict:
-    """创建新地址"""
-    # 如果设为默认地址，先将其他地址设为非默认
+async def create_address(
+    payload: AddressCreate,
+    user: dict = Depends(get_current_user),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    """Create address."""
     if payload.is_default:
         await conn.execute(
-            update(addresses).where(addresses.c.is_default == "Y").values(is_default="N")
+            update(addresses)
+            .where(addresses.c.user_id == int(user["id"]), addresses.c.is_default == "Y")
+            .values(is_default="N")
         )
-    
+
+    lat = payload.lat if payload.lat is not None else 36.65
+    lng = payload.lng if payload.lng is not None else 117.0
+
     res = await conn.execute(
         insert(addresses).values(
-            user_id=1,  # TODO: 从token获取当前用户ID
+            user_id=int(user["id"]),
             name=payload.name,
             phone=payload.phone,
             province=payload.province,
             city=payload.city,
             district=payload.district,
             detail=payload.detail,
-            lat=36.65,  # 默认济南坐标
-            lng=117.0,
+            tag=payload.tag,
+            lat=lat,
+            lng=lng,
             is_default="Y" if payload.is_default else "N",
-            created_at=datetime.now(),
-            updated_at=datetime.now(),
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow(),
         )
     )
     address_id = res.lastrowid
-    
-    # 返回创建的地址
-    result = await conn.execute(select(addresses).where(addresses.c.id == address_id))
+
+    result = await conn.execute(
+        select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"]))
+    )
     row = result.mappings().first()
     return {"ok": True, "data": jsonable_encoder(dict(row))}
 
 
 @router.put("/{address_id}", response_model=dict)
 async def update_address(
-    address_id: int, 
-    payload: AddressUpdate, 
-    conn: AsyncConnection = Depends(get_db)
+    address_id: int,
+    payload: AddressUpdate,
+    user: dict = Depends(get_current_user),
+    conn: AsyncConnection = Depends(get_db),
 ) -> dict:
-    """更新地址"""
-    # 检查地址是否存在
-    result = await conn.execute(select(addresses).where(addresses.c.id == address_id))
+    """Update address."""
+    result = await conn.execute(
+        select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"]))
+    )
     if not result.first():
         raise HTTPException(status_code=404, detail="Address not found")
-    
-    # 如果设为默认地址，先将其他地址设为非默认
+
     if payload.is_default:
         await conn.execute(
-            update(addresses).where(addresses.c.is_default == "Y").values(is_default="N")
+            update(addresses)
+            .where(addresses.c.user_id == int(user["id"]), addresses.c.is_default == "Y")
+            .values(is_default="N")
         )
-    
-    # 构建更新数据
+
     update_data = {}
     if payload.name is not None:
         update_data["name"] = payload.name
@@ -127,26 +149,37 @@ async def update_address(
         update_data["district"] = payload.district
     if payload.detail is not None:
         update_data["detail"] = payload.detail
+    if payload.tag is not None:
+        update_data["tag"] = payload.tag
+    if payload.lat is not None:
+        update_data["lat"] = payload.lat
+    if payload.lng is not None:
+        update_data["lng"] = payload.lng
     if payload.is_default is not None:
         update_data["is_default"] = "Y" if payload.is_default else "N"
-    
+
     if update_data:
-        update_data["updated_at"] = datetime.now()
+        update_data["updated_at"] = datetime.utcnow()
         await conn.execute(
             update(addresses).where(addresses.c.id == address_id).values(**update_data)
         )
-    
-    # 返回更新后的地址
-    result = await conn.execute(select(addresses).where(addresses.c.id == address_id))
+
+    result = await conn.execute(
+        select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"]))
+    )
     row = result.mappings().first()
     return {"ok": True, "data": jsonable_encoder(dict(row))}
 
 
 @router.delete("/{address_id}", response_model=dict)
-async def delete_address(address_id: int, conn: AsyncConnection = Depends(get_db)) -> dict:
+async def delete_address(
+    address_id: int,
+    user: dict = Depends(get_current_user),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
     """删除地址"""
     # 检查地址是否存在
-    result = await conn.execute(select(addresses).where(addresses.c.id == address_id))
+    result = await conn.execute(select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"])))
     if not result.first():
         raise HTTPException(status_code=404, detail="Address not found")
     
@@ -155,26 +188,32 @@ async def delete_address(address_id: int, conn: AsyncConnection = Depends(get_db
 
 
 @router.post("/{address_id}/set-default", response_model=dict)
-async def set_default_address(address_id: int, conn: AsyncConnection = Depends(get_db)) -> dict:
-    """设置默认地址"""
-    # 检查地址是否存在
-    result = await conn.execute(select(addresses).where(addresses.c.id == address_id))
+async def set_default_address(
+    address_id: int,
+    user: dict = Depends(get_current_user),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    """Set default address."""
+    result = await conn.execute(
+        select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"]))
+    )
     if not result.first():
         raise HTTPException(status_code=404, detail="Address not found")
-    
-    # 先将所有地址设为非默认
+
     await conn.execute(
-        update(addresses).where(addresses.c.is_default == "Y").values(is_default="N")
+        update(addresses)
+        .where(addresses.c.user_id == int(user["id"]), addresses.c.is_default == "Y")
+        .values(is_default="N")
     )
-    
-    # 设置指定地址为默认
+
     await conn.execute(
         update(addresses)
         .where(addresses.c.id == address_id)
-        .values(is_default="Y", updated_at=datetime.now())
+        .values(is_default="Y", updated_at=datetime.utcnow())
     )
-    
-    # 返回更新后的地址
-    result = await conn.execute(select(addresses).where(addresses.c.id == address_id))
+
+    result = await conn.execute(
+        select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"]))
+    )
     row = result.mappings().first()
     return {"ok": True, "data": jsonable_encoder(dict(row))}

@@ -130,8 +130,8 @@ onMounted(() => {
       <div class="header">
         <div class="title">无人机中心</div>
         <div class="header__actions">
-          <el-button @click="load">刷新</el-button>
-          <el-button v-if="canCreate" type="primary" @click="openCreate">新增无人机</el-button>
+          <el-button class="btn-refresh" @click="load">刷新</el-button>
+          <el-button v-if="canCreate" class="btn-new" @click="openCreate">新增无人机</el-button>
         </div>
       </div>
     </template>
@@ -160,9 +160,9 @@ onMounted(() => {
       </el-table-column>
       <el-table-column prop="payload_capacity_kg" label="载重量(kg)" width="140" />
       <el-table-column prop="last_seen_at" label="最后在线" min-width="180" />
-      <el-table-column label="操作" width="120" fixed="right">
+      <el-table-column label="操作" width="120" fixed="right" align="center">
         <template #default="{ row }">
-          <el-button link type="primary" @click="openDetail(row)">详情</el-button>
+          <el-button class="btn-edit" size="small" @click="openDetail(row)">详情</el-button>
         </template>
       </el-table-column>
     </el-table>

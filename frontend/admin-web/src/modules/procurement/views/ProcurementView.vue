@@ -385,21 +385,21 @@ onMounted(async () => {
             <el-table-column label="负责员工" min-width="240">
               <template #default="{ row }">
                 <el-select
-                  :model-value="(row.staff || []).map((s) => s.id)"
+                  :model-value="(row.staff || []).map((s: Employee) => s.id)"
                   multiple
                   collapse-tags
                   clearable
                   placeholder="选择员工"
                   style="width: 220px"
-                  @change="(val) => saveStaff(row, val as number[])"
+                  @change="(val: number[]) => saveStaff(row, val as number[])"
                 >
                   <el-option v-for="o in staffOptions" :key="o.value" :label="o.label" :value="o.value" />
                 </el-select>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="120" fixed="right">
+            <el-table-column label="操作" width="130" fixed="right" align="center">
               <template #default="{ row }">
-                <el-button type="primary" link :disabled="!canRuleManage" @click="saveRule(row)">保存</el-button>
+                <el-button type="primary" size="small" :disabled="!canRuleManage" @click="saveRule(row)">保存</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -426,10 +426,10 @@ onMounted(async () => {
                 {{ row.manager?.display_name || '—' }}
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="200" fixed="right">
+            <el-table-column label="操作" width="220" fixed="right" align="center">
               <template #default="{ row }">
-                <el-button link type="primary" :disabled="!canAlertRead" @click="ackAlert(row)">确认</el-button>
-                <el-button link type="success" :disabled="!canRequestCreate" @click="openAlertRequest(row)">
+                <el-button size="small" type="primary" :disabled="!canAlertRead" @click="ackAlert(row)">确认</el-button>
+                <el-button size="small" type="success" :disabled="!canRequestCreate" @click="openAlertRequest(row)">
                   发起采购
                 </el-button>
               </template>
@@ -462,12 +462,12 @@ onMounted(async () => {
                 </div>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="200" fixed="right">
+            <el-table-column label="操作" width="200" fixed="right" align="center">
               <template #default="{ row }">
-                <el-button link type="success" :disabled="!canRequestApprove || row.status !== 'pending'" @click="approveRequest(row)">
+                <el-button size="small" type="success" :disabled="!canRequestApprove || row.status !== 'pending'" @click="approveRequest(row)">
                   通过
                 </el-button>
-                <el-button link type="danger" :disabled="!canRequestApprove || row.status !== 'pending'" @click="rejectRequest(row)">
+                <el-button size="small" type="danger" :disabled="!canRequestApprove || row.status !== 'pending'" @click="rejectRequest(row)">
                   驳回
                 </el-button>
               </template>
@@ -498,21 +498,21 @@ onMounted(async () => {
                 </div>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="220" fixed="right">
+            <el-table-column label="操作" width="240" fixed="right" align="center">
               <template #default="{ row }">
-                <el-button link type="success" :disabled="!canOrderApprove || row.status !== 'pending'" @click="approveOrder(row)">
+                <el-button size="small" type="success" :disabled="!canOrderApprove || row.status !== 'pending'" @click="approveOrder(row)">
                   审批
                 </el-button>
-                <el-button link type="warning" :disabled="!canOrderManage || row.status !== 'approved'" @click="markOrdered(row)">
-                  标记采购中
+                <el-button size="small" type="warning" :disabled="!canOrderManage || row.status !== 'approved'" @click="markOrdered(row)">
+                  标为采购中
                 </el-button>
                 <el-button
-                  link
+                  size="small"
                   type="primary"
                   :disabled="!canOrderManage || (row.status !== 'approved' && row.status !== 'ordered')"
                   @click="openReceiptCreate(row)"
                 >
-                  新建入库单
+                  入库
                 </el-button>
               </template>
             </el-table-column>
@@ -542,12 +542,12 @@ onMounted(async () => {
                 </div>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="180" fixed="right">
+            <el-table-column label="操作" width="200" fixed="right" align="center">
               <template #default="{ row }">
-                <el-button link type="success" :disabled="!canReceiptVerify || row.status !== 'pending'" @click="verifyReceipt(row, true)">
+                <el-button size="small" type="success" :disabled="!canReceiptVerify || row.status !== 'pending'" @click="verifyReceipt(row, true)">
                   验收通过
                 </el-button>
-                <el-button link type="danger" :disabled="!canReceiptVerify || row.status !== 'pending'" @click="verifyReceipt(row, false)">
+                <el-button size="small" type="danger" :disabled="!canReceiptVerify || row.status !== 'pending'" @click="verifyReceipt(row, false)">
                   驳回
                 </el-button>
               </template>
@@ -587,9 +587,9 @@ onMounted(async () => {
               <el-option v-for="p in products" :key="p.id" :label="p.name" :value="p.id" />
             </el-select>
             <el-input-number v-model="item.quantity" :min="1" controls-position="right" />
-            <el-button link type="danger" @click="removeRequestItem(idx)">移除</el-button>
+            <el-button size="small" type="danger" @click="removeRequestItem(idx)">移除</el-button>
           </div>
-          <el-button link type="primary" @click="addRequestItem">添加商品</el-button>
+          <el-button size="small" type="primary" @click="addRequestItem">添加商品</el-button>
         </div>
       </el-form-item>
       <el-form-item label="备注">
