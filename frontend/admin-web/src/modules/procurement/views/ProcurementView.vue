@@ -345,7 +345,7 @@ async function submitReceipt() {
   try {
     await procurementApi.createReceipt(receiptTarget.value.id, {
       delivery_point_id: receiptForm.delivery_point_id ?? undefined,
-      items: receiptForm.items.map((i) => ({ product_id: i.product_id, actual_qty: Number(i.actual_qty) })),
+      items: receiptForm.items.map((i) => ({ product_id: i.product_id, actual_qty: Number(i.expected_qty) })),
     })
     ElMessage.success('已提交入库单')
     receiptDialogOpen.value = false
@@ -645,15 +645,15 @@ watch(
           <el-option v-for="p in deliveryPoints" :key="p.id" :label="p.name" :value="p.id" />
         </el-select>
       </el-form-item>
-      <el-form-item label="入库明细">
-        <div class="request-items">
-          <div v-for="item in receiptForm.items" :key="item.product_id" class="request-item">
-            <div class="item-name">{{ item.product_name }}</div>
-            <div class="item-expected">应入库：{{ item.expected_qty }}</div>
-            <el-input-number v-model="item.actual_qty" :min="0" controls-position="right" />
-          </div>
-        </div>
-      </el-form-item>
+          <el-form-item label="入库明细">
+            <div class="request-items">
+              <div v-for="item in receiptForm.items" :key="item.product_id" class="request-item">
+                <div class="item-name">{{ item.product_name }}</div>
+                <div class="item-expected">应入库：{{ item.expected_qty }}</div>
+                <el-input-number v-model="item.actual_qty" :min="0" controls-position="right" disabled />
+              </div>
+            </div>
+          </el-form-item>
     </el-form>
     <template #footer>
       <el-button @click="receiptDialogOpen = false">取消</el-button>
