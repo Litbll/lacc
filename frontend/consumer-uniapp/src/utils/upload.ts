@@ -35,7 +35,7 @@ export function uploadFile<T = any>(options: UploadOptions): Promise<T> {
         try {
           if (typeof raw === 'string') payload = JSON.parse(raw);
         } catch {
-          // ignore
+          
         }
 
         if (status >= 200 && status < 300) {

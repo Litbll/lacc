@@ -1,7 +1,10 @@
 import { http } from '@/api/http'
 import type {
   ApiEnvelope,
+  DeliveryPointOption,
+  EmployeeOption,
   ProcurementAlert,
+  ProcurementCategoryOption,
   ProcurementCategoryRule,
   ProcurementOrder,
   ProcurementReceipt,
@@ -22,6 +25,18 @@ export type ReceiptCreate = {
 }
 
 export const procurementApi = {
+  async listStaffOptions(): Promise<EmployeeOption[]> {
+    const resp = await http.get<ApiEnvelope<EmployeeOption[]>>('/api/v1/admin/procurement/staff-options')
+    return resp.data.data
+  },
+  async listDeliveryPoints(): Promise<DeliveryPointOption[]> {
+    const resp = await http.get<ApiEnvelope<DeliveryPointOption[]>>('/api/v1/admin/procurement/delivery-points')
+    return resp.data.data
+  },
+  async listCategoryOptions(): Promise<ProcurementCategoryOption[]> {
+    const resp = await http.get<ApiEnvelope<ProcurementCategoryOption[]>>('/api/v1/admin/procurement/categories/options')
+    return resp.data.data
+  },
   async listCategoryRules(): Promise<ProcurementCategoryRule[]> {
     const resp = await http.get<ApiEnvelope<ProcurementCategoryRule[]>>('/api/v1/admin/procurement/categories')
     return resp.data.data

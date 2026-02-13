@@ -371,14 +371,31 @@ ON DUPLICATE KEY UPDATE
 
 
 -- 超级管理员：全量权限
-
 INSERT IGNORE INTO `role_permissions` (`role_id`, `permission_id`)
-
 SELECT r.id, p.id
-
 FROM roles r, permissions p
-
 WHERE r.code = 'super_admin';
+
+-- 采购部经理：采购全流程权限 + 仪表盘
+INSERT IGNORE INTO `role_permissions` (`role_id`, `permission_id`)
+SELECT r.id, p.id
+FROM roles r, permissions p
+WHERE r.code = 'procurement_manager' 
+AND p.code IN ('dashboard:read', 'procurement:rule:manage', 'procurement:alert:read', 'procurement:request:create', 'procurement:request:approve', 'procurement:order:manage', 'procurement:order:approve', 'procurement:receipt:verify');
+
+-- 仓储管理员：库存管理 + 仪表盘
+INSERT IGNORE INTO `role_permissions` (`role_id`, `permission_id`)
+SELECT r.id, p.id
+FROM roles r, permissions p
+WHERE r.code = 'warehouse_manager'
+AND p.code IN ('dashboard:read', 'inventory:read', 'inventory:adjust', 'delivery-point:manage', 'warehouse:manage');
+
+-- 财务经理：财务管理 + 仪表盘
+INSERT IGNORE INTO `role_permissions` (`role_id`, `permission_id`)
+SELECT r.id, p.id
+FROM roles r, permissions p
+WHERE r.code = 'finance_manager'
+AND p.code IN ('dashboard:read', 'finance:read', 'finance:manage');
 
 
 
@@ -573,9 +590,7 @@ CREATE TABLE `products` (
   `category` VARCHAR(64) NOT NULL,
 
   `price` DOUBLE NOT NULL,
-
-  `stock` INT NOT NULL,
-
+  `stock` INT NOT NULL DEFAULT 0,
   `cold_chain_type` VARCHAR(16) NOT NULL,
 
   `rating` DOUBLE NOT NULL DEFAULT 0,
@@ -603,28 +618,17 @@ CREATE TABLE `products` (
 
 
 INSERT INTO `products` (
-
-  `name`, `category`, `price`, `stock`, `cold_chain_type`, `rating`, `sales`, `sales_amount`, `description`, `image_url`
-
+  `name`, `category`, `price`, `cold_chain_type`, `rating`, `sales`, `sales_amount`, `description`, `image_url`
 )
-
 VALUES
-
-('智利车厘子 2kg', 'fruit', 169.00, 320, 'cold', 4.8, 120, 20280.0, '新鲜直达，合礼赠与家庭分享', NULL),
-
-('阳澄湖大闸蟹 8只装', 'seafood', 268.00, 120, 'cold', 4.7, 86, 23048.0, '鲜活保鲜，冷链直达', NULL),
-
-('三文鱼刺身 500g', 'seafood', 128.00, 210, 'cold', 4.6, 98, 12544.0, '深海原切，冷链锁鲜', NULL),
-
-('安佳纯牛奶 12盒', 'dairy', 58.00, 500, 'normal', 4.5, 220, 12760.0, '日常家庭补给', NULL),
-
-('进口黄油 250g', 'dairy', 32.50, 260, 'cold', 4.4, 75, 2437.5, '烘焙常备', NULL),
-
-('黑猪五花肉 1kg', 'meat', 68.00, 180, 'cold', 4.6, 140, 9520.0, '肉质细嫩，合煎炒炖煮', NULL),
-
-('牛排组合 1kg', 'meat', 158.00, 140, 'frozen', 4.7, 112, 17696.0, '原切牛排组合', NULL),
-
-('草莓礼盒 1.5kg', 'fruit', 99.00, 260, 'cold', 4.5, 95, 9405.0, '颗粒饱满，香甜多汁', NULL);
+('智利车厘子 2kg', 'fruit', 169.00, 'cold', 4.8, 120, 20280.0, '新鲜直达，合礼赠与家庭分享', NULL),
+('阳澄湖大闸蟹 8只装', 'seafood', 268.00, 'cold', 4.7, 86, 23048.0, '鲜活保鲜，冷链直达', NULL),
+('三文鱼刺身 500g', 'seafood', 128.00, 'cold', 4.6, 98, 12544.0, '深海原切，冷链锁鲜', NULL),
+('安佳纯牛奶 12盒', 'dairy', 58.00, 'normal', 4.5, 220, 12760.0, '日常家庭补给', NULL),
+('进口黄油 250g', 'dairy', 32.50, 'cold', 4.4, 75, 2437.5, '烘焙常备', NULL),
+('黑猪五花肉 1kg', 'meat', 68.00, 'cold', 4.6, 140, 9520.0, '肉质细嫩，合煎炒炖煮', NULL),
+('牛排组合 1kg', 'meat', 158.00, 'frozen', 4.7, 112, 17696.0, '原切牛排组合', NULL),
+('草莓礼盒 1.5kg', 'fruit', 99.00, 'cold', 4.5, 95, 9405.0, '颗粒饱满，香甜多汁', NULL);
 
 
 
@@ -903,11 +907,9 @@ CREATE TABLE `delivery_point_inventory` (
   `product_id` INT NOT NULL,
 
   `on_hand` INT NOT NULL DEFAULT 0,
-
   `reserved` INT NOT NULL DEFAULT 0,
-
+  `version` INT NOT NULL DEFAULT 0,
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-
   `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
 
   PRIMARY KEY (`id`),
@@ -937,15 +939,11 @@ CREATE TABLE `inventory_flows` (
   `delivery_point_id` INT NOT NULL,
 
   `product_id` INT NOT NULL,
-
-  `flow_type` VARCHAR(16) NOT NULL,
-
+  `flow_type` VARCHAR(16) NOT NULL COMMENT 'inbound, outbound, reserve, release, adjust',
   `quantity` INT NOT NULL,
-
   `source_order_id` INT NULL,
-
+  `operator_id` INT NULL,
   `remarks` VARCHAR(255) NULL,
-
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
 
   PRIMARY KEY (`id`),

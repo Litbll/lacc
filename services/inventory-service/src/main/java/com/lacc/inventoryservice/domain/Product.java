@@ -25,13 +25,15 @@ public class Product {
 
     private Double price;
 
-    private Integer stock; // Global stock
+    private Integer stock;
 
     @TableField("cold_chain_type")
     private String coldChainType;
 
+    @Builder.Default
     private Double rating = 0.0;
 
+    @Builder.Default
     private Integer sales = 0;
 
     private String description;

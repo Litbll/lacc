@@ -109,7 +109,7 @@ async function load() {
         const p = await getProductById(pid);
         productMap.set(pid, p);
       } catch {
-        // ignore
+        
       }
     }),
   );

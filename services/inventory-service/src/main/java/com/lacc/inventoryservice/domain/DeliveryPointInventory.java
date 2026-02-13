@@ -25,11 +25,17 @@ public class DeliveryPointInventory {
     @TableField("product_id")
     private Long productId;
 
+    @Builder.Default
     @TableField("on_hand")
     private Integer onHand = 0;
 
+    @Builder.Default
     @TableField("reserved")
     private Integer reserved = 0;
+
+    @Builder.Default
+    @com.baomidou.mybatisplus.annotation.Version
+    private Integer version = 0;
 
     @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;

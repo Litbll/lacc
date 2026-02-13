@@ -1,6 +1,6 @@
 <template>
   <view class="container">
-    <!-- Search -->
+    
     <view class="search-section">
       <view class="search-box">
         <uni-icons type="search" size="18" color="#94a3b8"></uni-icons>
@@ -13,7 +13,7 @@
       </view>
     </view>
 
-    <!-- Service Cards -->
+    
     <view class="service-cards">
       <view
         v-for="card in serviceCards"
@@ -31,7 +31,7 @@
       </view>
     </view>
 
-    <!-- FAQ Categories -->
+    
     <view class="faq-section">
       <view class="section-title">常见问题</view>
       <view class="category-tabs">
@@ -47,7 +47,7 @@
         </view>
       </view>
 
-      <!-- FAQ List -->
+      
       <view class="faq-list">
         <view
           v-for="(faq, index) in currentFaqs"
@@ -72,7 +72,7 @@
       </view>
     </view>
 
-    <!-- Feedback Entry -->
+    
     <view class="feedback-section">
       <view class="section-title">意见反馈</view>
       <view class="feedback-card" @click="goToFeedback">
@@ -85,7 +85,7 @@
       </view>
     </view>
 
-    <!-- Bottom Safe Area -->
+    
     <view class="safe-bottom"></view>
   </view>
 </template>

@@ -1,6 +1,6 @@
 ﻿<template>
   <view class="container fade-in">
-    <!-- Custom Header: More Stylized and Responsive -->
+    
     <view class="header" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="header__content">
         <view class="brand-line">
@@ -19,7 +19,7 @@
       </view>
     </view>
 
-    <!-- Enhanced Banner: Dynamic Mesh Gradient -->
+    
     <view class="banner-area">
       <swiper class="swiper" circular autoplay interval="6000" indicator-dots indicator-active-color="#fff">
         <swiper-item v-for="(item, index) in banners" :key="index">
@@ -45,7 +45,7 @@
     </view>
 
 
-    <!-- Campaigns -->
+    
     <view v-if="campaigns.length" class="campaign-section">
       <view class="section-title-box">
         <view class="title-left">
@@ -64,7 +64,7 @@
       </view>
     </view>
 
-    <!-- Categories: Premium Rounded Cards -->
+    
     <view class="cate-container">
       <scroll-view class="cate-scroll" scroll-x shows-horizontal-scroll-indicator="false">
         <view class="cate-list">
@@ -78,7 +78,7 @@
       </scroll-view>
     </view>
 
-    <!-- Hot Products: Modern Grid -->
+    
     <view class="section-title-box">
       <view class="title-left">
         <view class="accent-line"></view>

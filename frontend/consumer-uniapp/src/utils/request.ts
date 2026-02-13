@@ -1,9 +1,9 @@
-﻿/**
- * HTTP 请求封装
- * - 统一处理 Token / 错误提示
- * - 自动过滤 undefined/null 查询参数
- * - 兼容后端返回：{ ok: true, data } / { code, message, data } / 直接数组
- */
+﻿
+
+
+
+
+
 
 const DEFAULT_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 
@@ -46,7 +46,7 @@ function extractErrorMessage(payload: any, status: number): string {
         if (typeof payload === 'object') {
             if (typeof payload.detail === 'string' && payload.detail.trim()) return payload.detail.trim();
             if (typeof payload.message === 'string' && payload.message.trim()) return payload.message.trim();
-            // FastAPI validation errors: { detail: [ { msg } ... ] }
+            
             if (Array.isArray(payload.detail)) {
                 const msgs = payload.detail
                     .map((d: any) => (d && typeof d.msg === 'string' ? d.msg : ''))

@@ -14,7 +14,7 @@ public class JwtUtils {
     @Value("${jwt.secret:lacc-secret-key-2026}")
     private String secret;
 
-    @Value("${jwt.expiration:86400000}") // 24 hours
+    @Value("${jwt.expiration:86400000}") 
     private long expiration;
 
     public String generateToken(Long userId, String phone, String role) {

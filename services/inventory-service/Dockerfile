@@ -14,7 +14,7 @@ RUN mkdir -p /root/.m2 && printf '%s\n' \
   '  </mirrors>' \
   '</settings>' \
   > /root/.m2/settings.xml
-RUN mvn -q -DskipTests package
+RUN mvn -e -X -DskipTests package
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app

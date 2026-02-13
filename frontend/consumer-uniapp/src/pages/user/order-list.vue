@@ -1,6 +1,6 @@
 <template>
   <view class="container">
-    <!-- Status Tabs -->
+    
     <view class="tabs-wrapper">
       <scroll-view class="tabs" scroll-x :scroll-into-view="`tab-${currentStatus}`" scroll-with-animation>
         <view
@@ -17,7 +17,7 @@
       </scroll-view>
     </view>
 
-    <!-- Order List -->
+    
     <scroll-view
       class="order-list"
       scroll-y
@@ -85,7 +85,7 @@
         <view v-if="!hasMore && orderList.length > 0" class="no-more">没有更多啦</view>
       </view>
 
-      <!-- Empty State -->
+      
       <view v-else class="empty-state">
         <text class="empty-icon">🧾</text>
         <text class="empty-text">暂无{{ currentStatus === 'all' ? '' : getStatusText(currentStatus) }}订单</text>

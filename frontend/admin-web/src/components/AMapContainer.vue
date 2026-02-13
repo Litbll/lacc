@@ -22,12 +22,12 @@ onMounted(async () => {
       mapInstance.value = new AMap.Map(mapContainer.value, {
         viewMode: props.viewMode || '3D',
         zoom: props.zoom || 11,
-        center: props.center || [116.397428, 39.90923], // Default Beijing
+        center: props.center || [116.397428, 39.90923], 
         pitch: props.pitch || 0,
-        mapStyle: 'amap://styles/darkblue', // Premium dark theme
+        mapStyle: 'amap://styles/darkblue', 
       });
 
-      // Add basic controls
+      
       mapInstance.value.addControl(new AMap.ControlBar({
         position: { top: '10px', right: '10px' }
       }));

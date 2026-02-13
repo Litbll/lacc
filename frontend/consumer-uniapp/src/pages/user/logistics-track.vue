@@ -2,7 +2,7 @@
 
   <view class="container">
 
-    <!-- Search Bar -->
+    
 
     <view class="search-section">
 
@@ -30,7 +30,7 @@
 
     <scroll-view class="content" scroll-y>
 
-      <!-- Recent Orders -->
+      
 
       <view v-if="!searchKey" class="section">
 
@@ -76,7 +76,7 @@
 
 
 
-      <!-- Search Results -->
+      
 
       <view v-else-if="searchResults.length > 0" class="section">
 
@@ -120,7 +120,7 @@
 
 
 
-      <!-- Empty Search Result -->
+      
 
       <view v-else-if="searched" class="empty-search">
 
@@ -134,7 +134,7 @@
 
 
 
-      <!-- Quick Actions -->
+      
 
       <view class="section">
 
@@ -157,7 +157,7 @@
 
 
 
-      <!-- FAQ -->
+      
 
       <view class="section">
 
@@ -328,7 +328,7 @@ function searchLogistics() {
 
   searched.value = true;
 
-  // 模拟搜索
+  
 
   searchResults.value = recentOrders.value.filter(o => 
 

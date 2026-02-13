@@ -11,7 +11,7 @@ function amapConfig(): AMapConfig {
   const envKey = (import.meta.env.VITE_AMAP_KEY as string | undefined) || ''
   const envSec = (import.meta.env.VITE_AMAP_SECURITY_JS_CODE as string | undefined) || ''
 
-  // fallback: keep current local default so the project works out-of-the-box
+  
   const key = envKey || '66bb08e87324b18d2ee73528ac479815'
   const securityJsCode = envSec || '976850e9511d4c72510b20c9fb01e774'
 

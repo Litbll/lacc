@@ -1,7 +1,7 @@
 <template>
   <view class="container">
     <scroll-view class="content" scroll-y>
-      <!-- Account Security -->
+      
       <view class="section">
         <view class="section-title">账户安全</view>
         <view class="menu-list">
@@ -42,7 +42,7 @@
         </view>
       </view>
 
-      <!-- Notification Settings -->
+      
       <view class="section">
         <view class="section-title">通知设置</view>
         <view class="menu-list">
@@ -82,7 +82,7 @@
         </view>
       </view>
 
-      <!-- General Settings -->
+      
       <view class="section">
         <view class="section-title">通用设置</view>
         <view class="menu-list">
@@ -124,7 +124,7 @@
         </view>
       </view>
 
-      <!-- Privacy Settings -->
+      
       <view class="section">
         <view class="section-title">隐私设置</view>
         <view class="menu-list">
@@ -164,7 +164,7 @@
         </view>
       </view>
 
-      <!-- Logout -->
+      
       <view class="logout-section">
         <button class="btn-logout" @click="logout">退出登录</button>
       </view>

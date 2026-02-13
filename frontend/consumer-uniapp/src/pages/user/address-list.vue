@@ -1,6 +1,6 @@
 <template>
   <view class="container">
-    <!-- Address List -->
+    
     <scroll-view class="address-list" scroll-y>
       <view v-if="addressList.length > 0" class="list-content">
         <view 
@@ -32,7 +32,7 @@
         </view>
       </view>
 
-      <!-- Empty State -->
+      
       <view v-else class="empty-state">
         <text class="empty-icon">📭</text>
         <text class="empty-text">暂无收货地址</text>
@@ -40,7 +40,7 @@
       </view>
     </scroll-view>
 
-    <!-- Add Button -->
+    
     <view class="footer">
       <button class="btn-add" @click="addAddress">
         <uni-icons type="plusempty" size="18" color="#fff"></uni-icons>

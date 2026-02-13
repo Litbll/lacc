@@ -46,7 +46,7 @@ async def metrics(
 ) -> dict:
     now = datetime.utcnow()
 
-    # Overview numbers
+                      
     drones_total = int((await conn.execute(select(func.count(drones.c.id)))).scalar() or 0)
     drones_in_flight = int(
         (await conn.execute(select(func.count(drones.c.id)).where(drones.c.status == "in_flight"))).scalar() or 0
@@ -72,7 +72,7 @@ async def metrics(
         or 0.0
     )
 
-    # Trend windows
+                   
     last_24h_start = now - timedelta(hours=24)
     prev_24h_start = now - timedelta(hours=48)
     last_7d_start = now - timedelta(days=7)
@@ -208,7 +208,7 @@ async def metrics(
     )
     on_time_rate_prev = round((on_time_prev_7d / delivered_prev_7d) * 100.0, 2) if delivered_prev_7d else 0.0
 
-    # Estimate "in flight" activity by telemetry in last 5 minutes vs previous 5 minutes
+                                                                                        
     last_5m_start = now - timedelta(minutes=5)
     prev_5m_start = now - timedelta(minutes=10)
     active_flight_5m = int(
@@ -244,7 +244,7 @@ async def metrics(
         "on_time_rate": _trend(on_time_rate, on_time_rate_prev, "较前 7 天"),
     }
 
-    # Series: orders hourly (last 24h)
+                                      
     hourly_result = await conn.execute(
         select(
             func.date_format(orders.c.created_at, "%m-%d %H:00").label("bucket"),
@@ -256,7 +256,7 @@ async def metrics(
     )
     orders_hourly = [{"ts": str(r["bucket"]), "count": int(r["count"])} for r in hourly_result.mappings().all()]
 
-    # Series: orders daily (last 7d)
+                                    
     daily_result = await conn.execute(
         select(
             func.date(orders.c.created_at).label("day"),
@@ -291,7 +291,7 @@ async def metrics(
         {"date": str(r["day"]), "created": int(r["created"] or 0)} for r in alerts_daily_result.mappings().all()
     ]
 
-    # Series: cold-chain temperature/humidity (last 60 minutes, 5-min buckets)
+                                                                              
     last_60m_start = now - timedelta(minutes=60)
     telemetry_bucket_result = await conn.execute(
         select(
@@ -312,7 +312,7 @@ async def metrics(
         for r in telemetry_bucket_result.mappings().all()
     ]
 
-    # Top lists
+               
     top_products_result = await conn.execute(
         select(products.c.id, products.c.name, products.c.sales, products.c.rating)
         .order_by(products.c.sales.desc())
@@ -323,7 +323,7 @@ async def metrics(
         for r in top_products_result.mappings().all()
     ]
 
-    # Delivery points rank: orders count in last 7 days (by origin_delivery_point_id)
+                                                                                     
     top_points_result = await conn.execute(
         select(
             delivery_points.c.id,
@@ -341,7 +341,7 @@ async def metrics(
         for r in top_points_result.mappings().all()
     ]
 
-    # Optional: geo heat points for dashboard map (last 2 hours of order destinations)
+                                                                                      
     last_2h_start = now - timedelta(hours=2)
     heat_result = await conn.execute(
         select(orders.c.ship_lat, orders.c.ship_lng)

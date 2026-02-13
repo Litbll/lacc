@@ -30,6 +30,46 @@ from app.services.inventory_service import InventoryDelta, apply_inventory_delta
 
 router = APIRouter(prefix="/admin/procurement", tags=["采购管理"])
 
+@router.get("/staff-options")
+async def list_staff_options(
+    _ctx=Depends(require_permissions(["procurement:rule:manage"])),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    result = await conn.execute(
+        select(
+            admin_accounts.c.id,
+            admin_accounts.c.username,
+            admin_accounts.c.display_name,
+            admin_accounts.c.department_id,
+        )
+        .where(admin_accounts.c.is_active == True)
+        .order_by(admin_accounts.c.display_name, admin_accounts.c.username)
+    )
+    data = [
+        {
+            "id": int(r[0]),
+            "username": str(r[1]),
+            "display_name": str(r[2]),
+            "department_id": r[3],
+        }
+        for r in result.all()
+    ]
+    return {"ok": True, "data": jsonable_encoder(data)}
+
+
+@router.get("/delivery-points")
+async def list_procurement_delivery_points(
+    _ctx=Depends(require_permissions(["procurement:order:manage"])),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    result = await conn.execute(
+        select(delivery_points.c.id, delivery_points.c.name)
+        .where(delivery_points.c.status == "active")
+        .order_by(delivery_points.c.id)
+    )
+    data = [{"id": int(r[0]), "name": str(r[1])} for r in result.all()]
+    return {"ok": True, "data": jsonable_encoder(data)}
+
 
 def _gen_no(prefix: str) -> str:
     return f"{prefix}{datetime.utcnow():%Y%m%d%H%M%S}{random.randint(100, 999)}"
@@ -52,6 +92,18 @@ async def _accessible_categories(conn: AsyncConnection, admin_id: int) -> set[st
         select(procurement_category_staff.c.category_code).where(procurement_category_staff.c.admin_id == admin_id)
     )
     categories.update({str(r[0]) for r in staff_rows.all()})
+    if categories:
+        return categories
+
+    rule_exists = (await conn.execute(select(procurement_category_rules.c.id).limit(1))).first()
+    staff_exists = (await conn.execute(select(procurement_category_staff.c.category_code).limit(1))).first()
+    if rule_exists or staff_exists:
+        return categories
+
+    fallback_rows = await conn.execute(
+        select(product_categories.c.code).where(product_categories.c.is_active == True)
+    )
+    categories.update({str(r[0]) for r in fallback_rows.all()})
     return categories
 
 
@@ -182,6 +234,27 @@ async def list_category_rules(
                 "staff": staff_map.get(code, []),
             }
         )
+    return {"ok": True, "data": jsonable_encoder(data)}
+
+
+@router.get("/categories/options")
+async def list_category_options(
+    _ctx=Depends(require_permissions(["procurement:request:create"])),
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    cats = (
+        await conn.execute(
+            select(product_categories.c.code, product_categories.c.name)
+            .where(product_categories.c.is_active == True)
+            .order_by(product_categories.c.sort_order, product_categories.c.id)
+        )
+    ).all()
+    if not _is_super(_ctx):
+        categories = await _accessible_categories(conn, int(_ctx["account"]["id"]))
+        if not categories:
+            return {"ok": True, "data": []}
+        cats = [c for c in cats if str(c[0]) in categories]
+    data = [{"code": str(c[0]), "name": str(c[1])} for c in cats]
     return {"ok": True, "data": jsonable_encoder(data)}
 
 
@@ -660,6 +733,8 @@ async def create_receipt(
         raise HTTPException(status_code=409, detail="采购单缺少商品明细")
     now = datetime.utcnow()
     delivery_point_id = payload.delivery_point_id or await _default_delivery_point(conn)
+    if delivery_point_id <= 0:
+        raise HTTPException(status_code=400, detail="请先创建并启用配送点")
     receipt_res = await conn.execute(
         insert(procurement_receipts).values(
             order_id=order_id,
@@ -719,6 +794,8 @@ async def verify_receipt(
         delivery_point_id = int(receipt.get("delivery_point_id") or 0)
         if delivery_point_id <= 0:
             delivery_point_id = await _default_delivery_point(conn)
+        if delivery_point_id <= 0:
+            raise HTTPException(status_code=400, detail="请先创建并启用配送点")
         for item in items:
             await apply_inventory_delta(
                 conn,

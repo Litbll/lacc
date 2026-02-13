@@ -40,6 +40,13 @@ export type Employee = AdminAccount & {
   supervisor_id?: number | null
 }
 
+export type EmployeeOption = {
+  id: number
+  username: string
+  display_name: string
+  department_id: number | null
+}
+
 export type ConsumerUser = {
   id: number
   name: string
@@ -205,6 +212,11 @@ export type DeliveryPoint = {
   updated_at: string
 }
 
+export type DeliveryPointOption = {
+  id: number
+  name: string
+}
+
 export type DeliveryPointInventoryRow = {
   id: number
   delivery_point_id: number
@@ -233,6 +245,11 @@ export type ProcurementCategoryRule = {
   manager_id: number | null
   manager_name: string | null
   staff: Array<{ id: number; display_name: string }>
+}
+
+export type ProcurementCategoryOption = {
+  code: string
+  name: string
 }
 
 export type ProcurementAlert = {

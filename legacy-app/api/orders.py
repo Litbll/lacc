@@ -394,7 +394,7 @@ async def update_status(
                 raise HTTPException(status_code=409, detail=str(e))
             raise
 
-        # Increase product sales when an order is completed (delivered)
+                                                                       
         for it in items:
             line_total = float(it["quantity"]) * float(
                 (await conn.execute(select(products.c.price).where(products.c.id == int(it["product_id"]))))
@@ -693,7 +693,7 @@ async def submit_feedback(order_id: int, payload: FeedbackCreate, conn: AsyncCon
     result = await conn.execute(select(feedback).where(feedback.c.id == fb_id))
     fb = result.mappings().first()
 
-    # Recalculate product average rating for all products in this order.
+                                                                        
     product_ids_result = await conn.execute(
         select(order_items.c.product_id).where(order_items.c.order_id == order_id).distinct()
     )

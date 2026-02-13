@@ -19,8 +19,8 @@ export interface CreateOrderRequest {
     items: OrderItemInput[];
     address: AddressCreate;
     appointment_slot_id: number;
-    cold_chain_type: string; // cold | frozen | normal
-    payment_method: string; // online | cod ...
+    cold_chain_type: string; 
+    payment_method: string; 
     notes?: string;
 }
 
@@ -104,44 +104,44 @@ export interface AppointmentSlot {
     recommended: string;
 }
 
-/**
- * 创建订单
- */
+
+
+
 export function createOrder(data: CreateOrderRequest): Promise<Order> {
     return post<Order>('/orders/create', data, true);
 }
 
-/**
- * 获取订单列表
- */
+
+
+
 export function getOrderList(params?: { status?: string; limit?: number; offset?: number }): Promise<Order[]> {
     return get<Order[]>('/orders/me', params, true);
 }
 
-/**
- * 获取订单详情
- */
+
+
+
 export function getOrderDetail(id: number): Promise<OrderDetail> {
     return get<OrderDetail>(`/orders/me/${id}`, undefined, true);
 }
 
-/**
- * 确认收货
- */
+
+
+
 export function confirmOrder(id: number): Promise<Order> {
     return post<Order>(`/orders/${id}/confirm`, {}, true);
 }
 
-/**
- * 获取订单轨迹追踪
- */
+
+
+
 export function getOrderTracking(id: number): Promise<OrderTracking> {
     return get<OrderTracking>(`/orders/${id}/tracking`, undefined, true);
 }
 
-/**
- * 获取可用配送时段
- */
+
+
+
 export function getAvailableSlots(date?: string): Promise<{ date: string; slots: AppointmentSlot[] }> {
     return get<{ date: string; slots: AppointmentSlot[] }>('/appointments/available', { date });
 }

@@ -1,6 +1,6 @@
 <template>
   <view class="container fade-in">
-    <!-- Header Navigation -->
+    
     <view class="custom-header" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="header-inner">
         <view class="back-btn" @click="goBack">
@@ -11,7 +11,7 @@
       </view>
     </view>
 
-    <!-- Shipping Address: Premium Card -->
+    
     <view class="address-section">
       <view class="address-card glass shadow-sm pressable" @click="changeAddress">
         <view class="map-indicator">
@@ -35,7 +35,7 @@
       </view>
     </view>
 
-    <!-- Logistics Settings: Core Logic -->
+    
     <view class="section-container">
       <view class="section-title-row">
         <view class="accent-dot"></view>
@@ -80,7 +80,7 @@
       </view>
     </view>
 
-    <!-- Order Summary List -->
+    
     <view class="section-container">
       <view class="section-title-row">
         <view class="accent-dot"></view>
@@ -138,7 +138,7 @@
       </view>
     </view>
 
-    <!-- Checkout Footer: Glassmorphism -->
+    
     <view class="checkout-footer-wrapper">
       <view class="checkout-footer glass">
         <view class="footer-total">
@@ -157,7 +157,7 @@
 
     <view class="safe-area-pad"></view>
 
-    <!-- Time Picker Modal -->
+    
     <view class="modal-overlay" v-if="showTimePicker" @click="showTimePicker = false">
       <view class="modal-pane glass" @click.stop>
         <view class="pane-header">

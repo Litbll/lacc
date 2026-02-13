@@ -49,7 +49,7 @@
       </view>
     </scroll-view>
 
-    <!-- Save Button -->
+    
     <view class="footer">
       <button class="btn-save" @click="submitForm">保存</button>
     </view>

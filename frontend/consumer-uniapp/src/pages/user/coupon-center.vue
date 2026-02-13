@@ -1,6 +1,6 @@
 <template>
   <view class="container">
-    <!-- Coupon Stats -->
+    
     <view class="stats-bar">
     <view class="stat-item">
       <text class="value">{{ usableCoupons.length }}</text>
@@ -18,7 +18,7 @@
       </view>
     </view>
 
-    <!-- Tabs -->
+    
     <view class="tabs-wrapper">
       <view class="tabs">
         <view
@@ -33,7 +33,7 @@
       </view>
     </view>
 
-    <!-- Coupon List -->
+    
     <scroll-view class="coupon-list" scroll-y @scrolltolower="loadMore">
       <view v-if="filteredCoupons.length > 0" class="list-content">
         <view
@@ -82,7 +82,7 @@
         <view v-if="!hasMore && filteredCoupons.length > 0" class="no-more">没有更多了</view>
       </view>
 
-      <!-- Empty State -->
+      
     <view v-else class="empty-state">
       <text class="empty-icon">🎫</text>
       <text class="empty-text">暂无{{ currentTab === 'all' ? '' : tabs.find(t => t.value === currentTab)?.label }}优惠券</text>
@@ -283,7 +283,7 @@ async function claimCoupon(coupon: CouponView) {
 }
 
 function loadMore() {
-  // 预留分页
+  
 }
 
 function viewMyCoupons() {

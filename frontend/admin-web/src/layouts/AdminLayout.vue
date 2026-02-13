@@ -44,7 +44,7 @@ function handleLogout() {
 
 <template>
   <div class="layout">
-    <!-- Sider -->
+    
     <aside class="sider glass" :class="{ collapsed: isCollapsed }">
       <div class="brand">
         <div class="brand__logo">
@@ -81,7 +81,7 @@ function handleLogout() {
       </div>
     </aside>
 
-    <!-- Main -->
+    
     <main class="main">
       <header class="topbar glass">
         <div class="topbar__left">
@@ -349,7 +349,7 @@ function handleLogout() {
   background: transparent;
 }
 
-/* Premium Dropdown Styles */
+
 .logout-item {
   color: var(--danger) !important;
   &:hover { background-color: #fff1f2 !important; }

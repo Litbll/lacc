@@ -151,7 +151,7 @@ async function resetPassword(row: Employee) {
     await systemApi.resetEmployeePassword(row.id, value)
     ElMessage.success('密码已重置')
   } catch {
-    // ignored
+    
   }
 }
 

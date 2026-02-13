@@ -114,7 +114,7 @@ async def upload_avatar(
         content_type=ctype,
     )
 
-    # upsert user_profiles
+                          
     existing = (
         await conn.execute(select(user_profiles.c.user_id).where(user_profiles.c.user_id == int(user["id"])))
     ).first()

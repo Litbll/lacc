@@ -1,6 +1,6 @@
 ﻿<template>
   <view class="container fade-in">
-    <!-- Animated Mesh Background -->
+    
     <view class="bg-visual">
       <view class="blob blob-1"></view>
       <view class="blob blob-2"></view>
@@ -9,7 +9,7 @@
 
     <view class="content-box">
       <view class="layout-wrapper">
-        <!-- Brand Section -->
+        
         <view class="brand-section">
           <view class="logo-ring">
             <uni-icons type="personadd-filled" size="36" color="#6366f1"></uni-icons>
@@ -18,7 +18,7 @@
           <text class="brand-slogan">济南同城 · 专属低空鲜活专线</text>
         </view>
 
-        <!-- Glass Register Card -->
+        
         <view class="register-card glass shadow-lg">
           <view class="card-header">
             <text class="title">创建新账号</text>
@@ -91,7 +91,7 @@
           </view>
         </view>
 
-        <!-- Footer Policy -->
+        
         <view class="policy-check">
           <uni-icons type="info-filled" size="14" color="#94a3b8"></uni-icons>
           <text>注册即代表同意 <text class="l-link">济南低空物流服务条款</text></text>
@@ -209,14 +209,14 @@ function goToLogin() {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center; // Vertical center
-  align-items: center; // Horizontal center
+  justify-content: center; 
+  align-items: center; 
   padding: 0 60rpx;
 }
 
 .layout-wrapper {
   width: 100%;
-  max-width: 650rpx; // Keep it compact and centered
+  max-width: 650rpx; 
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -226,10 +226,10 @@ function goToLogin() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 40rpx; // Compressed from 80rpx
+  margin-bottom: 40rpx; 
   
   .logo-ring {
-    width: 100rpx; // Reduced from 120rpx
+    width: 100rpx; 
     height: 100rpx;
     background: #fff;
     border-radius: 36rpx;
@@ -246,7 +246,7 @@ function goToLogin() {
 
 .register-card {
   width: 100%;
-  padding: 48rpx 40rpx; // Reduced padding
+  padding: 48rpx 40rpx; 
   border-radius: 56rpx;
   border: 1px solid rgba(255,255,255,0.4);
   background: rgba(255, 255, 255, 0.4);
@@ -262,7 +262,7 @@ function goToLogin() {
 
 .form-area {
   .input-item {
-    height: 96rpx; // Slightly compressed
+    height: 96rpx; 
     margin-bottom: 20rpx;
     border-radius: 28rpx;
     padding: 0 28rpx;
@@ -319,7 +319,7 @@ function goToLogin() {
 }
 
 .policy-check {
-  margin-top: 60rpx; // Reduced from 80rpx
+  margin-top: 60rpx; 
   display: flex;
   align-items: center;
   justify-content: center;

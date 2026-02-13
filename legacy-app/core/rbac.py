@@ -69,8 +69,8 @@ async def get_current_admin_ctx(
     perm_codes = await get_admin_permissions(admin_id, conn)
     data_scope = await get_admin_data_scope(admin_id, conn)
 
-    # Backward compatible super admin: if old schema only has `role=admin`, allow everything.
-    # This avoids locking you out when RBAC tables are not initialized yet.
+                                                                                             
+                                                                           
     if not role_codes and not perm_codes and admin.get("role") == "admin":
         role_codes = ["super_admin"]
         perm_codes = ["*"]

@@ -1,9 +1,8 @@
 <template>
   <view class="container">
-    <!-- Map Container (High Density GIS) -->
+    
     <view class="map-container">
-      <!-- In real mini-program, use <map> component. 
-           For H5/Web simulation, we use the library we set up. -->
+      
       <view class="map-placeholder">
         <text class="status-badge glass">🛸 {{ statusBadge }}</text>
         <view class="marker drone"></view>
@@ -14,7 +13,7 @@
       </view>
     </view>
 
-    <!-- Content Overlays -->
+    
     <view class="header-overlay" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="back-btn glass" @click="goBack">
         <uni-icons type="left" size="20" color="#1e293b"></uni-icons>
@@ -25,7 +24,7 @@
       </view>
     </view>
 
-    <!-- Floating Stats Panel -->
+    
     <view class="stats-panel glass">
       <view class="stat-item">
         <text class="label">当前高度</text>
@@ -43,7 +42,7 @@
       </view>
     </view>
 
-    <!-- Bottom Detail Panel -->
+    
     <view class="detail-panel glass fade-in">
       <view class="handle"></view>
       <view class="order-simple">
@@ -209,7 +208,7 @@ function goBack() {
 .map-placeholder {
   width: 100%;
   height: 100%;
-  background: #1e293b; // Sky dark blue
+  background: #1e293b; 
   position: relative;
   
   .status-badge {
@@ -226,7 +225,7 @@ function goBack() {
   }
 }
 
-// Markers Simulation
+
 .marker {
   position: absolute;
   width: 40rpx;

@@ -1,6 +1,6 @@
 <template>
   <view class="container fade-in">
-    <!-- Immersive Header/Gallery -->
+    
     <view class="hero-section" :style="{ background: product.color || '#f1f5f9' }">
       <view class="back-btn glass" @click="goBack" :style="{ top: statusBarHeight + 10 + 'px' }">
         <uni-icons type="left" size="20" color="#1e1b4b"></uni-icons>
@@ -17,7 +17,7 @@
       </view>
     </view>
 
-    <!-- Content Card -->
+    
     <view class="content-card">
       <view class="price-bar">
         <view class="price-val">
@@ -36,7 +36,7 @@
       
       <text class="product-desc">{{ product.description }}</text>
 
-      <!-- Logistics Highlights -->
+      
       <view class="logistics-grid">
         <view class="log-card">
           <view class="icon-bg" style="background: #eef2ff">
@@ -60,7 +60,7 @@
 
       <view class="section-divider"></view>
 
-      <!-- Detailed Specs -->
+      
       <view class="specs-box">
         <view class="spec-row">
           <text class="s-label">冷链类型</text>
@@ -78,7 +78,7 @@
 
       <view class="section-divider"></view>
 
-      <!-- Rich Text Area Placeholder -->
+      
       <view class="rich-details">
         <view class="detail-title">商品溯源</view>
         <view class="trace-image">
@@ -92,7 +92,7 @@
       </view>
     </view>
 
-    <!-- Action Bar -->
+    
     <view class="action-bar-wrapper">
       <view class="action-bar glass">
         <view class="left-tools">
@@ -140,7 +140,7 @@ async function loadProductData(id: number) {
     const data = await getProductById(id);
     product.value = {
       ...data,
-      color: '#f8fafc', // Mock background
+      color: '#f8fafc', 
       emoji: ['🍒', '🐟', '🦞', '🥛', '🥬'][id % 5]
     };
   } catch (error) {

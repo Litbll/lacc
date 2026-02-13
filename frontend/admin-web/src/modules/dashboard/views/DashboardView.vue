@@ -1,6 +1,6 @@
 ﻿<template>
   <div class="dashboard">
-    <!-- KPI Header -->
+    
     <div class="kpi-grid">
       <div v-for="k in kpis" :key="k.label" class="kpi-card" :style="{ '--color-glow': k.glowColor }">
         <div class="kpi-card__inner">
@@ -23,7 +23,7 @@
       </div>
     </div>
 
-    <!-- Triple Grid -->
+    
     <div class="triple-grid">
       <el-card class="chart-panel premium-card">
         <template #header>
@@ -587,7 +587,7 @@ onBeforeUnmount(() => {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* KPI Cards */
+
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -668,7 +668,7 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Main Content Grid */
+
 .triple-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -758,7 +758,7 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Activity List */
+
 .activity-list {
   display: flex;
   flex-direction: column;

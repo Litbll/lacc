@@ -12,7 +12,7 @@ public class AuthDto {
     @AllArgsConstructor
     @Builder
     public static class LoginRequest {
-        private String username; // phone or email
+        private String username; 
         private String password;
     }
 
@@ -25,7 +25,7 @@ public class AuthDto {
         private String phone;
         private String email;
         private String password;
-        private String role; // "USER", "COURIER", etc.
+        private String role; 
     }
 
     @Data

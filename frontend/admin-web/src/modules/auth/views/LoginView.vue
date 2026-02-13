@@ -24,12 +24,24 @@ async function onSubmit() {
     }
     await auth.login({ username: form.username.trim(), password: form.password })
     ElMessage.success('登录成功')
-    const redirect = (route.query.redirect as string) || '/dashboard'
-    await router.replace(redirect)
+
+    // 优先使用 redirect 参数，否则跳转到首页（路由守卫会自动找到有权限的页面）
+    let redirect = (route.query.redirect as string) || '/'
+    // 防止循环：如果 redirect 指向 login 自身
+    if (redirect.startsWith('/login')) {
+      redirect = '/'
+    }
+    try {
+      await router.replace(redirect)
+    } catch {
+      // 导航被守卫拦截时的兜底
+      await router.replace('/')
+    }
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.detail || '登录失败')
   }
 }
+
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 let animationId: number
@@ -500,6 +512,7 @@ onBeforeUnmount(() => {
   height: 50px;
   font-size: 16px;
   font-weight: 600;
+  color: #ffffff;
   border-radius: 12px;
   background: linear-gradient(90deg, #10b981 0%, #059669 100%);
   border: none;

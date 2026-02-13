@@ -1,7 +1,7 @@
 <template>
   <view class="container">
     <scroll-view class="content" scroll-y>
-      <!-- Info Card -->
+      
       <view class="info-card">
         <view class="info-icon">❄️</view>
         <view class="info-text">
@@ -10,7 +10,7 @@
         </view>
       </view>
 
-      <!-- Temperature Presets -->
+      
       <view class="section">
         <view class="section-title">常用温度方案</view>
         <view class="preset-grid">
@@ -28,7 +28,7 @@
         </view>
       </view>
 
-      <!-- Custom Temperature -->
+      
       <view class="section">
         <view class="section-title">
           自定义温度
@@ -86,7 +86,7 @@
         </view>
       </view>
 
-      <!-- Special Requirements -->
+      
       <view class="section">
         <view class="section-title">特殊要求</view>
         <view class="options-list">
@@ -114,7 +114,7 @@
         </view>
       </view>
 
-      <!-- Product Type Preferences -->
+      
       <view class="section">
         <view class="section-title">商品类型偏好</view>
         <view class="product-tags">
@@ -134,7 +134,7 @@
       <view class="safe-bottom"></view>
     </scroll-view>
 
-    <!-- Save Button -->
+    
     <view class="footer">
       <button class="btn-save" @click="savePreferences">
         <text>保存设置</text>

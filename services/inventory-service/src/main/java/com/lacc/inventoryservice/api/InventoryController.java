@@ -1,13 +1,11 @@
 package com.lacc.inventoryservice.api;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.lacc.inventoryservice.dto.InventoryDto;
 import com.lacc.inventoryservice.service.InventoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.ArrayList;
-import java.util.Arrays;
 
 import java.util.List;
 
@@ -38,13 +36,58 @@ public class InventoryController {
         return ResponseEntity.ok().build();
     }
 
+    @PostMapping("/inbound")
+    public ResponseEntity<Void> inbound(@RequestBody InventoryDto.InboundRequest request) {
+        inventoryService.inbound(request);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/outbound")
+    public ResponseEntity<Void> outbound(@RequestBody InventoryDto.OutboundRequest request) {
+        inventoryService.outbound(request);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/reserve")
+    public ResponseEntity<Void> reserve(@RequestBody InventoryDto.ReserveRequest request) {
+        inventoryService.reserve(request);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/release")
+    public ResponseEntity<Void> release(@RequestBody InventoryDto.ReleaseRequest request) {
+        inventoryService.release(request);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/adjust")
+    public ResponseEntity<Void> adjust(@RequestBody InventoryDto.AdjustRequest request) {
+        inventoryService.adjust(request);
+        return ResponseEntity.ok().build();
+    }
+
     @GetMapping("/products/categories")
     public ResponseEntity<List<InventoryDto.ProductCategoryResponse>> getCategories() {
-        List<InventoryDto.ProductCategoryResponse> categories = Arrays.asList(
-                new InventoryDto.ProductCategoryResponse("fruit", "水果"),
-                new InventoryDto.ProductCategoryResponse("seafood", "海鲜"),
-                new InventoryDto.ProductCategoryResponse("dairy", "乳制品"),
-                new InventoryDto.ProductCategoryResponse("meat", "肉类"));
-        return ResponseEntity.ok(categories);
+        return ResponseEntity.ok(inventoryService.getCategories());
+    }
+
+    @GetMapping("/stock/{productId}")
+    public ResponseEntity<Integer> getTotalStock(@PathVariable Long productId) {
+        return ResponseEntity.ok(inventoryService.getTotalStock(productId));
+    }
+
+    @GetMapping("/point/{pointId}")
+    public ResponseEntity<List<InventoryDto.InventoryResponse>> getInventoryByPoint(
+            @PathVariable Integer pointId) {
+        return ResponseEntity.ok(inventoryService.getInventoryByPoint(pointId));
+    }
+
+    @GetMapping("/flows")
+    public ResponseEntity<IPage<InventoryDto.FlowResponse>> getFlows(
+            @RequestParam(required = false) Integer deliveryPointId,
+            @RequestParam(required = false) Long productId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(inventoryService.getFlows(deliveryPointId, productId, page, size));
     }
 }

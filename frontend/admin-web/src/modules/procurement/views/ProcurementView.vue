@@ -1,17 +1,16 @@
 ﻿<script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 
 import { dictsApi } from '@/api/modules/dicts'
-import { deliveryPointsApi } from '@/api/modules/deliveryPoints'
 import { procurementApi } from '@/api/modules/procurement'
 import { productsApi } from '@/api/modules/products'
-import { systemApi } from '@/api/modules/system'
 import type {
-  DeliveryPoint,
+  DeliveryPointOption,
   DictOption,
-  Employee,
+  EmployeeOption,
   ProcurementAlert,
+  ProcurementCategoryOption,
   ProcurementCategoryRule,
   ProcurementOrder,
   ProcurementReceipt,
@@ -25,14 +24,15 @@ const { can } = usePermissions()
 const activeTab = ref('rules')
 
 const categoryRules = ref<ProcurementCategoryRule[]>([])
+const categoryOptions = ref<ProcurementCategoryOption[]>([])
 const alerts = ref<ProcurementAlert[]>([])
 const requests = ref<ProcurementRequest[]>([])
 const orders = ref<ProcurementOrder[]>([])
 const receipts = ref<ProcurementReceipt[]>([])
 
-const employees = ref<Employee[]>([])
+const employees = ref<EmployeeOption[]>([])
 const products = ref<Product[]>([])
-const deliveryPoints = ref<DeliveryPoint[]>([])
+const deliveryPoints = ref<DeliveryPointOption[]>([])
 
 const alertStatusOptions = ref<DictOption[]>([])
 const requestStatusOptions = ref<DictOption[]>([])
@@ -62,6 +62,12 @@ const canOrderManage = computed(() => can('procurement:order:manage'))
 const canOrderApprove = computed(() => can('procurement:order:approve'))
 const canReceiptVerify = computed(() => can('procurement:receipt:verify'))
 
+const filteredProducts = computed(() => {
+  const code = requestForm.category_code
+  if (!code) return []
+  return products.value.filter((p) => p.category === code)
+})
+
 const managerOptions = computed(() =>
   employees.value.map((e) => ({ label: e.display_name || e.username, value: e.id })),
 )
@@ -69,15 +75,26 @@ const managerOptions = computed(() =>
 const staffOptions = managerOptions
 
 async function loadBase() {
+  const employeePromise = canRuleManage.value
+    ? procurementApi.listStaffOptions()
+    : Promise.resolve([] as EmployeeOption[])
+  const deliveryPointsPromise = canOrderManage.value
+    ? procurementApi.listDeliveryPoints()
+    : Promise.resolve([] as DeliveryPointOption[])
+  const categoryOptionsPromise = canRequestCreate.value
+    ? procurementApi.listCategoryOptions()
+    : Promise.resolve([] as ProcurementCategoryOption[])
   const [dicts, employeeList, productList, pointList] = await Promise.all([
     dictsApi.admin(),
-    systemApi.employees(),
+    employeePromise,
     productsApi.list({ limit: 500, offset: 0 }),
-    deliveryPointsApi.list({ limit: 500, offset: 0 }),
+    deliveryPointsPromise,
   ])
+  const categoryList = await categoryOptionsPromise
   employees.value = employeeList
   products.value = productList
   deliveryPoints.value = pointList
+  categoryOptions.value = categoryList
   alertStatusOptions.value = dicts.procurement_alert_status || []
   requestStatusOptions.value = dicts.procurement_request_status || []
   orderStatusOptions.value = dicts.procurement_order_status || []
@@ -220,14 +237,16 @@ const requestForm = reactive({
 })
 
 function openRequestCreate() {
-  requestForm.category_code = categoryRules.value[0]?.code || ''
+  requestForm.category_code = categoryOptions.value[0]?.code || ''
   requestForm.remark = ''
-  requestForm.items = [{ product_id: products.value[0]?.id || 0, quantity: 1 }]
+  const firstProductId = filteredProducts.value[0]?.id || 0
+  requestForm.items = [{ product_id: firstProductId, quantity: 1 }]
   requestDialogOpen.value = true
 }
 
 function addRequestItem() {
-  requestForm.items.push({ product_id: products.value[0]?.id || 0, quantity: 1 })
+  const firstProductId = filteredProducts.value[0]?.id || 0
+  requestForm.items.push({ product_id: firstProductId, quantity: 1 })
 }
 
 function removeRequestItem(index: number) {
@@ -237,6 +256,10 @@ function removeRequestItem(index: number) {
 async function submitRequest() {
   if (!requestForm.category_code) {
     ElMessage.warning('请选择采购门类')
+    return
+  }
+  if (!filteredProducts.value.length) {
+    ElMessage.warning('当前门类暂无可选商品')
     return
   }
   if (!requestForm.items.length) {
@@ -351,6 +374,19 @@ onMounted(async () => {
     ElMessage.error(e?.response?.data?.detail || '初始化失败')
   }
 })
+
+watch(
+  () => requestForm.category_code,
+  (code) => {
+    if (!code) return
+    const productList = filteredProducts.value
+    const fallbackId = productList[0]?.id || 0
+    requestForm.items = requestForm.items.map((item) => ({
+      ...item,
+      product_id: productList.some((p) => p.id === item.product_id) ? item.product_id : fallbackId,
+    }))
+  },
+)
 </script>
 
 <template>
@@ -577,14 +613,14 @@ onMounted(async () => {
     <el-form label-width="90px">
       <el-form-item label="门类">
         <el-select v-model="requestForm.category_code" placeholder="选择门类" style="width: 100%">
-          <el-option v-for="c in categoryRules" :key="c.code" :label="c.name" :value="c.code" />
+          <el-option v-for="c in categoryOptions" :key="c.code" :label="c.name" :value="c.code" />
         </el-select>
       </el-form-item>
       <el-form-item label="商品明细">
         <div class="request-items">
           <div v-for="(item, idx) in requestForm.items" :key="idx" class="request-item">
             <el-select v-model="item.product_id" placeholder="选择商品" style="width: 280px">
-              <el-option v-for="p in products" :key="p.id" :label="p.name" :value="p.id" />
+              <el-option v-for="p in filteredProducts" :key="p.id" :label="p.name" :value="p.id" />
             </el-select>
             <el-input-number v-model="item.quantity" :min="1" controls-position="right" />
             <el-button size="small" type="danger" @click="removeRequestItem(idx)">移除</el-button>

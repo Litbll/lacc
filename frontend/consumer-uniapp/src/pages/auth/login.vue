@@ -1,6 +1,6 @@
 ﻿<template>
   <view class="container fade-in">
-    <!-- Animated Mesh Background -->
+    
     <view class="bg-visual">
       <view class="blob blob-1"></view>
       <view class="blob blob-2"></view>
@@ -9,7 +9,7 @@
 
     <view class="content-box">
       <view class="layout-wrapper">
-        <!-- Brand Section -->
+        
         <view class="brand-section">
           <view class="logo-ring">
             <uni-icons type="paperplane-filled" size="40" color="#6366f1"></uni-icons>
@@ -18,7 +18,7 @@
           <text class="brand-slogan">济南同城 · 极速直送 · 锁住鲜美</text>
         </view>
 
-        <!-- Glass Login Card -->
+        
         <view class="login-card glass shadow-lg">
           <view class="card-header">
             <text class="title">欢迎回来</text>
@@ -69,7 +69,7 @@
           </view>
         </view>
 
-        <!-- Footer Policy -->
+        
         <view class="policy-check">
           <uni-icons type="checkbox-filled" size="16" color="#6366f1"></uni-icons>
           <text>登录即代表您已阅读并同意 <text class="l-link">服务协议</text> 与 <text class="l-link">隐私政策</text></text>
@@ -163,8 +163,8 @@ function goToRegister() {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center; // Vertical center
-  align-items: center; // Horizontal center
+  justify-content: center; 
+  align-items: center; 
   padding: 0 60rpx;
 }
 
@@ -180,7 +180,7 @@ function goToRegister() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 60rpx; // Compressed
+  margin-bottom: 60rpx; 
   
   .logo-ring {
     width: 120rpx;
@@ -199,7 +199,7 @@ function goToRegister() {
 
 .login-card {
   width: 100%;
-  padding: 56rpx 44rpx; // Reduced vertical padding
+  padding: 56rpx 44rpx; 
   border-radius: 60rpx;
   border: 1px solid rgba(255,255,255,0.4);
   background: rgba(255, 255, 255, 0.4);
@@ -278,7 +278,7 @@ function goToRegister() {
 }
 
 .policy-check {
-  margin-top: 80rpx; // Reduced
+  margin-top: 80rpx; 
   display: flex;
   align-items: center;
   justify-content: center;

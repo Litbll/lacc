@@ -15,4 +15,4 @@ mybatis-plus:
 
 jwt:
   secret: ${JWT_SECRET:lacc-secret-key-2026}
-  expiration: ${JWT_EXPIRATION:86400000} # 24 hours in ms
+  expiration: ${JWT_EXPIRATION:86400000}

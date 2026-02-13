@@ -1,6 +1,6 @@
 ﻿<template>
   <view class="container fade-in">
-    <!-- Top Search: Consistent with Home -->
+    
     <view class="search-header" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="header-inner">
         <view class="search-bar glass-light">
@@ -14,7 +14,7 @@
     </view>
 
     <view class="content-body">
-      <!-- Sidebar: Specialized Navigation -->
+      
       <view class="sidebar-wrapper">
         <scroll-view class="sidebar" scroll-y shows-vertical-scroll-indicator="false">
           <view 
@@ -34,7 +34,7 @@
         </scroll-view>
       </view>
 
-      <!-- Main Content: Refined List -->
+      
       <scroll-view class="main-content" scroll-y shows-vertical-scroll-indicator="false">
         <view class="category-hero" :style="{ background: currentCategory?.gradient || defaultGradient }">
           <view class="hero-mesh"></view>

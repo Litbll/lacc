@@ -12,6 +12,83 @@ public class InventoryDto {
         private Integer deliveryPointId;
         private Long productId;
         private Integer quantity;
+        private Long sourceOrderId;
+        private Long operatorId;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class InboundRequest {
+        private Integer deliveryPointId;
+        private Long productId;
+        private Integer quantity;
+        private String remarks;
+        private Long operatorId;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class OutboundRequest {
+        private Integer deliveryPointId;
+        private Long productId;
+        private Integer quantity;
+        private Long sourceOrderId;
+        private String remarks;
+        private Long operatorId;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class ReserveRequest {
+        private Integer deliveryPointId;
+        private Long productId;
+        private Integer quantity;
+        private Long sourceOrderId;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class ReleaseRequest {
+        private Integer deliveryPointId;
+        private Long productId;
+        private Integer quantity;
+        private Long sourceOrderId;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class AdjustRequest {
+        private Integer deliveryPointId;
+        private Long productId;
+        private Integer adjustQuantity; 
+        private String remarks;
+        private Long operatorId;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class FlowResponse {
+        private Long id;
+        private Integer deliveryPointId;
+        private Long productId;
+        private String flowType;
+        private Integer quantity;
+        private Long sourceOrderId;
+        private String remarks;
+        private Long operatorId;
+        private java.time.LocalDateTime createdAt;
     }
 
     @Data
@@ -35,7 +112,7 @@ public class InventoryDto {
         private String name;
         private String category;
         private Double price;
-        private Integer stock;
+        private Integer stock; 
         private String coldChainType;
     }
 

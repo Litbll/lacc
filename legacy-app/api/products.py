@@ -148,7 +148,7 @@ async def update_product(
     if "description" in values and values["description"] is None:
         values["description"] = ""
 
-    # server-managed fields
+                           
     values.pop("rating", None)
     values.pop("sales", None)
     if values:

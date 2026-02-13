@@ -11,7 +11,7 @@ onHide(() => {
 });
 </script>
 <style lang="scss">
-/* 每个页面公共css */
+
 @use "@/styles/theme.scss" as *;
 .container { padding: 40rpx; }
 
@@ -22,7 +22,7 @@ page {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Global defaults (mini-app friendly) */
+
 view,
 text,
 input,
@@ -32,7 +32,7 @@ image {
   box-sizing: border-box;
 }
 
-/* Global utility styles */
+
 .glass {
   @include glass-panel;
   box-shadow: $shadow-md;

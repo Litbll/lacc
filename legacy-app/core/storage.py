@@ -11,10 +11,10 @@ from app.core.config import settings
 
 
 def _parse_minio_endpoint(endpoint: str) -> tuple[str, bool]:
-    # Accept:
-    # - http://host:9000
-    # - https://host:9000
-    # - host:9000
+             
+                        
+                         
+                 
     if "://" not in endpoint:
         return endpoint, settings.minio_secure
     u = urlparse(endpoint)
@@ -52,7 +52,7 @@ def ensure_bucket(bucket: str) -> None:
         if not client.bucket_exists(bucket):
             client.make_bucket(bucket)
     except S3Error:
-        # If another process created it, treat as OK
+                                                    
         if not client.bucket_exists(bucket):
             raise
 

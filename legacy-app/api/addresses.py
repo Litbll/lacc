@@ -178,7 +178,7 @@ async def delete_address(
     conn: AsyncConnection = Depends(get_db),
 ) -> dict:
     """删除地址"""
-    # 检查地址是否存在
+              
     result = await conn.execute(select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"])))
     if not result.first():
         raise HTTPException(status_code=404, detail="Address not found")

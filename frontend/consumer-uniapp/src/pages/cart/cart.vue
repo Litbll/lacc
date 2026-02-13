@@ -1,6 +1,6 @@
 <template>
   <view class="container fade-in">
-    <!-- Premium Header -->
+    
     <view class="header" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="header-content">
         <text class="title">购物车</text>
@@ -14,7 +14,7 @@
       </view>
     </view>
 
-    <!-- Sophisticated Empty State -->
+    
     <view v-if="cartItems.length === 0" class="empty-state">
       <view class="empty-icon-box">
         <view class="uav-ring"></view>
@@ -25,7 +25,7 @@
       <view class="go-btn pressable" @click="goShopping">开启鲜活之旅</view>
     </view>
 
-    <!-- Cart List: High-End Cards -->
+    
     <scroll-view v-else class="cart-list" scroll-y shows-vertical-scroll-indicator="false">
       <view v-for="item in cartItems" :key="item.product.id" class="cart-item-wrapper">
         <view class="cart-item-card glass">
@@ -80,7 +80,7 @@
       <view class="safe-pad"></view>
     </scroll-view>
 
-    <!-- Checkout Bar: Glassmorphism -->
+    
     <view v-if="cartItems.length > 0" class="checkout-bar-wrapper">
       <view class="checkout-bar glass">
         <view class="all-select" @click="toggleAll">

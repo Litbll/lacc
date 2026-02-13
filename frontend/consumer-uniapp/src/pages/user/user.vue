@@ -1,6 +1,6 @@
 ﻿<template>
   <view class="container fade-in">
-    <!-- Immersive Header (Compressed Height) -->
+    
     <view class="user-hero" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="hero-bg">
         <view class="mesh-1"></view>
@@ -36,7 +36,7 @@
         </view>
       </view>
 
-      <!-- Stats Pill Overlay -->
+      
       <view class="stats-pills">
         <view class="pill glass-light" v-for="s in [
           { val: '¥' + balanceText, label: '账户余额' },
@@ -50,7 +50,7 @@
     </view>
 
     <view class="main-body">
-      <!-- Order Quick Entry -->
+      
       <view class="feature-card glass-modern">
         <view class="card-head">
           <text class="title">我的订单</text>
@@ -71,7 +71,7 @@
         </view>
       </view>
 
-      <!-- Premium Membership Banner -->
+      
       <view class="vip-banner shadow-premium">
         <view class="vip-content">
           <view class="vip-text">
@@ -83,7 +83,7 @@
         <view class="uav-shadow">🛸</view>
       </view>
 
-      <!-- Tool Grid (Newly Designed) -->
+      
       <view class="tools-section">
         <text class="tool-title">常用工具</text>
         <view class="tool-grid">
@@ -291,7 +291,7 @@ onMounted(() => {
 }
 
 .user-hero {
-  height: 440rpx; // Compressed height
+  height: 440rpx; 
   background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #1d4ed8 120%);
   position: relative;
   padding: 32rpx 40rpx;
@@ -388,7 +388,7 @@ onMounted(() => {
 
 .stats-pills {
   position: absolute;
-  bottom: -44rpx; // Hanging effect
+  bottom: -44rpx; 
   left: 32rpx;
   right: 32rpx;
   display: flex;
@@ -413,7 +413,7 @@ onMounted(() => {
 }
 
 .main-body {
-  padding: 96rpx 32rpx 0; // Give room for the hanging stats pills
+  padding: 96rpx 32rpx 0; 
 }
 
 .feature-card {

@@ -20,7 +20,7 @@ public class PaymentService {
 
   @Transactional
   public PaymentDto.PaymentResponse processPayment(PaymentDto.PaymentRequest request) {
-    // Idempotency check
+    
     if (request.getIdempotencyKey() != null) {
       Payment existing = paymentMapper.selectOne(
           new LambdaQueryWrapper<Payment>().eq(Payment::getIdempotencyKey, request.getIdempotencyKey())
@@ -30,8 +30,8 @@ public class PaymentService {
       }
     }
 
-    // Mock payment processing logic
-    // In a real system, we'd call a third-party API (Alipay, Wechat, etc.)
+    
+    
 
     Payment payment = Payment.builder()
         .orderId(request.getOrderId())
@@ -43,7 +43,7 @@ public class PaymentService {
 
     paymentMapper.insert(payment);
 
-    // In Phase 3, we would emit a Kafka event here to notify Order Service
+    
 
     return toResponse(payment);
   }
