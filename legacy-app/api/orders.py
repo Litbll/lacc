@@ -30,7 +30,8 @@ from app.schemas.feedback import FeedbackCreate
 from app.schemas.order import OrderCreateRequest, OrderStatusUpdate, TrackingUpdateRequest
 from app.services.appointment_service import reserve_slot
 from app.services.cold_chain_service import check_temperature
-from app.services.drone_service import assign_drone, update_drone_status
+from app.services.drone_service import update_drone_status
+from app.services.dispatch_service import dispatch_order as dispatch_order_service
 from app.services.inventory_service import confirm_out_for_order, release_for_order, reserve_for_order
 from app.services.order_service import create_order
 from app.services.route_service import create_route, upsert_route
@@ -277,85 +278,13 @@ async def dispatch_order(
     _admin=Depends(get_current_admin),
     _ctx=Depends(require_permissions(["order:dispatch"])),
 ) -> dict:
-    order = await load_order(conn, order_id)
-    if order["status"] not in {"created", "pending", "paid"}:
-        raise HTTPException(status_code=409, detail="Order cannot be dispatched")
-    await ensure_order_paid(conn, order)
-
-    items_result = await conn.execute(
-        select(order_items.c.product_id, order_items.c.quantity).where(order_items.c.order_id == order_id)
-    )
-    items = [dict(r) for r in items_result.mappings().all()]
-    if not items:
-        raise HTTPException(status_code=409, detail="Order has no items")
-
-    candidates: list[dict] = []
-    if payload and payload.delivery_point_id is not None:
-        result = await conn.execute(
-            select(delivery_points.c.id, delivery_points.c.name, delivery_points.c.lat, delivery_points.c.lng)
-            .where(delivery_points.c.id == payload.delivery_point_id, delivery_points.c.status == "active")
-            .limit(1)
-        )
-        row = result.mappings().first()
-        if not row:
-            raise HTTPException(status_code=404, detail="Delivery point not found or inactive")
-        candidates = [dict(row)]
-    else:
-        candidates = await select_delivery_point_candidates(conn, order)
-        if not candidates:
-            raise HTTPException(status_code=409, detail="No active delivery points")
-
-    selected_point: dict | None = None
-    for point in candidates:
-        try:
-            async with conn.begin_nested():
-                await reserve_for_order(conn, delivery_point_id=int(point["id"]), order_id=order_id, items=items)
-            selected_point = point
-            break
-        except ValueError as e:
-            if str(e) in {"insufficient_inventory", "reserved_exceeds_on_hand"}:
-                continue
-            raise
-
-    if not selected_point:
-        raise HTTPException(status_code=409, detail="Insufficient inventory at all candidate delivery points")
-
-    drone = await assign_drone(conn)
-    if not drone:
-        raise HTTPException(status_code=409, detail="No available drone")
-
-    await conn.execute(
-        update(orders)
-        .where(orders.c.id == order_id)
-        .values(status="dispatched", drone_id=drone["id"], origin_delivery_point_id=int(selected_point["id"]))
-    )
-    order = await load_order(conn, order_id)
-
-    route = await create_route(
+    result = await dispatch_order_service(
         conn,
         order_id=order_id,
-        drone_id=drone["id"],
-        start_lat=float(selected_point.get("lat") or drone.get("lat") or order["ship_lat"]),
-        start_lng=float(selected_point.get("lng") or drone.get("lng") or order["ship_lng"]),
-        dest_lat=float(order["ship_lat"]),
-        dest_lng=float(order["ship_lng"]),
-        cold_chain_type=str(order.get("cold_chain_type") or ""),
+        delivery_point_id=payload.delivery_point_id if payload else None,
+        source="manual",
     )
-
-    await conn.execute(
-        update(orders)
-        .where(orders.c.id == order_id)
-        .values(eta_at=datetime.utcnow() + timedelta(minutes=int(route["eta_minutes"])))
-    )
-    order = await load_order(conn, order_id)
-
-    await order_hub.broadcast(
-        str(order_id),
-        {"type": "order_dispatched", "order_id": order_id, "drone_id": drone["id"], "route_id": route["id"]},
-    )
-    await order_hub.broadcast("orders", {"type": "order_event", "summary": f"Order {order['order_no']} dispatched"})
-
-    return {"ok": True, "data": jsonable_encoder({"order": order, "drone": drone, "route": route})}
+    return {"ok": True, "data": jsonable_encoder(result)}
 
 
 @router.post("/{order_id}/status")
@@ -484,6 +413,7 @@ async def confirm_order(
 @router.get("/{order_id}/tracking")
 async def get_tracking(order_id: int, conn: AsyncConnection = Depends(get_db)) -> dict:
     order = await load_order(conn, order_id)
+    now = datetime.utcnow()
 
     telemetry_result = await conn.execute(
         select(drone_telemetry)
@@ -524,10 +454,30 @@ async def get_tracking(order_id: int, conn: AsyncConnection = Depends(get_db)) -
             }
         )
 
+    eta_minutes = None
+    if order["status"] in {"dispatched", "in_transit"}:
+        if order.get("eta_at"):
+            remaining_sec = int((order["eta_at"] - now).total_seconds())
+            eta_minutes = max(0, int(remaining_sec / 60))
+        elif route:
+            eta_minutes = int(route.get("eta_minutes") or 0)
+
+    origin = None
+    if order.get("origin_delivery_point_id"):
+        origin_result = await conn.execute(
+            select(delivery_points.c.lat, delivery_points.c.lng)
+            .where(delivery_points.c.id == order["origin_delivery_point_id"])
+            .limit(1)
+        )
+        origin_row = origin_result.mappings().first()
+        if origin_row:
+            origin = {"lat": origin_row["lat"], "lng": origin_row["lng"]}
+
     data = {
         "order_id": order_id,
         "status": order["status"],
-        "eta_minutes": 45 if order["status"] in {"dispatched", "in_transit"} else 60,
+        "eta_minutes": eta_minutes,
+        "eta_at": order.get("eta_at"),
         "temperature_c": telemetry["temperature_c"] if telemetry else None,
         "humidity_pct": telemetry["humidity_pct"] if telemetry else None,
         "drone": {
@@ -541,6 +491,8 @@ async def get_tracking(order_id: int, conn: AsyncConnection = Depends(get_db)) -
         if telemetry
         else None,
         "route": pts,
+        "origin": origin,
+        "destination": {"lat": order["ship_lat"], "lng": order["ship_lng"]},
         "alerts": alerts,
         "last_update": telemetry["recorded_at"] if telemetry else order["updated_at"],
     }

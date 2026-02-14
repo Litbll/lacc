@@ -5,6 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api import admin, admin_metrics, admin_rbac, addresses, alerts, app_config, appointments, auth, cart, delivery_points, dicts, drones, feedbacks, files, health, inventory, marketing, memberships, orders, payments, procurement, product_categories, products, routes, users
 from app.core.config import settings
 from app.realtime.manager import drone_hub, order_hub
+from app.services.simulation_service import start_background_tasks, stop_background_tasks
 
 app = FastAPI(title=settings.project_name, version="0.2.0")
 
@@ -46,6 +47,16 @@ app.include_router(admin.router)
 app.include_router(feedbacks.router, prefix=settings.api_v1_prefix)
 app.include_router(feedbacks.router_admin, prefix=settings.api_v1_prefix)
 app.include_router(marketing.router, prefix=settings.api_v1_prefix)
+
+
+@app.on_event("startup")
+async def _start_background_tasks() -> None:
+    start_background_tasks(app)
+
+
+@app.on_event("shutdown")
+async def _stop_background_tasks() -> None:
+    await stop_background_tasks(app)
 
 
 @app.websocket("/ws/drones")

@@ -1,15 +1,19 @@
 <template>
   <view class="container">
     
-    <view class="map-container">
-      
-      <view class="map-placeholder">
+        <view class="map-container">
+      <map
+        class="map-view"
+        :latitude="mapCenter.lat"
+        :longitude="mapCenter.lng"
+        :markers="mapMarkers"
+        :polyline="routePolyline"
+        :include-points="includePoints"
+        :scale="mapScale"
+        show-location
+      />
+      <view class="map-overlay">
         <text class="status-badge glass">🛸 {{ statusBadge }}</text>
-        <view class="marker drone"></view>
-        <view class="marker target"></view>
-        <svg class="track-svg" width="100%" height="100%">
-          <path d="M50,100 Q150,50 300,200" stroke="#6366f1" stroke-width="3" fill="none" stroke-dasharray="5,5" />
-        </svg>
       </view>
     </view>
 
@@ -32,7 +36,7 @@
       </view>
       <view class="divider-v"></view>
       <view class="stat-item">
-        <text class="label">实时风速</text>
+        <text class="label">实时风�?</text>
         <text class="val">{{ speedText }}</text>
       </view>
       <view class="divider-v"></view>
@@ -71,22 +75,107 @@
 
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue';
-import { onLoad, onShow } from '@dcloudio/uni-app';
+import { onLoad, onShow, onHide, onUnload } from '@dcloudio/uni-app';
 
 import { getOrderTracking, type OrderTracking } from '@/api/order';
 
 const statusBarHeight = ref(0);
 const orderId = ref<number | null>(null);
 const tracking = ref<OrderTracking | null>(null);
+const pollTimer = ref<number | null>(null);
+
+const defaultCenter = { lat: 39.90923, lng: 116.397428 };
+
+const dronePos = computed(() => {
+  const d = tracking.value?.drone;
+  if (!d || d.lat == null || d.lng == null) return null;
+  return { lat: d.lat, lng: d.lng };
+});
+
+const destination = computed(() => {
+  if (tracking.value?.destination) return tracking.value.destination;
+  const pts = tracking.value?.route || [];
+  if (!pts.length) return null;
+  const last = pts[pts.length - 1];
+  return { lat: last.lat, lng: last.lng };
+});
+
+const origin = computed(() => tracking.value?.origin || null);
+
+const mapCenter = computed(() => {
+  return dronePos.value || destination.value || defaultCenter;
+});
+
+const mapScale = computed(() => (dronePos.value ? 15 : 12));
+
+const mapMarkers = computed(() => {
+  const markers: Array<any> = [];
+  if (origin.value) {
+    markers.push({
+      id: 1,
+      latitude: origin.value.lat,
+      longitude: origin.value.lng,
+      iconPath: '/static/icons/setting.png',
+      width: 26,
+      height: 26,
+    });
+  }
+  if (destination.value) {
+    markers.push({
+      id: 2,
+      latitude: destination.value.lat,
+      longitude: destination.value.lng,
+      iconPath: '/static/icons/address.png',
+      width: 28,
+      height: 28,
+    });
+  }
+  if (dronePos.value) {
+    markers.push({
+      id: 3,
+      latitude: dronePos.value.lat,
+      longitude: dronePos.value.lng,
+      iconPath: '/static/icons/express.png',
+      width: 30,
+      height: 30,
+    });
+  }
+  return markers;
+});
+
+const routePolyline = computed(() => {
+  const pts = (tracking.value?.route || []).map((p) => ({
+    latitude: p.lat,
+    longitude: p.lng,
+  }));
+  if (!pts.length) return [];
+  return [
+    {
+      points: pts,
+      color: '#6366f1',
+      width: 4,
+      dottedLine: true,
+      arrowLine: true,
+    },
+  ];
+});
+
+const includePoints = computed(() => {
+  const pts: Array<{ latitude: number; longitude: number }> = [];
+  if (origin.value) pts.push({ latitude: origin.value.lat, longitude: origin.value.lng });
+  if (destination.value) pts.push({ latitude: destination.value.lat, longitude: destination.value.lng });
+  if (dronePos.value) pts.push({ latitude: dronePos.value.lat, longitude: dronePos.value.lng });
+  return pts;
+});
 
 const statusLabels: Record<string, string> = {
-  created: '待支付',
-  pending: '待处理',
-  paid: '待派单',
-  dispatched: '已派单',
+  created: '待支�?,
+  pending: '待处�?,
+  paid: '待派�?,
+  dispatched: '已派�?,
   in_transit: '配送中',
   delivered: '已送达',
-  cancelled: '已取消',
+  cancelled: '已取�?,
 };
 
 const statusLabel = computed(() => {
@@ -97,21 +186,21 @@ const statusLabel = computed(() => {
 const statusBadge = computed(() => {
   if (!tracking.value) return '正在加载';
   if (tracking.value.status === 'delivered' || tracking.value.status === 'cancelled') return statusLabel.value;
-  if (!tracking.value.drone) return '暂无无人机轨迹';
+  if (!tracking.value.drone) return '暂无无人机轨�?;
   return statusLabel.value;
 });
 
 const etaText = computed(() => {
   if (!tracking.value) return '正在加载轨迹';
   if (tracking.value.status === 'delivered') return '订单已送达';
-  if (tracking.value.status === 'cancelled') return '订单已取消';
-  if (!tracking.value.drone) return '等待无人机派单';
+  if (tracking.value.status === 'cancelled') return '订单已取�?;
+  if (!tracking.value.drone) return '等待无人机派�?;
   if (tracking.value.eta_minutes) return `预计 ${tracking.value.eta_minutes} 分钟后送达`;
   return '正在配送中';
 });
 
 const orderLabel = computed(() => {
-  if (orderId.value) return `订单号: ${orderId.value}`;
+  if (orderId.value) return `订单�? ${orderId.value}`;
   return '订单轨迹';
 });
 
@@ -122,14 +211,14 @@ function formatMetric(value: number | null | undefined, unit: string, digits = 1
 
 const altitudeText = computed(() => formatMetric(tracking.value?.drone?.altitude_m, 'm'));
 const speedText = computed(() => formatMetric(tracking.value?.drone?.speed_mps, 'm/s'));
-const temperatureText = computed(() => formatMetric(tracking.value?.temperature_c, '℃'));
+const temperatureText = computed(() => formatMetric(tracking.value?.temperature_c, '�?));
 
 const detailTitle = computed(() => {
   if (!tracking.value) return '正在加载轨迹';
   if (tracking.value.status === 'delivered') return '订单已送达';
-  if (tracking.value.status === 'cancelled') return '订单已取消';
-  if (!tracking.value.drone) return '等待无人机派单';
-  return '正在为您极速派送';
+  if (tracking.value.status === 'cancelled') return '订单已取�?;
+  if (!tracking.value.drone) return '等待无人机派�?;
+  return '正在为您极速派�?;
 });
 
 const detailDesc = computed(() => {
@@ -138,8 +227,8 @@ const detailDesc = computed(() => {
   if (!droneId) return '系统正在分配无人机或生成航线';
   const pointCount = tracking.value.route?.length || 0;
   return pointCount
-    ? `无人机 #${droneId} 已生成航线，共 ${pointCount} 个节点`
-    : `无人机 #${droneId} 正在配送中`;
+    ? `无人�?#${droneId} 已生成航线，�?${pointCount} 个节点`
+    : `无人�?#${droneId} 正在配送中`;
 });
 
 function formatTime(value?: string | null): string {
@@ -171,6 +260,17 @@ async function loadTracking() {
     console.error('加载轨迹失败:', e);
   }
 }
+function startPolling() {
+  stopPolling();
+  pollTimer.value = setInterval(loadTracking, 5000) as unknown as number;
+}
+
+function stopPolling() {
+  if (pollTimer.value) {
+    clearInterval(pollTimer.value);
+    pollTimer.value = null;
+  }
+}
 
 onMounted(() => {
   const info = uni.getSystemInfoSync();
@@ -185,6 +285,15 @@ onLoad((options: any) => {
 
 onShow(() => {
   loadTracking();
+  startPolling();
+});
+
+onHide(() => {
+  stopPolling();
+});
+
+onUnload(() => {
+  stopPolling();
 });
 
 function goBack() {
@@ -203,14 +312,19 @@ function goBack() {
 .map-container {
   width: 100%;
   height: 100%;
+  position: relative;
 }
 
-.map-placeholder {
+.map-view {
   width: 100%;
   height: 100%;
-  background: #1e293b; 
-  position: relative;
-  
+}
+
+.map-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
   .status-badge {
     position: absolute;
     top: 250rpx;
@@ -224,42 +338,6 @@ function goBack() {
     font-weight: 700;
   }
 }
-
-
-.marker {
-  position: absolute;
-  width: 40rpx;
-  height: 40rpx;
-  border-radius: 50%;
-  
-  &.drone {
-    background: $primary;
-    box-shadow: 0 0 20rpx $primary;
-    top: 400rpx;
-    left: 200rpx;
-    &::after {
-      content: '🛸';
-      position: absolute;
-      top: -40rpx;
-      left: -10rpx;
-      font-size: 40rpx;
-    }
-  }
-
-  &.target {
-    background: $danger;
-    top: 600rpx;
-    left: 500rpx;
-    &::after {
-      content: '📍';
-      position: absolute;
-      top: -40rpx;
-      left: -10rpx;
-      font-size: 40rpx;
-    }
-  }
-}
-
 .header-overlay {
   position: absolute;
   top: 0;
@@ -410,3 +488,7 @@ function goBack() {
   }
 }
 </style>
+
+
+
+

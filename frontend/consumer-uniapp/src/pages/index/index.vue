@@ -123,7 +123,7 @@
 
     <view class="footer-status">
       <view class="dot"></view>
-      <text>涓烘偍鐢勯€夊叏鐞冩簮澶村ソ璐?/text>
+      <text>涓烘偍鐢勯€夊叏鐞冩簮澶村ソ璐?</text>
     </view>
     <view class="safe-area"></view>
   </view>

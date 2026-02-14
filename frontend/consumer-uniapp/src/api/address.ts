@@ -9,6 +9,8 @@ export interface Address {
   city: string;
   district: string;
   detail: string;
+  lat?: number;
+  lng?: number;
   tag?: string;
   is_default: string;
   created_at?: string;
@@ -22,6 +24,8 @@ export interface AddressCreate {
   city: string;
   district: string;
   detail: string;
+  lat?: number;
+  lng?: number;
   tag?: string;
   is_default?: boolean;
 }
@@ -33,6 +37,8 @@ export interface AddressUpdate {
   city?: string;
   district?: string;
   detail?: string;
+  lat?: number;
+  lng?: number;
   tag?: string;
   is_default?: boolean;
 }

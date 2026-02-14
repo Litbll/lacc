@@ -52,7 +52,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { onShow, onLoad, getOpenerEventChannel } from '@dcloudio/uni-app';
+import { onShow, onLoad, onUnload, getOpenerEventChannel } from '@dcloudio/uni-app';
 import { getAddressList, deleteAddress as deleteAddressApi, type Address } from '@/api/address';
 
 const addressList = ref<Address[]>([]);
@@ -60,19 +60,31 @@ const loading = ref(false);
 const selectMode = ref(false);
 const eventChannel = ref<any>(null);
 
+function parseSelectFlag(value: unknown): boolean {
+  if (value === true || value === 1) return true;
+  if (typeof value === 'string') {
+    const v = value.trim().toLowerCase();
+    return v === '1' || v === 'true' || v === 'yes';
+  }
+  return false;
+}
+
 onMounted(() => {
   loadAddresses();
 });
 
 onLoad((options: any) => {
-  selectMode.value = options?.select === '1' || options?.select === 'true';
-  if (selectMode.value) {
-    eventChannel.value = getOpenerEventChannel();
-  }
+  const stored = uni.getStorageSync('selectAddressMode');
+  selectMode.value = parseSelectFlag(options?.select) || parseSelectFlag(stored);
+  if (selectMode.value) eventChannel.value = getOpenerEventChannel();
 });
 
 onShow(() => {
   loadAddresses();
+});
+
+onUnload(() => {
+  uni.removeStorageSync('selectAddressMode');
 });
 
 async function loadAddresses() {
@@ -99,6 +111,7 @@ function selectAddress(address: Address) {
     eventChannel.value.emit('selectAddress', address);
   }
   uni.setStorageSync('checkoutAddress', address);
+  uni.removeStorageSync('selectAddressMode');
   uni.navigateBack();
 }
 

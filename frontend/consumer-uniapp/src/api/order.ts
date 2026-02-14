@@ -86,10 +86,13 @@ export interface OrderTracking {
     order_id: number;
     status: string;
     eta_minutes: number | null;
+    eta_at?: string | null;
     temperature_c: number | null;
     humidity_pct: number | null;
     drone: OrderTrackingDrone | null;
     route: Array<{ seq: number; lat: number; lng: number }>;
+    origin?: { lat: number; lng: number } | null;
+    destination?: { lat: number; lng: number };
     alerts: OrderTrackingAlert[];
     last_update: string | null;
 }

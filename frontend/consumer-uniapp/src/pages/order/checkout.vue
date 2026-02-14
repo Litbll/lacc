@@ -260,6 +260,7 @@ function goBack() {
 }
 
 function changeAddress() {
+  uni.setStorageSync('selectAddressMode', '1');
   uni.navigateTo({
     url: '/pages/user/address-list?select=1',
     events: {
@@ -356,6 +357,8 @@ async function submitOrder() {
         city: selectedAddress.value.city,
         district: selectedAddress.value.district,
         detail: selectedAddress.value.detail,
+        lat: Number((selectedAddress.value as any).lat ?? 36.65),
+        lng: Number((selectedAddress.value as any).lng ?? 117.0),
       },
       appointment_slot_id: selectedSlotId.value,
       cold_chain_type: coldChainMode.value,

@@ -78,10 +78,13 @@ class TrackingUpdateRequest(BaseModel):
 class TrackingOut(BaseModel):
     order_id: int
     status: str
-    eta_minutes: int
+    eta_minutes: int | None
+    eta_at: datetime | None = None
     temperature_c: float
     humidity_pct: int
     drone: dict | None
     route: list[dict]
+    origin: dict | None = None
+    destination: dict | None = None
     alerts: list[dict]
     last_update: datetime

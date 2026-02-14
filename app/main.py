@@ -36,6 +36,7 @@ from app.api import (
 )
 from app.core.config import settings
 from app.realtime.manager import drone_hub, order_hub
+from app.services.simulation_service import start_background_tasks, stop_background_tasks
 
 app = FastAPI(title=settings.project_name, version="0.2.0")
 
@@ -84,6 +85,16 @@ app.include_router(payments.router, prefix=settings.api_v1_prefix)
 app.include_router(app_config.router, prefix=settings.api_v1_prefix)
 app.include_router(app_config.router_admin, prefix=settings.api_v1_prefix)
 app.include_router(admin.router)
+
+
+@app.on_event("startup")
+async def _start_background_tasks() -> None:
+    start_background_tasks(app)
+
+
+@app.on_event("shutdown")
+async def _stop_background_tasks() -> None:
+    await stop_background_tasks(app)
 
 
 @app.websocket("/ws/drones")

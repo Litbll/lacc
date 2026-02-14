@@ -30,6 +30,15 @@ class Settings(BaseSettings):
                             
     minio_public_base_url: str = "http://localhost:9000"
 
+    auto_dispatch_enabled: bool = True
+    auto_dispatch_interval_sec: int = 15
+    auto_dispatch_batch: int = 8
+
+    flight_simulation_enabled: bool = True
+    flight_simulation_interval_sec: int = 5
+    flight_simulation_speed_mps: float = 12.0
+    flight_simulation_altitude_m: float = 120.0
+
     @field_validator("database_url")
     @classmethod
     def _ensure_mysql_charset(cls, value: str) -> str:
