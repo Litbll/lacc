@@ -1,5 +1,12 @@
 <template>
-  <view class="category-page">
+  <view class="category-page lg-page">
+    <view class="lg-mesh-bg">
+      <view class="lg-mesh-blob blob-1"></view>
+      <view class="lg-mesh-blob blob-2"></view>
+      <view class="lg-mesh-blob blob-3"></view>
+      <view class="lg-mesh-blob blob-4"></view>
+    </view>
+
     <view class="category-layout">
       <!-- Left Menu: Sidebar -->
       <scroll-view scroll-y class="cat-menu" show-scrollbar="false">
@@ -47,7 +54,7 @@
             <view
               v-for="p in products"
               :key="p.id"
-              class="product-card"
+              class="lg-card product-card"
               @tap="goProduct(p.id)"
             >
               <view class="card-image-wrap">
@@ -64,8 +71,8 @@
                   </view>
                 </view>
                 <view class="cold-chain-badge" v-if="p.cold_chain_type">
-                  <text v-if="p.cold_chain_type === 'cold'" class="badge-cold">❄️冷藏</text>
-                  <text v-else class="badge-frozen">🧊冷冻</text>
+                  <text v-if="p.cold_chain_type === 'cold'" class="lg-tag lg-tag-blue">❄️冷藏</text>
+                  <text v-else class="lg-tag lg-tag-purple">🧊冷冻</text>
                 </view>
               </view>
 
@@ -91,7 +98,7 @@
                     <text class="price-decimal">.{{ (p.price % 1).toFixed(2).split('.')[1] || '00' }}</text>
                   </view>
                   
-                  <view class="action-btn" v-if="p.stock > 0" @tap.stop="quickAdd(p)">
+                  <view class="lg-btn lg-btn-primary lg-btn-sm action-btn" v-if="p.stock > 0" @tap.stop="quickAdd(p)">
                     <text class="plus">+</text>
                   </view>
                 </view>
@@ -108,7 +115,7 @@
           <view class="empty-wrap" v-if="!loading && !products.length">
             <text class="empty-icon">📦</text>
             <text class="empty-msg">当前分类暂无商品</text>
-            <button class="empty-btn" @tap="onRefresh">重试加载</button>
+            <button class="lg-btn lg-btn-primary empty-btn" @tap="onRefresh">重试加载</button>
           </view>
           
           <view class="safe-area-bottom"></view>
@@ -226,7 +233,6 @@ function goProduct(id: number) {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f8f9fa;
   overflow: hidden;
 }
 
@@ -234,51 +240,55 @@ function goProduct(id: number) {
   flex: 1;
   display: flex;
   height: 0;
+  position: relative; z-index: 10;
 }
 
-/* --- Left Menu --- */
+/* --- Left Menu (Glass Sidebar) --- */
 .cat-menu {
   width: 170rpx;
-  background: #fff;
-  border-right: 1px solid #f0f0f0;
+  background: rgba(255,255,255,0.15);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-right: 1px solid rgba(255,255,255,0.15);
 }
 
 .cat-menu-item {
   position: relative;
-  padding: 32rpx 16rpx;
+  padding: 40rpx 16rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
+  transition: all 0.3s var(--lg-bezier);
 }
 
 .cat-menu-item .cat-name {
   font-size: 26rpx;
-  color: #666;
+  color: #475569;
   transition: all 0.2s ease;
+  font-weight: 600;
 }
 
 .cat-menu-item .active-bar {
   position: absolute;
   left: 0;
-  top: 35%;
-  bottom: 35%;
-  width: 6rpx;
-  background: #1296db;
-  border-radius: 0 4rpx 4rpx 0;
+  top: 25%;
+  bottom: 25%;
+  width: 8rpx;
+  background: linear-gradient(180deg, #3b82f6, #6366f1);
+  border-radius: 0 8rpx 8rpx 0;
   opacity: 0;
   transform: translateX(-10rpx);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.4s var(--lg-bezier);
+  box-shadow: 0 0 16rpx rgba(59, 130, 246, 0.4);
 }
 
 .cat-menu-item.active {
-  background: #f8fbff;
+  background: rgba(255,255,255,0.4);
 }
 
 .cat-menu-item.active .cat-name {
-  color: #1296db;
-  font-weight: 700;
-  transform: scale(1.05);
+  color: #3b82f6;
+  font-weight: 800;
+  transform: scale(1.1);
 }
 
 .cat-menu-item.active .active-bar {
@@ -295,9 +305,10 @@ function goProduct(id: number) {
 
 .sort-sticky-bar {
   display: flex;
-  background: #fff;
-  padding: 20rpx 0;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+  background: rgba(255,255,255,0.3);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  padding: 24rpx 0;
+  border-bottom: 1px solid rgba(255,255,255,0.2);
   z-index: 10;
 }
 
@@ -306,62 +317,57 @@ function goProduct(id: number) {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8rpx;
+  gap: 10rpx;
 }
 
 .sort-item .sort-label {
-  font-size: 24rpx;
-  color: #777;
+  font-size: 26rpx;
+  color: #64748b;
+  font-weight: 600;
 }
 
 .sort-item .sort-icons .dot {
-  width: 8rpx;
-  height: 8rpx;
-  background: #ddd;
+  width: 10rpx;
+  height: 10rpx;
+  background: #cbd5e1;
   border-radius: 50%;
 }
 
 .sort-item .sort-icons .dot.highlight {
-  background: #1296db;
+  background: #3b82f6;
+  box-shadow: 0 0 12rpx rgba(59, 130, 246, 0.4);
 }
 
 .sort-item.active .sort-label {
-  color: #333;
-  font-weight: 700;
+  color: #1e293b;
+  font-weight: 800;
 }
 
 .cat-products {
   flex: 1;
-  padding: 16rpx;
+  padding: 24rpx;
 }
 
 .product-grid {
   display: flex;
   flex-direction: column;
-  gap: 20rpx;
+  gap: 24rpx;
 }
 
 .product-card {
   display: flex;
-  background: #fff;
-  border-radius: 20rpx;
-  overflow: hidden;
-  box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.03);
-  padding: 12rpx;
-  transition: transform 0.2s ease;
-}
-
-.product-card:active {
-  transform: scale(0.98);
+  padding: 16rpx;
+  transition: all 0.3s var(--lg-bezier);
 }
 
 .card-image-wrap {
   position: relative;
-  width: 200rpx;
-  height: 200rpx;
-  border-radius: 16rpx;
+  width: 190rpx;
+  height: 190rpx;
+  border-radius: 20rpx;
   overflow: hidden;
   flex-shrink: 0;
+  background: #f1f5f9;
 }
 
 .card-image-wrap .card-image {
@@ -372,11 +378,11 @@ function goProduct(id: number) {
 .card-image-wrap .soldout-mask {
   position: absolute;
   inset: 0;
-  background: rgba(100,100,100,0.4);
+  background: rgba(0,0,0,0.3);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  backdrop-filter: blur(2px);
 }
 
 .card-image-wrap .soldout-mask .mask-content {
@@ -385,8 +391,8 @@ function goProduct(id: number) {
   align-items: center;
 }
 
-.card-image-wrap .soldout-mask .mask-content .mask-icon { font-size: 40rpx; }
-.card-image-wrap .soldout-mask .mask-content .mask-text { color: #fff; font-size: 20rpx; font-weight: 700; margin-top: 4rpx; }
+.card-image-wrap .soldout-mask .mask-content .mask-icon { font-size: 44rpx; }
+.card-image-wrap .soldout-mask .mask-content .mask-text { color: #fff; font-size: 22rpx; font-weight: 800; margin-top: 4rpx; }
 
 .card-image-wrap .cold-chain-badge {
   position: absolute;
@@ -394,19 +400,9 @@ function goProduct(id: number) {
   left: 8rpx;
 }
 
-.card-image-wrap .cold-chain-badge text {
-  font-size: 18rpx;
-  padding: 4rpx 10rpx;
-  border-radius: 8rpx;
-  backdrop-filter: blur(4px);
-}
-
-.card-image-wrap .cold-chain-badge .badge-cold { background: rgba(0, 242, 255, 0.15); color: #008fa0; border: 1px solid rgba(0, 242, 255, 0.2); }
-.card-image-wrap .cold-chain-badge .badge-frozen { background: rgba(0, 112, 255, 0.15); color: #004fb0; border: 1px solid rgba(0, 112, 255, 0.2); }
-
 .card-info {
   flex: 1;
-  padding: 8rpx 16rpx;
+  padding: 0 0 0 24rpx;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -414,9 +410,9 @@ function goProduct(id: number) {
 
 .card-info .info-top .product-title {
   font-size: 28rpx;
-  color: #333;
-  font-weight: 600;
-  line-height: 1.4;
+  color: #1e293b;
+  font-weight: 800;
+  line-height: 1.5;
 }
 
 .card-info .info-top .product-stats {
@@ -429,14 +425,14 @@ function goProduct(id: number) {
   display: flex;
   align-items: center;
   gap: 4rpx;
-  background: #f8fafc;
+  background: rgba(255,255,255,0.4);
   padding: 2rpx 12rpx;
   border-radius: 8rpx;
 }
 
-.card-info .info-top .product-stats .stat-item .stat-label, 
-.card-info .info-top .product-stats .stat-item .stat-icon { font-size: 18rpx; color: #94a3b8; }
-.card-info .info-top .product-stats .stat-item .stat-val { font-size: 20rpx; color: #64748b; font-weight: 700; }
+.card-info .info-top .product-stats .stat-item .stat-label,
+.card-info .info-top .product-stats .stat-item .stat-icon { font-size: 20rpx; color: #94a3b8; }
+.card-info .info-top .product-stats .stat-item .stat-val { font-size: 22rpx; color: #64748b; font-weight: 700; }
 .card-info .info-top .product-stats .stat-item.rating .stat-icon { color: #f59e0b; }
 
 .card-info .info-bottom {
@@ -446,27 +442,19 @@ function goProduct(id: number) {
 }
 
 .card-info .info-bottom .price-box {
-  color: #ff4d4f;
+  color: #f43f5e;
 }
 
-.card-info .info-bottom .price-box .currency { font-size: 22rpx; font-weight: 700; }
-.card-info .info-bottom .price-box .price-integer { font-size: 38rpx; font-weight: 800; }
-.card-info .info-bottom .price-box .price-decimal { font-size: 24rpx; font-weight: 700; }
+.card-info .info-bottom .price-box .currency { font-size: 24rpx; font-weight: 800; }
+.card-info .info-bottom .price-box .price-integer { font-size: 40rpx; font-weight: 900; }
+.card-info .info-bottom .price-box .price-decimal { font-size: 26rpx; font-weight: 800; }
 
 .card-info .info-bottom .action-btn {
-  width: 52rpx;
-  height: 52rpx;
-  border-radius: 16rpx;
-  background: linear-gradient(135deg, #1296db, #0a7cc0);
-  box-shadow: 0 4rpx 10rpx rgba(18, 150, 219, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.1s ease;
+  width: 60rpx;
+  height: 60rpx;
+  padding: 0;
 }
-
-.card-info .info-bottom .action-btn:active { transform: scale(0.9); }
-.card-info .info-bottom .action-btn .plus { color: #fff; font-size: 32rpx; font-weight: 700; }
+.card-info .info-bottom .action-btn .plus { font-size: 40rpx; font-weight: 800; color: #fff; }
 
 /* --- Utils --- */
 .load-status {
@@ -474,7 +462,7 @@ function goProduct(id: number) {
   text-align: center;
 }
 
-.load-status .load-text { font-size: 22rpx; color: #cbd5e1; letter-spacing: 2rpx; }
+.load-status .load-text { font-size: 22rpx; color: #94a3b8; letter-spacing: 2rpx; font-weight: 600; }
 
 .empty-wrap {
   display: flex;
@@ -483,18 +471,11 @@ function goProduct(id: number) {
   padding-top: 140rpx;
 }
 
-.empty-wrap .empty-icon { font-size: 120rpx; opacity: 0.5; }
-.empty-wrap .empty-msg { font-size: 26rpx; color: #94a3b8; margin: 24rpx 0 40rpx; }
+.empty-wrap .empty-icon { font-size: 140rpx; opacity: 0.3; }
+.empty-wrap .empty-msg { font-size: 28rpx; color: #94a3b8; margin: 32rpx 0 48rpx; font-weight: 600; }
 .empty-wrap .empty-btn {
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  font-size: 24rpx;
-  color: #64748b;
-  border-radius: 40rpx;
-  padding: 0 40rpx;
+  padding: 0 60rpx;
 }
-
-.empty-wrap .empty-btn::after { border: none; }
 
 .safe-area-bottom {
   height: calc(env(safe-area-inset-bottom) + 120rpx);
@@ -505,5 +486,6 @@ function goProduct(id: number) {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+  line-clamp: 2;
 }
 </style>

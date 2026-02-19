@@ -361,7 +361,7 @@ function formatDate(d: string) { return d ? d.substring(0, 16).replace('T', ' ')
 </script>
 
 <style scoped>
-.detail-page { min-height: 100vh; background: #f8fafc; }
+.detail-page { min-height: 100vh; background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%); }
 
 /* MAP HERO */
 .map-hero {
@@ -374,13 +374,19 @@ function formatDate(d: string) { return d ? d.substring(0, 16).replace('T', ' ')
 .map-overlay-glass {
   position: absolute;
   top: 40rpx; left: 32rpx; right: 32rpx;
-  background: rgba(15, 23, 42, 0.7);
-  backdrop-filter: blur(20px);
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
   border-radius: 32rpx;
-  border: 1px solid rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.08);
   padding: 24rpx 32rpx;
   color: #fff;
-  box-shadow: 0 8rpx 32rpx rgba(0,0,0,0.3);
+  box-shadow: 0 8rpx 32rpx rgba(0,0,0,0.25);
+  position: relative; overflow: hidden;
+}
+.map-overlay-glass::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1rpx;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
 }
 
 .mo-row {
@@ -468,13 +474,20 @@ function formatDate(d: string) { return d ? d.substring(0, 16).replace('T', ' ')
 }
 
 .glass-card {
-  background: rgba(255,255,255,0.85);
-  backdrop-filter: blur(20px);
-  border-radius: 40rpx;
+  background: rgba(255,255,255,0.55);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-radius: 36rpx;
   border: 1px solid rgba(255,255,255,0.6);
   padding: 32rpx 40rpx;
   margin-bottom: 24rpx;
-  box-shadow: 0 10rpx 40rpx rgba(0,0,0,0.02);
+  box-shadow: 0 10rpx 40rpx rgba(100,120,160,0.06),
+              inset 0 1rpx 0 rgba(255,255,255,0.7);
+  position: relative; overflow: hidden;
+}
+.glass-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2rpx;
+  background: linear-gradient(90deg, transparent 5%, rgba(255,255,255,0.9) 50%, transparent 95%);
 }
 
 .address-card { display: flex; align-items: center; gap: 24rpx; }
@@ -518,12 +531,16 @@ function formatDate(d: string) { return d ? d.substring(0, 16).replace('T', ' ')
 }
 .action-btn {
   height: 100rpx; border-radius: 50rpx; display: flex; align-items: center; justify-content: center;
-  font-size: 30rpx; font-weight: 800; box-shadow: 0 20rpx 40rpx rgba(0,0,0,0.1);
-  position: relative; overflow: hidden;
+  font-size: 30rpx; font-weight: 800; box-shadow: 0 20rpx 40rpx rgba(100,120,160,0.1);
+  position: relative; overflow: hidden; transition: all 0.2s;
 }
-.action-btn.primary { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; }
+.action-btn:active { transform: scale(0.97); box-shadow: 0 0 40rpx rgba(120, 180, 255, 0.4); }
+.action-btn.primary { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #6366f1 100%); color: #fff; }
 .action-btn.success { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
-.action-btn.outline { background: #fff; color: #1e293b; border: 1px solid #f1f5f9; }
+.action-btn.outline {
+  background: rgba(255,255,255,0.55); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  color: #1e293b; border: 1px solid rgba(255,255,255,0.5);
+}
 
 .btn-shimmer {
   position: absolute; inset: 0;
@@ -536,7 +553,7 @@ function formatDate(d: string) { return d ? d.substring(0, 16).replace('T', ' ')
 }
 
 /* Skeleton */
-.skeleton-page { padding: 40rpx 32rpx; background: #f8fafc; height: 100vh; }
-.sk-head { height: 400rpx; background: #eaeff5; border-radius: 40rpx; margin-bottom: 40rpx; }
-.sk-card { height: 200rpx; background: #eaeff5; border-radius: 40rpx; margin-bottom: 24rpx; }
+.skeleton-page { padding: 40rpx 32rpx; background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%); height: 100vh; }
+.sk-head { height: 400rpx; background: rgba(226,232,240,0.5); border-radius: 40rpx; margin-bottom: 40rpx; }
+.sk-card { height: 200rpx; background: rgba(226,232,240,0.5); border-radius: 40rpx; margin-bottom: 24rpx; }
 </style>

@@ -139,7 +139,6 @@ const saving = ref(false)
 const statusBarHeight = ref(44)
 const focusField = ref('')
 const suggestions = ref<any[]>([])
-const amapKey = '66bb08e87324b18d2ee73528ac479815' // Recovered from amap.ts
 
 const tagOptions = [
   { label: '家', icon: '🏠' },
@@ -211,14 +210,20 @@ function onDetailInput(e: any) {
   }, 400)
 }
 
+const AMAP_KEY = '66bb08e87324b18d2ee73528ac479815'
+
 function fetchSuggestions(keyword: string) {
   const city = form.city || ''
+  // Use dev-server proxy (/amap-api -> restapi.amap.com) to bypass CORS
   uni.request({
-    url: `https://restapi.amap.com/v3/assistant/inputtips?key=${amapKey}&keywords=${keyword}&city=${city}`,
+    url: `/amap-api/v3/assistant/inputtips?key=${AMAP_KEY}&keywords=${encodeURIComponent(keyword)}&city=${encodeURIComponent(city)}`,
     success: (res: any) => {
       if (res.data?.tips) {
-        suggestions.value = res.data.tips.filter((t: any) => typeof t.location === 'string')
+        suggestions.value = res.data.tips.filter((t: any) => typeof t.location === 'string' && t.location.length > 0)
       }
+    },
+    fail: () => {
+      suggestions.value = []
     }
   })
 }
@@ -298,7 +303,7 @@ function goBack() { uni.navigateBack() }
 <style scoped>
 .edit-page {
   min-height: 100vh;
-  background: #f8fafc;
+  background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%);
   padding: 0 32rpx 100rpx;
 }
 
@@ -309,22 +314,29 @@ function goBack() { uni.navigateBack() }
 .page-subtitle { font-size: 24rpx; color: #94a3b8; margin-top: 12rpx; display: block; }
 
 .glass-card {
-  background: rgba(255,255,255,0.85);
-  backdrop-filter: blur(20px);
-  border-radius: 40rpx;
+  background: rgba(255,255,255,0.55);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-radius: 36rpx;
   border: 1px solid rgba(255,255,255,0.6);
-  box-shadow: 0 20rpx 40rpx rgba(0,0,0,0.02);
+  box-shadow: 0 20rpx 40rpx rgba(100,120,160,0.06),
+              inset 0 1rpx 0 rgba(255,255,255,0.7);
   padding: 10rpx 40rpx;
+  position: relative; overflow: hidden;
+}
+.glass-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2rpx;
+  background: linear-gradient(90deg, transparent 5%, rgba(255,255,255,0.9) 50%, transparent 95%);
 }
 
 .form-item {
   display: flex; align-items: center;
   padding: 40rpx 0;
-  border-bottom: 1px solid rgba(0,0,0,0.03);
+  border-bottom: 1px solid rgba(200,210,230,0.3);
   transition: all 0.3s;
 }
 .form-item.no-border { border-bottom: none; }
-.form-item.focus { border-bottom-color: #3b82f6; }
+.form-item.focus { border-bottom-color: rgba(59, 130, 246, 0.35); }
 
 .label { width: 150rpx; font-size: 28rpx; font-weight: 700; color: #64748b; flex-shrink: 0; }
 .input-box { flex: 1; font-size: 30rpx; color: #1e293b; font-weight: 600; }
@@ -341,12 +353,16 @@ function goBack() { uni.navigateBack() }
 
 .poi-suggestions {
   position: absolute; top: 100%; left: 0; right: 0;
-  background: #fff; border-radius: 20rpx;
+  background: rgba(255,255,255,0.75);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-radius: 20rpx;
   max-height: 400rpx; z-index: 100;
-  box-shadow: 0 10rpx 30rpx rgba(0,0,0,0.1);
+  box-shadow: 0 10rpx 30rpx rgba(100,120,160,0.12);
   margin-top: 10rpx;
+  border: 1px solid rgba(255,255,255,0.5);
 }
-.poi-item { padding: 24rpx; border-bottom: 1px solid #f8fafc; }
+.poi-item { padding: 24rpx; border-bottom: 1px solid rgba(200,210,230,0.2); }
+.poi-item:active { background: rgba(59, 130, 246, 0.05); }
 .poi-name { font-size: 28rpx; font-weight: 700; color: #1e293b; display: block; }
 .poi-addr { font-size: 22rpx; color: #94a3b8; display: block; margin-top: 4rpx; }
 
@@ -355,14 +371,16 @@ function goBack() { uni.navigateBack() }
 .tag-group { display: flex; gap: 20rpx; }
 .tag-pill {
   padding: 12rpx 32rpx; border-radius: 30rpx;
-  background: #f1f5f9; border: 1px solid transparent;
+  background: rgba(241,245,249,0.5);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.4);
   display: flex; align-items: center; gap: 10rpx;
   transition: all 0.2s;
 }
 .tag-pill text { font-size: 24rpx; font-weight: 700; color: #64748b; }
 .tag-pill.active {
-  background: #fff; border-color: #3b82f6; 
-  box-shadow: 0 4rpx 15rpx rgba(59, 130, 246, 0.15);
+  background: rgba(239,246,255,0.6); border-color: rgba(59,130,246,0.35); 
+  box-shadow: 0 4rpx 15rpx rgba(59, 130, 246, 0.12), 0 0 0 2rpx rgba(59,130,246,0.08);
 }
 .tag-pill.active text { color: #3b82f6; }
 .tag-icon { font-size: 28rpx; }
@@ -370,13 +388,18 @@ function goBack() { uni.navigateBack() }
 /* Actions */
 .action-section { padding: 80rpx 20rpx 0; }
 .save-btn {
-  height: 100rpx; background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  height: 100rpx;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #6366f1 100%);
   border-radius: 50rpx; display: flex; align-items: center; justify-content: center;
   color: #fff; font-size: 30rpx; font-weight: 800;
-  box-shadow: 0 16rpx 32rpx rgba(37, 99, 235, 0.25);
+  box-shadow: 0 16rpx 32rpx rgba(59, 130, 246, 0.3);
   position: relative; overflow: hidden;
+  transition: all 0.2s;
 }
-.save-btn:active { transform: scale(0.97); }
+.save-btn:active {
+  transform: scale(0.97);
+  box-shadow: 0 0 48rpx rgba(120, 180, 255, 0.5);
+}
 .save-btn.loading { opacity: 0.8; }
 
 .btn-shimmer {

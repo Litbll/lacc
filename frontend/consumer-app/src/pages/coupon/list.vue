@@ -171,14 +171,14 @@ async function claimCoupon(templateId: number) {
 <style scoped>
 .coupon-page {
   min-height: 100vh;
-  background: #f1f5f9;
+  background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%);
 }
 
 .header-glass {
-  background: rgba(255,255,255,0.8);
-  backdrop-filter: blur(20px);
+  background: rgba(255,255,255,0.5);
+  backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
   position: sticky; top: 0; z-index: 100;
-  border-bottom: 1px solid rgba(0,0,0,0.05);
+  border-bottom: 1px solid rgba(255,255,255,0.5);
 }
 .main-tabs { display: flex; padding: 0 40rpx; }
 .tab { flex: 1; text-align: center; padding: 32rpx 0; position: relative; }
@@ -186,19 +186,23 @@ async function claimCoupon(templateId: number) {
 .tab.active text { color: #3b82f6; }
 .t-line {
   position: absolute; bottom: 0; left: 30%; right: 30%;
-  height: 6rpx; background: #3b82f6; border-radius: 3rpx;
-  box-shadow: 0 4rpx 10rpx rgba(59, 130, 246, 0.3);
+  height: 6rpx; background: linear-gradient(90deg, #3b82f6, #6366f1); border-radius: 3rpx;
+  box-shadow: 0 4rpx 10rpx rgba(59, 130, 246, 0.4);
 }
 
 .coupon-scroll { height: calc(100vh - 120rpx); }
 
 .sub-tabs-row { display: flex; gap: 20rpx; padding: 32rpx 32rpx 10rpx; }
 .sub-tab {
-  padding: 10rpx 24rpx; background: #fff; border-radius: 30rpx;
-  border: 1px solid #f1f5f9;
+  padding: 10rpx 24rpx;
+  background: rgba(255,255,255,0.5);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-radius: 30rpx;
+  border: 1px solid rgba(255,255,255,0.4);
+  transition: all 0.2s;
 }
 .sub-tab text { font-size: 22rpx; color: #94a3b8; font-weight: 700; }
-.sub-tab.active { background: #3b82f6; border-color: #3b82f6; }
+.sub-tab.active { background: linear-gradient(135deg, #3b82f6, #6366f1); border-color: transparent; box-shadow: 0 8rpx 20rpx rgba(59, 130, 246, 0.25); }
 .sub-tab.active text { color: #fff; }
 
 .list-wrap { padding: 32rpx; }
@@ -206,14 +210,18 @@ async function claimCoupon(templateId: number) {
 /* Ticket Card */
 .ticket-glass-card {
   display: flex; height: 180rpx; margin-bottom: 24rpx;
-  background: rgba(255,255,255,0.85); backdrop-filter: blur(20px);
-  border-radius: 30rpx; overflow: hidden;
+  background: rgba(255,255,255,0.55);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-radius: 28rpx; overflow: hidden;
   border: 1px solid rgba(255,255,255,0.6);
-  box-shadow: 0 10rpx 40rpx rgba(0,0,0,0.02);
+  box-shadow: 0 10rpx 40rpx rgba(100,120,160,0.06),
+              inset 0 1rpx 0 rgba(255,255,255,0.6);
+  transition: all 0.2s;
 }
+.ticket-glass-card:active { transform: scale(0.98); }
 
 .ticket-left {
-  width: 200rpx; background: linear-gradient(135deg, #3b82f6, #2563eb);
+  width: 200rpx; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #6366f1 100%);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   color: #fff; flex-shrink: 0;
 }
@@ -223,16 +231,18 @@ async function claimCoupon(templateId: number) {
 .min-spend { font-size: 18rpx; font-weight: 700; opacity: 0.8; margin-top: 4rpx; }
 
 .ticket-divider {
-  width: 40rpx; position: relative; background: #fff;
+  width: 40rpx; position: relative;
+  background: rgba(255,255,255,0.55);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
 .hole {
-  position: absolute; width: 30rpx; height: 30rpx; background: #f1f5f9;
+  position: absolute; width: 30rpx; height: 30rpx;
+  background: linear-gradient(145deg, #e8edf5, #dce3ed);
   border-radius: 50%; left: 5rpx;
 }
-.hole.top { top: -15rpx; box-shadow: inset 0 -4rpx 4rpx rgba(0,0,0,0.02); }
-.hole.bottom { bottom: -15rpx; box-shadow: inset 0 4rpx 4rpx rgba(0,0,0,0.02); }
-.dot-line { border-left: 2rpx dashed #f1f5f9; height: 70%; }
+.hole.top { top: -15rpx; box-shadow: inset 0 -4rpx 4rpx rgba(100,120,160,0.04); }
+.hole.bottom { bottom: -15rpx; box-shadow: inset 0 4rpx 4rpx rgba(100,120,160,0.04); }
+.dot-line { border-left: 2rpx dashed rgba(200,210,230,0.4); height: 70%; }
 
 .ticket-right { flex: 1; padding: 20rpx 32rpx; display: flex; justify-content: space-between; align-items: center; }
 .name-sect { flex: 1; }
@@ -240,12 +250,18 @@ async function claimCoupon(templateId: number) {
 .c-time { font-size: 20rpx; color: #94a3b8; margin-top: 8rpx; display: block; font-weight: 600; }
 
 .c-btn {
-  padding: 12rpx 24rpx; background: #eff6ff; color: #3b82f6;
+  padding: 12rpx 24rpx;
+  background: rgba(239,246,255,0.6);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  color: #3b82f6;
   border-radius: 30rpx; font-size: 22rpx; font-weight: 800;
+  border: 1px solid rgba(59, 130, 246, 0.1);
+  transition: all 0.2s;
 }
+.c-btn:active { box-shadow: 0 0 16rpx rgba(59, 130, 246, 0.3); }
 
 /* States */
-.ticket-glass-card.used, .ticket-glass-card.expired { opacity: 0.5; grayscale: 1; filter: grayscale(1); }
+.ticket-glass-card.used, .ticket-glass-card.expired { opacity: 0.5; filter: grayscale(1); }
 .ticket-glass-card.used .ticket-left, .ticket-glass-card.expired .ticket-left { background: #94a3b8; }
 
 .v-status { position: relative; }

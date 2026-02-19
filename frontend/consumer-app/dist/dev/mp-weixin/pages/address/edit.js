@@ -1,7 +1,7 @@
 "use strict";
 const common_vendor = require("../../common/vendor.js");
 const utils_request = require("../../utils/request.js");
-const amapKey = "66bb08e87324b18d2ee73528ac479815";
+const AMAP_KEY = "66bb08e87324b18d2ee73528ac479815";
 const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
   __name: "edit",
   setup(__props) {
@@ -84,12 +84,15 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
     function fetchSuggestions(keyword) {
       const city = form.city || "";
       common_vendor.index.request({
-        url: `https://restapi.amap.com/v3/assistant/inputtips?key=${amapKey}&keywords=${keyword}&city=${city}`,
+        url: `/amap-api/v3/assistant/inputtips?key=${AMAP_KEY}&keywords=${encodeURIComponent(keyword)}&city=${encodeURIComponent(city)}`,
         success: (res) => {
           var _a;
           if ((_a = res.data) == null ? void 0 : _a.tips) {
-            suggestions.value = res.data.tips.filter((t) => typeof t.location === "string");
+            suggestions.value = res.data.tips.filter((t) => typeof t.location === "string" && t.location.length > 0);
           }
+        },
+        fail: () => {
+          suggestions.value = [];
         }
       });
     }

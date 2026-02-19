@@ -1,166 +1,157 @@
 <template>
-  <view class="home-page">
-    <!-- Custom Nav Bar with Glassmorphism Search -->
-    <view class="nav-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
+  <view class="home-page lg-page">
+    <!-- 0. Dynamic Mesh Background -->
+    <view class="lg-mesh-bg">
+      <view class="lg-mesh-blob blob-1"></view>
+      <view class="lg-mesh-blob blob-2"></view>
+      <view class="lg-mesh-blob blob-3"></view>
+      <view class="lg-mesh-blob blob-4"></view>
+    </view>
+
+    <!-- Immersive Nav Bar (Transparent) -->
+    <view class="nav-bar lg-nav-bar" :style="{ paddingTop: statusBarHeight + 'px', opacity: navOpacity }">
       <view class="nav-content">
         <text class="nav-brand">🚁 低空冷链</text>
-        <view class="search-entry" @tap="goSearch">
+        <!-- Search Pill -->
+        <view class="search-pill lg-input" @tap="goSearch">
           <text class="search-icon">🔍</text>
-          <text class="search-placeholder">探索新鲜好物...</text>
+          <text class="search-text">搜索新鲜好物...</text>
         </view>
       </view>
     </view>
 
-    <!-- Scroll Content -->
     <scroll-view
       scroll-y
       class="home-scroll"
-      :style="{ paddingTop: (statusBarHeight + 50) + 'px' }"
+      @scroll="onScroll"
       @scrolltolower="loadMore"
       refresher-enabled
       :refresher-triggered="refreshing"
       @refresherrefresh="onRefresh"
       show-scrollbar="false"
     >
-      <!-- Banner area with minimal styling -->
-      <view class="banner-section" v-if="campaigns.length">
-        <swiper class="banner-swiper" autoplay circular indicator-dots
-          indicator-color="rgba(255,255,255,0.3)"
-          indicator-active-color="#FFFFFF">
-          <swiper-item v-for="c in campaigns" :key="c.id">
-            <view class="banner-card">
-              <view class="banner-glass">
-                <text class="banner-title">{{ c.name }}</text>
-                <text class="banner-desc">{{ c.description || '限时优惠 · 极速送达' }}</text>
-              </view>
-            </view>
+      <!-- 1. Immersive Banner Area -->
+      <view class="banner-area">
+        <swiper class="main-swiper" autoplay circular interval="5000" duration="800">
+          <swiper-item v-for="(item, index) in campaigns" :key="index">
+            <image :src="item.image || '/static/placeholder.png'" mode="aspectFill" class="banner-img" />
           </swiper-item>
         </swiper>
+        <!-- Gradient Overlay for smooth transition -->
+        <view class="banner-gradient"></view>
       </view>
 
-      <!-- Coupon Banner - Slender & Elegant -->
-      <view class="coupon-banner" v-if="hasCoupons" @tap="goCoupons">
-        <view class="coupon-left">
-          <text class="coupon-tag">新人礼</text>
-          <text class="coupon-msg">专享优惠券待领取</text>
-        </view>
-        <text class="coupon-btn">去领取 ›</text>
-      </view>
-
-      <!-- Feature Grid - Balanced & High-end -->
-      <view class="feature-section">
-        <view class="feat-row">
-          <view class="feat-card sale" @tap="goCategory('')">
-            <view class="feat-info">
-              <text class="feat-title">限时特惠</text>
-              <text class="feat-desc">低至5折起</text>
-            </view>
-            <text class="feat-emoji">🔥</text>
+      <!-- 2. Greeting Bar (Floating Pill) -->
+      <view class="greeting-bar-wrap">
+        <view class="greeting-bar lg-card-vibrant lg-card">
+          <view class="greet-left">
+            <text class="greet-title">Hey, {{ userStore.isLoggedIn ? (userStore.userInfo?.name || '用户') : '欢迎体验低空配送' }}</text>
+            <text class="greet-sub" v-if="userStore.isLoggedIn">无人机随时待命 · 极速达 🚁</text>
+            <text class="greet-sub" v-else>享受科技带来的新鲜感</text>
           </view>
-          <view class="feat-card cold" @tap="goCategory('')">
-            <view class="feat-info">
-              <text class="feat-title">冷链直达</text>
-              <text class="feat-desc">全线极速</text>
+          <view class="greet-right">
+            <view class="login-btn-pill lg-btn lg-btn-sm lg-btn-primary" @tap="handleUserAction">
+              <text>{{ userStore.isLoggedIn ? '个人中心' : '立即登录' }}</text>
             </view>
-            <text class="feat-emoji">❄️</text>
-          </view>
-        </view>
-        <view class="feat-row">
-          <view class="feat-card new" @tap="goCategory('')">
-            <view class="feat-info">
-              <text class="feat-title">新品尝鲜</text>
-              <text class="feat-desc">当季上新</text>
-            </view>
-            <text class="feat-emoji">🌟</text>
-          </view>
-          <view class="feat-card quality" @tap="goCategory('')">
-            <view class="feat-info">
-              <text class="feat-title">品质保证</text>
-              <text class="feat-desc">无忧退换</text>
-            </view>
-            <text class="feat-emoji">🛡️</text>
           </view>
         </view>
       </view>
 
-      <!-- Main Section: For You -->
-      <view class="main-section">
-        <view class="section-header">
-          <view class="title-with-bar">
-            <view class="title-bar"></view>
-            <text class="section-title">为您甄选</text>
+      <!-- 3. Fluid Service Island -->
+      <view class="service-island-section">
+        <view class="service-island">
+          <!-- Main: Immediate Delivery -->
+          <view class="island-item hero-island lg-card" @tap="goCategory('')">
+            <view class="island-content">
+              <text class="island-title">立即下单</text>
+              <text class="island-desc">全城搜寻 · 极速送达</text>
+              <view class="island-icon-3d">🚁</view>
+            </view>
+            <view class="island-light"></view>
           </view>
-          <view class="sort-tabs">
-            <view
-              v-for="s in sortOptions"
-              :key="s.value"
-              class="sort-tab"
-              :class="{ active: currentSort === s.value }"
-              @tap="changeSort(s.value)"
-            >
-              <text>{{ s.label }}</text>
+          
+          <view class="island-col-right">
+            <!-- Right Top: Flight Tracking -->
+            <view class="island-item sub-island tracking lg-card" @tap="goOrders">
+              <view class="island-content">
+                <text class="island-title">配送追踪</text>
+                <text class="island-desc">实时查看进度</text>
+                <view class="island-icon-small">📡</view>
+              </view>
+            </view>
+            <!-- Right Bottom: Cold Chain Guarantee -->
+            <view class="island-item sub-island guarantee lg-card">
+              <view class="island-content">
+                <text class="island-title">冷链保障</text>
+                <text class="island-desc">全程温控监测</text>
+                <view class="island-icon-small">❄️</view>
+              </view>
             </view>
           </view>
         </view>
+      </view>
 
-        <!-- Product Grid - Dynamic Two Columns -->
-        <view class="product-grid">
-          <view class="product-card" v-for="p in allProducts" :key="p.id" @tap="goProduct(p.id)">
-            <view class="product-img-wrap">
-              <image :src="p.image_url || '/static/placeholder.png'" mode="aspectFill" class="product-img" lazy-load />
-              <view class="product-badge" v-if="p.cold_chain_type">
+      <!-- 4. Promo Section (Organic Blend) -->
+      <view class="promo-section" v-if="!userStore.isLoggedIn || hasCoupons">
+        <view class="promo-pill lg-card-vibrant lg-card">
+          <view class="promo-left">
+            <text class="p-big">9.9</text>
+            <text class="p-unit">元</text>
+          </view>
+          <view class="promo-center">
+            <text class="p-act">新人专享礼包</text>
+            <text class="p-sub">三张饮品券，首单立享</text>
+          </view>
+          <view class="promo-btn lg-btn lg-btn-sm lg-btn-primary" @tap="goCoupons">立即领取</view>
+        </view>
+      </view>
+
+      <!-- 5. Product Gallery (Soft Glass) -->
+      <view class="gallery-section">
+        <view class="section-head">
+          <text class="sec-title">猜你喜欢</text>
+          <view class="sec-tabs">
+            <text class="st-item active">甄选</text>
+            <text class="st-item">热销</text>
+            <text class="st-item">上新</text>
+          </view>
+        </view>
+
+        <view class="product-gallery">
+          <view class="gallery-item lg-card" v-for="p in allProducts" :key="p.id" @tap="goProduct(p.id)">
+            <view class="item-img-box">
+              <image :src="p.image_url || '/static/placeholder.png'" mode="aspectFill" class="item-img" />
+              <view class="item-tag lg-tag lg-tag-blue" v-if="p.cold_chain_type">
                 {{ p.cold_chain_type === 'cold' ? '❄️ 冷藏' : '🧊 冷冻' }}
               </view>
-              <view class="soldout-overlay" v-if="p.stock <= 0">
-                <text class="soldout-text">补货中</text>
+              <!-- Sold Out Overlay -->
+              <view class="item-soldout" v-if="p.stock <= 0">
+                <text class="soldout-text">已售罄</text>
               </view>
             </view>
-            
-            <view class="product-content">
-              <text class="product-name text-ellipsis-2">{{ p.name }}</text>
-              
-              <view class="product-meta">
-                <view class="meta-tag" v-if="p.sales > 0">已售 {{ p.sales }}</view>
-                <view class="meta-rating">
-                  <text class="star-icon">⭐</text>
-                  <text class="star-val">{{ p.rating?.toFixed(1) || '5.0' }}</text>
-                </view>
-              </view>
-
-              <view class="product-price-row">
-                <view class="price-box">
-                  <text class="symbol">¥</text>
-                  <text class="integer">{{ Math.floor(p.price) }}</text>
-                  <text class="decimal">.{{ (p.price % 1).toFixed(2).split('.')[1] || '00' }}</text>
-                </view>
-                <view class="add-btn" v-if="p.stock > 0" @tap.stop="quickAdd(p)">
-                  <text class="plus">+</text>
-                </view>
+            <view class="item-info">
+              <text class="item-name">{{ p.name }}</text>
+              <view class="item-bottom">
+                 <text class="item-price">¥ <text class="price-num">{{ p.price }}</text></text>
+                 <view class="add-btn lg-add-btn" v-if="p.stock > 0" @tap.stop="quickAdd(p)">+</view>
+                 <view class="add-btn disabled" v-else>∅</view>
               </view>
             </view>
           </view>
         </view>
-
-        <!-- Loading / Footer States -->
-        <view class="footer-states" v-if="allProducts.length">
-          <text class="footer-text">{{ noMore ? '— 已展示全部精选商品 —' : '正在探索更多...' }}</text>
-        </view>
-
-        <!-- Empty State -->
-        <view class="empty-state" v-if="!loading && !allProducts.length">
-          <text class="empty-icon">📦</text>
-          <text class="empty-msg">当前暂无精选好物</text>
-          <view class="refresh-btn" @tap="onRefresh">点击刷新</view>
+        
+        <view class="loading-more" v-if="loading">
+          <text>正在加载新鲜好物...</text>
         </view>
       </view>
 
-      <view class="safe-area-bottom"></view>
+      <view class="safe-area-blank"></view>
     </scroll-view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { request } from '../../utils/request'
 import { useCartStore } from '../../stores/cart'
@@ -172,7 +163,6 @@ const statusBarHeight = ref(44)
 
 // Data
 const campaigns = ref<any[]>([])
-const categories = ref<any[]>([])
 const allProducts = ref<any[]>([])
 const hasCoupons = ref(false)
 const loading = ref(false)
@@ -181,15 +171,18 @@ const noMore = ref(false)
 const currentSort = ref('')
 const offset = ref(0)
 const limit = 10
-
-const sortOptions = [
-  { label: '精选', value: '' },
-  { label: '热销', value: 'sales' },
-  { label: '价格', value: 'price' },
-  { label: '好评', value: 'rating' },
-]
+const navOpacity = ref(0) // Control nav bar transparency
 
 uni.getSystemInfo({ success: (i: any) => { statusBarHeight.value = i.statusBarHeight || 44 } })
+
+// Scroll Handler for Nav Bar Opacity
+function onScroll(e: any) {
+  const scrollTop = e.detail.scrollTop
+  // Fade in nav bar as user scrolls past banner
+  let opacity = scrollTop / 100
+  if (opacity > 1) opacity = 1
+  navOpacity.value = opacity
+}
 
 async function loadData() {
   if (loading.value) return
@@ -203,16 +196,18 @@ async function loadData() {
     offset.value = allProducts.value.length
     noMore.value = allProducts.value.length < limit
 
-    // Mock campaigns for visual fill
+    // Mock campaigns for Drone Delivery context
     campaigns.value = [
-      { id: 1, name: '春季鲜果节', description: '产地直供，极速送达' },
-      { id: 2, name: '冷链极速达', description: '无人机配送，锁定新鲜' }
+      { id: 1, name: '春季鲜果节', description: '产地直供 · 极速送达', image: '' },
+      { id: 2, name: '医疗冷链专线', description: '温控甚至 · 极速响应', image: '' }
     ]
 
     if (userStore.isLoggedIn) {
       try {
         const cRes: any = await request({ url: '/coupons/available', showError: false })
         hasCoupons.value = ((cRes as any)?.data || []).length > 0
+        // Refresh user info to get username/points
+        userStore.fetchUserInfo()
       } catch { hasCoupons.value = false }
     }
   } catch (err: any) {
@@ -241,15 +236,6 @@ async function loadMore() {
   }
 }
 
-function changeSort(sort: string) {
-  if (currentSort.value === sort) return
-  currentSort.value = sort
-  offset.value = 0
-  noMore.value = false
-  allProducts.value = []
-  loadData()
-}
-
 function onRefresh() {
   refreshing.value = true
   offset.value = 0
@@ -268,11 +254,29 @@ async function quickAdd(product: any) {
 }
 
 function goSearch() { uni.navigateTo({ url: '/pages/search/search' }) }
-function goCategory(code: string) { uni.switchTab({ url: '/pages/category/category' }) }
+function goCategory(type: string) { 
+  uni.switchTab({ url: '/pages/category/category' }) 
+}
 function goProduct(id: number) { uni.navigateTo({ url: `/pages/product/detail?id=${id}` }) }
 function goCoupons() {
   if (!userStore.requireLogin()) return
   uni.navigateTo({ url: '/pages/coupon/list' })
+}
+function goOrders() {
+  if (!userStore.requireLogin()) return
+  uni.switchTab({ url: '/pages/order/list' }) 
+}
+function goAddress() {
+  if (!userStore.requireLogin()) return
+  uni.navigateTo({ url: '/pages/address/list' })
+}
+
+function handleUserAction() {
+  if (userStore.isLoggedIn) {
+    uni.switchTab({ url: '/pages/user/user' })
+  } else {
+    uni.navigateTo({ url: '/pages/login/login' })
+  }
 }
 
 onMounted(loadData)
@@ -282,226 +286,158 @@ onShow(loadData)
 <style scoped>
 .home-page {
   min-height: 100vh;
-  background: #fcfdfe;
+  position: relative;
 }
 
-/* Nav Bar: Premium Dark Gradient */
+/* 1. Navbar Glass */
 .nav-bar {
-  position: fixed;
-  top: 0; left: 0; right: 0;
+  position: fixed; top: 0; left: 0; right: 0;
   z-index: 200;
-  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  border-bottom: 1px solid rgba(255,255,255,0.3);
+  transition: all 0.4s var(--lg-bezier);
 }
 .nav-content {
-  display: flex;
-  align-items: center;
-  padding: 10rpx 24rpx;
-  height: 44px;
+  display: flex; align-items: center; padding: 10rpx 24rpx; height: 44px;
 }
 .nav-brand {
-  font-size: 34rpx;
-  font-weight: 800;
-  color: #FFFFFF;
-  margin-right: 24rpx;
-  letter-spacing: 1rpx;
+  font-size: 38rpx; font-weight: 900; color: #1e293b;
+  margin-right: 24rpx; letter-spacing: 2rpx;
 }
-.search-entry {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  height: 68rpx;
-  padding: 0 32rpx;
-  background: rgba(255,255,255,0.1);
-  border-radius: 34rpx;
-  backdrop-filter: blur(10px);
+.search-pill {
+  flex: 1; height: 72rpx;
+  display: flex; align-items: center; padding: 0 28rpx;
 }
-.search-icon { font-size: 26rpx; margin-right: 12rpx; opacity: 0.6; }
-.search-placeholder { font-size: 26rpx; color: rgba(255,255,255,0.4); }
+.search-icon { font-size: 28rpx; margin-right: 12rpx; opacity: 0.6; }
+.search-text { font-size: 26rpx; color: #94a3b8; }
 
-/* Banner Section */
-.banner-section {
-  padding: 24rpx;
+/* 2. Banner Area */
+.banner-area { position: relative; height: 580rpx; z-index: 1; }
+.main-swiper { height: 100%; width: 100%; }
+.banner-img { width: 100%; height: 100%; }
+.banner-gradient {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 240rpx;
+  background: linear-gradient(to bottom, transparent, #f0f4f9);
+  pointer-events: none;
 }
-.banner-swiper {
-  height: 280rpx;
-  border-radius: 28rpx;
-  overflow: hidden;
-  box-shadow: 0 12rpx 30rpx rgba(0,0,0,0.06);
+
+/* 3. Greeting Bar (Floating Pill) */
+.greeting-bar-wrap {
+  position: relative; margin: -110rpx 32rpx 32rpx; z-index: 10;
 }
-.banner-card {
-  width: 100%; height: 100%;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  display: flex;
-  align-items: flex-end;
+.greeting-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 40rpx;
+}
+.greet-title { font-size: 36rpx; font-weight: 800; color: #1e293b; display: block; }
+.greet-sub { font-size: 24rpx; color: #64748b; margin-top: 10rpx; display: block; }
+.login-btn-pill {
+  padding: 16rpx 36rpx; border-radius: 40rpx;
+}
+
+/* 4. Fluid Service Island */
+.service-island-section { padding: 0 32rpx; }
+.service-island {
+  display: flex; height: 360rpx; gap: 24rpx; margin-bottom: 40rpx;
+}
+.island-item {
+  position: relative; overflow: hidden;
   padding: 32rpx;
-}
-.banner-glass {
-  background: rgba(255,255,255,0.15);
-  backdrop-filter: blur(8px);
-  padding: 20rpx 30rpx;
-  border-radius: 20rpx;
-  border: 1px solid rgba(255,255,255,0.1);
-}
-.banner-title { font-size: 36rpx; font-weight: 800; color: #fff; display: block; }
-.banner-desc { font-size: 22rpx; color: rgba(255,255,255,0.8); margin-top: 4rpx; display: block; }
-
-/* Coupon Banner */
-.coupon-banner {
-  margin: 0 24rpx 24rpx;
-  padding: 16rpx 24rpx;
-  background: #fff;
-  border-radius: 20rpx;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.02);
-  border: 1px solid #f1f5f9;
-}
-.coupon-left { display: flex; align-items: center; gap: 16rpx; }
-.coupon-tag { 
-  background: #fee2e2; color: #ef4444; font-size: 20rpx; font-weight: 700;
-  padding: 4rpx 12rpx; border-radius: 6rpx;
-}
-.coupon-msg { font-size: 24rpx; color: #475569; font-weight: 600; }
-.coupon-btn { font-size: 22rpx; color: #ef4444; font-weight: 700; }
-
-/* Feature Section */
-.feature-section {
-  padding: 0 24rpx;
-}
-.feat-row {
-  display: flex;
-  gap: 20rpx;
-  margin-bottom: 20rpx;
-}
-.feat-card {
   flex: 1;
-  padding: 28rpx 24rpx;
-  border-radius: 24rpx;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.02);
 }
-.feat-card.sale { background: linear-gradient(135deg, #fff7ed, #ffedd5); }
-.feat-card.cold { background: linear-gradient(135deg, #f0f9ff, #e0f2fe); }
-.feat-card.new { background: linear-gradient(135deg, #fefce8, #fef9c3); }
-.feat-card.quality { background: linear-gradient(135deg, #f0fdf4, #dcfce7); }
+.hero-island {
+  flex: 1.3;
+  background: linear-gradient(135deg, rgba(219,234,254,0.4), rgba(191,219,254,0.25));
+}
+.island-col-right {
+  flex: 1; display: flex; flex-direction: column; gap: 24rpx;
+}
+.sub-island { flex: 1; display: flex; align-items: center; }
+.sub-island.tracking { background: rgba(255,247,237,0.3); }
+.sub-island.guarantee { background: rgba(250,245,255,0.3); }
 
-.feat-info { display: flex; flex-direction: column; }
-.feat-title { font-size: 28rpx; font-weight: 800; color: #1e293b; }
-.feat-desc { font-size: 20rpx; color: #94a3b8; margin-top: 4rpx; font-weight: 500; }
-.feat-emoji { font-size: 40rpx; }
+.island-title { font-size: 34rpx; font-weight: 900; color: #0f172a; display: block; }
+.hero-island .island-title { font-size: 40rpx; }
+.island-desc { font-size: 24rpx; color: #64748b; margin-top: 8rpx; display: block; }
 
-/* Main Section */
-.main-section {
-  padding: 10rpx 24rpx;
+.island-icon-3d {
+  position: absolute; bottom: 24rpx; right: 24rpx; font-size: 96rpx;
+  filter: drop-shadow(0 12rpx 12px rgba(0,0,0,0.1));
 }
-.section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 24rpx;
+.island-icon-small {
+  position: absolute; bottom: 20rpx; right: 20rpx; font-size: 64rpx;
 }
-.title-with-bar { display: flex; align-items: center; }
-.title-bar { width: 8rpx; height: 32rpx; background: #3b82f6; border-radius: 4rpx; margin-right: 16rpx; }
-.section-title { font-size: 34rpx; font-weight: 800; color: #1e293b; }
 
-.sort-tabs { display: flex; background: #f1f5f9; padding: 6rpx; border-radius: 30rpx; }
-.sort-tab { 
-  padding: 10rpx 24rpx; border-radius: 24rpx; transition: all 0.2s;
-  font-size: 22rpx; color: #64748b; font-weight: 600;
+/* 5. Promo Section (Organic Blend) */
+.promo-section { padding: 0 32rpx 48rpx; }
+.promo-pill {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 32rpx 40rpx;
 }
-.sort-tab.active { background: #fff; color: #1e293b; box-shadow: 0 4rpx 10rpx rgba(0,0,0,0.05); }
+.promo-left { display: flex; align-items: baseline; color: #3b82f6; }
+.p-big { font-size: 56rpx; font-weight: 900; font-family: 'DIN Alternate', sans-serif; }
+.p-unit { font-size: 28rpx; font-weight: 700; margin: 0 6rpx; }
+.promo-center { display: flex; flex-direction: column; margin-left: 24rpx; flex: 1; }
+.p-act { font-size: 30rpx; font-weight: 800; color: #1e293b; }
+.p-sub { font-size: 22rpx; color: #64748b; margin-top: 6rpx; }
 
-/* Product Grid */
-.product-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20rpx;
+/* 6. Product Gallery (Soft Glass) */
+.gallery-section {
+  background: rgba(255,255,255,0.2);
+  backdrop-filter: blur(24px);
+  border-radius: 56rpx 56rpx 0 0;
+  padding: 40rpx 32rpx; min-height: 500rpx;
+  border-top: 1px solid rgba(255,255,255,0.4);
 }
-.product-card {
-  width: calc(50% - 10rpx);
-  background: #fff;
-  border-radius: 28rpx;
-  overflow: hidden;
-  box-shadow: 0 10rpx 30rpx rgba(0,0,0,0.03);
-  border: 1px solid #f8fafc;
+.section-head {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 32rpx;
 }
-.product-img-wrap {
-  position: relative;
-  width: 100%;
-  height: 340rpx;
+.sec-title { font-size: 36rpx; font-weight: 900; color: #0f172a; letter-spacing: 2rpx; }
+.sec-tabs { display: flex; gap: 40rpx; }
+.st-item { font-size: 28rpx; color: #94a3b8; font-weight: 600; transition: all 0.3s; }
+.st-item.active { color: #3b82f6; position: relative; }
+.st-item.active::after {
+  content: ''; position: absolute; bottom: -8rpx; left: 50%; transform: translateX(-50%);
+  width: 24rpx; height: 6rpx; background: #3b82f6; border-radius: 6rpx;
 }
-.product-img { width: 100%; height: 100%; }
-.product-badge {
-  position: absolute;
-  top: 16rpx; left: 16rpx;
-  background: rgba(255,255,255,0.9);
-  padding: 4rpx 12rpx;
-  border-radius: 8rpx;
-  font-size: 18rpx;
-  font-weight: 700;
-  color: #3b82f6;
+
+.product-gallery {
+  display: flex; flex-wrap: wrap; gap: 24rpx;
 }
-.soldout-overlay {
+.gallery-item {
+  width: calc(50% - 12rpx);
+}
+.item-img-box { position: relative; height: 340rpx; background: rgba(248,250,252,0.3); }
+.item-img { width: 100%; height: 100%; }
+.item-tag {
+  position: absolute; top: 16rpx; left: 16rpx;
+  z-index: 5;
+}
+.item-info { padding: 24rpx; }
+.item-name {
+  font-size: 28rpx; color: #334155; font-weight: 700;
+  height: 80rpx; line-height: 1.4;
+  margin-bottom: 12rpx;
+}
+.item-bottom {
+  display: flex; justify-content: space-between; align-items: center;
+}
+.item-price { color: #ef4444; font-size: 26rpx; font-weight: 800; }
+.price-num { font-size: 36rpx; }
+
+.loading-more { text-align: center; padding: 40rpx; color: #94a3b8; font-size: 24rpx; font-weight: 500; }
+.safe-area-blank { height: 120rpx; }
+
+/* Sold Out Glass */
+.item-soldout {
   position: absolute; inset: 0;
   background: rgba(255,255,255,0.6);
+  backdrop-filter: blur(6px);
   display: flex; align-items: center; justify-content: center;
-  backdrop-filter: blur(2px);
+  z-index: 10;
 }
 .soldout-text {
-  background: rgba(0,0,0,0.4);
-  color: #fff; padding: 6rpx 20rpx; border-radius: 20rpx;
-  font-size: 20rpx; font-weight: 700;
-}
-
-.product-content { padding: 20rpx; }
-.product-name { font-size: 28rpx; font-weight: 600; color: #334155; line-height: 1.4; height: 78rpx; }
-
-.product-meta {
-  display: flex; align-items: center; gap: 16rpx; margin-top: 12rpx;
-}
-.meta-tag { background: #f1f5f9; color: #94a3b8; font-size: 18rpx; padding: 2rpx 10rpx; border-radius: 6rpx; }
-.meta-rating { display: flex; align-items: center; gap: 4rpx; }
-.star-icon { font-size: 18rpx; }
-.star-val { font-size: 20rpx; color: #f59e0b; font-weight: 700; }
-
-.product-price-row {
-  display: flex; justify-content: space-between; align-items: flex-end;
-  margin-top: 16rpx;
-}
-.price-box { color: #f43f5e; }
-.price-box .symbol { font-size: 24rpx; font-weight: 700; }
-.price-box .integer { font-size: 40rpx; font-weight: 800; }
-.price-box .decimal { font-size: 24rpx; font-weight: 700; }
-
-.add-btn {
-  width: 54rpx; height: 54rpx;
-  background: linear-gradient(135deg, #1e293b, #334155);
-  border-radius: 18rpx;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 4rpx 12rpx rgba(15,23,42,0.15);
-}
-.add-btn .plus { color: #fff; font-size: 32rpx; font-weight: 700; }
-
-/* States */
-.footer-states { padding: 60rpx 0; text-align: center; }
-.footer-text { font-size: 22rpx; color: #cbd5e1; letter-spacing: 2rpx; }
-
-.empty-state {
-  display: flex; flex-direction: column; align-items: center; padding-top: 120rpx;
-}
-.empty-icon { font-size: 120rpx; opacity: 0.2; }
-.empty-msg { font-size: 26rpx; color: #94a3b8; margin: 24rpx 0 32rpx; }
-.refresh-btn { 
-  font-size: 24rpx; color: #3b82f6; border: 1px solid #3b82f6;
-  padding: 10rpx 40rpx; border-radius: 40rpx;
-}
-
-.safe-area-bottom { height: env(safe-area-inset-bottom); }
-.text-ellipsis-2 {
-  display: -webkit-box; -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2; overflow: hidden;
+  background: rgba(15, 23, 42, 0.7); color: #fff;
+  padding: 10rpx 32rpx; border-radius: 40rpx;
+  font-size: 24rpx; font-weight: 800;
 }
 </style>

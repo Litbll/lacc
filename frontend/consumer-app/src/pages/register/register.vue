@@ -1,27 +1,33 @@
 <template>
-  <view class="register-page">
-    <view class="glow g1"></view>
-    <view class="glow g2"></view>
-    <view class="glow g3"></view>
+  <view class="register-page lg-page">
+    <!-- 0. Dynamic Mesh Background -->
+    <view class="lg-mesh-bg">
+      <view class="lg-mesh-blob blob-1"></view>
+      <view class="lg-mesh-blob blob-2"></view>
+      <view class="lg-mesh-blob blob-3"></view>
+      <view class="lg-mesh-blob blob-4"></view>
+    </view>
     
     <view class="nav-space" :style="{ height: statusBarHeight + 'px' }"></view>
 
+    <!-- Header Section -->
     <view class="brand-sect">
-      <view class="logo-box-glass">
+      <view class="logo-box-luxe lg-card">
         <text class="logo-emoji">🚀</text>
       </view>
       <text class="brand-name">新会员注册</text>
       <text class="brand-desc">加入低空数字冷链，开启高效物流体验</text>
     </view>
 
-    <view class="auth-glass-card">
+    <!-- Main Auth Card -->
+    <view class="auth-card-vibrant lg-card-vibrant lg-card">
       <view class="card-title-row">
         <text class="c-title">新用户注册</text>
         <view class="c-dot"></view>
       </view>
 
       <view class="input-stack">
-        <view class="glass-input-box" :class="{ focus: focusField === 'name' }">
+        <view class="input-wrap lg-input" :class="{ focus: focusField === 'name' }">
           <text class="i-icon">👤</text>
           <input
             v-model="name"
@@ -34,7 +40,7 @@
           />
         </view>
 
-        <view class="glass-input-box mt-24" :class="{ focus: focusField === 'phone' }">
+        <view class="input-wrap lg-input mt-24" :class="{ focus: focusField === 'phone' }">
           <text class="i-icon">📱</text>
           <input
             v-model="phone"
@@ -48,7 +54,7 @@
           />
         </view>
 
-        <view class="glass-input-box mt-24" :class="{ focus: focusField === 'password' }">
+        <view class="input-wrap lg-input mt-24" :class="{ focus: focusField === 'password' }">
           <text class="i-icon">🔒</text>
           <input
             v-model="password"
@@ -62,7 +68,7 @@
           />
         </view>
 
-        <view class="glass-input-box mt-24" :class="{ focus: focusField === 'confirm' }">
+        <view class="input-wrap lg-input mt-24" :class="{ focus: focusField === 'confirm' }">
           <text class="i-icon">🔒</text>
           <input
             v-model="confirmPassword"
@@ -80,13 +86,12 @@
 
       <view class="action-row">
         <view 
-          class="login-btn-prime" 
+          class="login-btn lg-btn lg-btn-primary" 
           :class="{ disabled: !canSubmit, loading: submitting }" 
           @tap="handleRegister"
         >
           <text v-if="!submitting">完成注册</text>
           <text v-else>正在写入...</text>
-          <view class="btn-shimmer" v-if="!submitting"></view>
         </view>
       </view>
 
@@ -115,7 +120,7 @@ const submitting = ref(false)
 const statusBarHeight = ref(44)
 const focusField = ref('')
 
-uni.getSystemInfo({ success: (i) => { statusBarHeight.value = i.statusBarHeight || 44 } })
+uni.getSystemInfo({ success: (i: any) => { statusBarHeight.value = i.statusBarHeight || 44 } })
 
 const canSubmit = computed(() =>
   name.value.length >= 2 &&
@@ -151,89 +156,65 @@ function goLogin() {
 <style scoped>
 .register-page {
   min-height: 100vh;
-  background: #f0f4f8;
   position: relative;
   overflow: hidden;
   padding: 0 48rpx 80rpx;
 }
 
-/* Background Effects */
-.glow { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.35; z-index: 1; }
-.glow.g1 { width: 500rpx; height: 500rpx; top: -100rpx; left: -50rpx; background: #ccfbf1; }
-.glow.g2 { width: 400rpx; height: 400rpx; bottom: 5%; right: -100rpx; background: #e0f2fe; }
-.glow.g3 { width: 300rpx; height: 300rpx; top: 20%; right: 30%; background: #f0fdfa; opacity: 0.2; }
-
 .brand-sect {
   padding-top: 60rpx; text-align: center; margin-bottom: 60rpx; position: relative; z-index: 2;
 }
-.logo-box-glass {
-  width: 140rpx; height: 140rpx; background: rgba(255,255,255,0.6);
-  backdrop-filter: blur(20px); border-radius: 36rpx; margin: 0 auto 30rpx;
+.logo-box-luxe {
+  width: 140rpx; height: 140rpx;
+  margin: 0 auto 30rpx;
   display: flex; align-items: center; justify-content: center;
-  border: 1px solid rgba(255,255,255,0.8);
-  box-shadow: 0 20rpx 40rpx rgba(0,0,0,0.03);
 }
 .logo-emoji { font-size: 64rpx; }
-.brand-name { font-size: 44rpx; font-weight: 800; color: #1e293b; display: block; letter-spacing: 2rpx; }
-.brand-desc { font-size: 24rpx; color: #64748b; margin-top: 10rpx; display: block; font-weight: 600; }
+.brand-name { font-size: 44rpx; font-weight: 900; color: #1e293b; display: block; letter-spacing: 2rpx; }
+.brand-desc { font-size: 24rpx; color: #64748b; margin-top: 10rpx; display: block; font-weight: 700; opacity: 0.8; }
 
 /* Auth Card */
-.auth-glass-card {
-  background: rgba(255,255,255,0.7);
-  backdrop-filter: blur(30px);
-  border-radius: 56rpx;
-  border: 1px solid rgba(255,255,255,0.8);
+.auth-card-vibrant {
   padding: 64rpx 48rpx;
-  box-shadow: 0 40rpx 100rpx rgba(30, 41, 59, 0.08);
   position: relative; z-index: 2;
 }
 
 .card-title-row { display: flex; align-items: center; gap: 16rpx; margin-bottom: 50rpx; }
-.c-title { font-size: 34rpx; font-weight: 800; color: #334155; }
-.c-dot { width: 12rpx; height: 12rpx; background: #2dd4bf; border-radius: 50%; box-shadow: 0 0 12rpx rgba(45, 212, 191, 0.5); }
+.c-title { font-size: 34rpx; font-weight: 900; color: #334155; }
+.c-dot {
+  width: 12rpx; height: 12rpx; background: #2dd4bf; border-radius: 50%;
+  box-shadow: 0 0 16rpx rgba(45, 212, 191, 0.6);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.5); opacity: 1; }
+}
 
-.glass-input-box {
+.input-wrap {
   display: flex; align-items: center; height: 100rpx;
-  background: rgba(255,255,255,0.5); border-radius: 28rpx;
-  border: 1px solid #f1f5f9; padding: 0 28rpx;
-  transition: all 0.3s;
+  padding: 0 28rpx;
 }
-.glass-input-box.focus {
-  background: #ffffff;
-  border-color: #2dd4bf;
-  box-shadow: 0 10rpx 30rpx rgba(45, 212, 191, 0.05);
-}
-
 .i-icon { font-size: 32rpx; margin-right: 20rpx; opacity: 0.7; }
 .real-input { flex: 1; height: 100%; color: #1e293b; font-size: 30rpx; font-weight: 600; }
 .p-class { color: #94a3b8; font-size: 28rpx; font-weight: 500; }
 
 .action-row { margin-top: 64rpx; }
-.login-btn-prime {
-  height: 110rpx; background: linear-gradient(135deg, #2dd4bf, #0d9488);
-  border-radius: 32rpx; display: flex; align-items: center; justify-content: center;
-  color: #fff; font-size: 34rpx; font-weight: 800;
-  box-shadow: 0 20rpx 40rpx rgba(13, 148, 136, 0.2);
-  position: relative; overflow: hidden;
+.login-btn {
+  width: 100%;
 }
-.login-btn-prime.disabled { opacity: 0.5; filter: grayscale(1); pointer-events: none; }
-
-.btn-shimmer {
-  position: absolute; inset: 0;
-  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.2) 50%, transparent 65%);
-  animation: shimmer 3s infinite linear;
-}
-@keyframes shimmer {
-  0% { transform: translateX(-150%) skewX(-20deg); }
-  100% { transform: translateX(150%) skewX(-20deg); }
-}
+.login-btn.disabled { opacity: 0.45; filter: grayscale(0.5); pointer-events: none; }
 
 .auth-footer { display: flex; justify-content: center; align-items: center; gap: 12rpx; margin-top: 56rpx; }
-.f-text { font-size: 28rpx; color: #94a3b8; font-weight: 500; }
-.f-link { font-size: 28rpx; color: #2dd4bf; font-weight: 800; }
+.f-text { font-size: 28rpx; color: #64748b; font-weight: 600; }
+.f-link {
+  font-size: 28rpx; color: #2dd4bf; font-weight: 900;
+  transition: all 0.2s;
+}
+.f-link:active { transform: scale(0.95); opacity: 0.7; }
 
 .bottom-legal { text-align: center; margin-top: 60rpx; position: relative; z-index: 2; }
-.bottom-legal text { font-size: 22rpx; color: #cbd5e1; font-family: monospace; letter-spacing: 2rpx; font-weight: 600; }
+.bottom-legal text { font-size: 22rpx; color: #94a3b8; font-family: monospace; letter-spacing: 2rpx; font-weight: 700; opacity: 0.6; }
 
 .mt-24 { margin-top: 24rpx; }
 </style>

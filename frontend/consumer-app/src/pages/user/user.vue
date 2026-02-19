@@ -1,12 +1,15 @@
 <template>
-  <view class="user-page">
-    <scroll-view scroll-y class="page-scroll" show-scrollbar="false">
-      <!-- ===== Header Block (Immersive Glassmorphism) ===== -->
-      <view class="header-block" :style="{ paddingTop: (statusBarHeight + 20) + 'px' }">
-        <!-- Abstract Glow Elements -->
-        <view class="glow g1"></view>
-        <view class="glow g2"></view>
+  <view class="user-page lg-page">
+    <view class="lg-mesh-bg">
+      <view class="lg-mesh-blob blob-1"></view>
+      <view class="lg-mesh-blob blob-2"></view>
+      <view class="lg-mesh-blob blob-3"></view>
+      <view class="lg-mesh-blob blob-4"></view>
+    </view>
 
+    <scroll-view scroll-y class="page-scroll" show-scrollbar="false">
+      <!-- ===== Header Block (Refined Luxe) ===== -->
+      <view class="header-block" :style="{ paddingTop: (statusBarHeight + 20) + 'px' }">
         <!-- Profile Row -->
         <view class="profile-row">
           <view class="avatar-wrap">
@@ -24,7 +27,7 @@
           <view class="profile-content" v-if="userStore.isLoggedIn">
             <view class="name-box">
               <text class="user-nickname">{{ userStore.userInfo?.name || '终端用户' }}</text>
-              <view class="tier-pill" :class="memberLevel.style">
+              <view class="tier-pill lg-tag lg-tag-blue">
                 <text>{{ memberLevel.label }}</text>
               </view>
             </view>
@@ -39,7 +42,7 @@
         </view>
 
         <!-- Micro-Stats Plate -->
-        <view class="stats-plate-glass" v-if="userStore.isLoggedIn">
+        <view class="stats-plate-glass lg-card-vibrant lg-card" v-if="userStore.isLoggedIn">
           <view class="stat-unit" @tap="goOrders('')">
             <text class="val">{{ summary.total_orders || 0 }}</text>
             <text class="lab">我的订单</text>
@@ -65,11 +68,11 @@
       <!-- ===== Content Cards Area ===== -->
       <view class="cards-area">
         <!-- Order Tracking Card -->
-        <view class="glass-card section-card">
+        <view class="lg-card section-card">
           <view class="section-head">
             <view class="h-left">
               <text class="h-title">配送动态</text>
-              <text class="h-dot"></text>
+              <view class="h-dot"></view>
             </view>
             <text class="h-link" @tap="goOrders('')">全部订单 ›</text>
           </view>
@@ -98,7 +101,7 @@
         </view>
 
         <!-- Service Menu Card -->
-        <view class="glass-card section-card menu-card">
+        <view class="lg-card menu-card">
           <view class="menu-item" @tap="goAddress">
             <view class="m-prefix"><text>📍</text></view>
             <text class="m-label">收货地址管理</text>
@@ -122,23 +125,17 @@
             <text class="m-label">在线智能客服</text>
             <text class="m-suffix">›</text>
           </view>
-          <view class="m-divider"></view>
-          <view class="menu-item">
-            <view class="m-prefix"><text>🛠️</text></view>
-            <text class="m-label">通用系统设置</text>
-            <text class="m-suffix">›</text>
-          </view>
         </view>
 
         <!-- Logout with Glass Effect -->
         <view class="logout-sect" v-if="userStore.isLoggedIn">
-          <view class="logout-btn-glass" @tap="handleLogout">
+          <view class="logout-btn lg-btn lg-btn-sm" @tap="handleLogout">
             <text>退出登录</text>
           </view>
         </view>
 
         <view class="version-info">
-          <text>Version 2.4.0 (Aero-Cold-Chain)</text>
+          <text>Version 2.5.0 (Vibrant Glass)</text>
         </view>
 
         <view class="list-bottom-spacer"></view>
@@ -231,145 +228,131 @@ onShow(loadSummary)
 <style scoped>
 .user-page {
   min-height: 100vh;
-  background: #f1f5f9;
 }
 .page-scroll { height: 100vh; }
 
 /* ====== Header Block ====== */
 .header-block {
   position: relative;
-  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
   padding-bottom: 80rpx;
   overflow: hidden;
+  z-index: 10;
 }
-.glow { position: absolute; border-radius: 50%; opacity: 0.15; filter: blur(40px); }
-.glow.g1 { width: 400rpx; height: 400rpx; top: -100rpx; right: -100rpx; background: #3b82f6; }
-.glow.g2 { width: 300rpx; height: 300rpx; bottom: 0; left: -50rpx; background: #6366f1; }
 
 .profile-row {
   display: flex; align-items: center;
-  padding: 40rpx 40rpx 0;
+  padding: 40rpx 48rpx 0;
   position: relative; z-index: 10;
 }
 
 .avatar-wrap { position: relative; margin-right: 32rpx; }
 .avatar-glass {
-  width: 128rpx; height: 128rpx;
-  background: rgba(255,255,255,0.1);
+  width: 136rpx; height: 136rpx;
+  background: rgba(255,255,255,0.25);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
   padding: 8rpx; border-radius: 50%;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.35);
+  box-shadow: 0 12rpx 32rpx rgba(100,120,160,0.12);
 }
 .avatar-inner {
   width: 100%; height: 100%;
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
   border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 10rpx 20rpx rgba(37, 99, 235, 0.3);
 }
-.avatar-letter { color: #fff; font-size: 48rpx; font-weight: 800; }
+.avatar-letter { color: #fff; font-size: 52rpx; font-weight: 800; }
 
 .level-indicator {
   position: absolute; bottom: 0; right: 0;
-  width: 44rpx; height: 44rpx; background: #fff;
+  width: 44rpx; height: 44rpx;
+  background: rgba(255,255,255,0.9);
   border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  font-size: 22rpx; border: 4rpx solid #0f172a;
+  font-size: 24rpx; border: 2rpx solid rgba(255,255,255,0.8);
 }
 
 .profile-content { flex: 1; }
 .name-box { display: flex; align-items: center; gap: 16rpx; }
-.user-nickname { font-size: 40rpx; font-weight: 800; color: #fff; letter-spacing: 1rpx; }
-.tier-pill {
-  padding: 4rpx 16rpx; border-radius: 20rpx;
-  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
-}
-.tier-pill text { font-size: 18rpx; font-weight: 700; color: #3b82f6; }
+.user-nickname { font-size: 44rpx; font-weight: 900; color: #1e293b; letter-spacing: 1rpx; }
+.tier-pill { padding: 4rpx 20rpx; }
 
-.user-id { font-size: 22rpx; color: rgba(255,255,255,0.4); margin-top: 8rpx; display: block; font-family: monospace; }
-.time-greeting { font-size: 24rpx; color: rgba(255,255,255,0.3); margin-top: 4rpx; display: block; }
+.user-id { font-size: 24rpx; color: #64748b; margin-top: 10rpx; display: block; font-family: monospace; font-weight: 600; }
+.time-greeting { font-size: 24rpx; color: #94a3b8; margin-top: 6rpx; display: block; font-weight: 500; }
 
 /* Stats Plate */
 .stats-plate-glass {
   margin: 48rpx 32rpx 0;
-  background: rgba(255,255,255,0.06);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 32rpx;
-  display: flex; align-items: center; padding: 32rpx 0;
-  position: relative; z-index: 10;
+  padding: 40rpx 0;
+  display: flex; align-items: center;
 }
 .stat-unit { flex: 1; display: flex; flex-direction: column; align-items: center; }
-.stat-unit .val { font-size: 32rpx; font-weight: 800; color: #fff; }
-.stat-unit .lab { font-size: 20rpx; color: rgba(255,255,255,0.4); margin-top: 6rpx; font-weight: 600; }
-.v-line { width: 1px; height: 40rpx; background: rgba(255,255,255,0.1); }
+.stat-unit:active { transform: scale(0.95); opacity: 0.7; }
+.stat-unit .val { font-size: 36rpx; font-weight: 900; color: #1e293b; }
+.stat-unit .lab { font-size: 22rpx; color: #64748b; margin-top: 8rpx; font-weight: 700; }
+.v-line { width: 1px; height: 48rpx; background: rgba(100,120,160,0.1); }
 
 /* ====== Cards Area ====== */
 .cards-area {
   margin-top: -32rpx;
-  background: #f1f5f9;
-  border-radius: 40rpx 40rpx 0 0;
-  padding: 40rpx 24rpx;
+  padding: 40rpx 32rpx;
   position: relative; z-index: 15;
 }
 
-.glass-card {
-  background: rgba(255,255,255,0.85);
-  backdrop-filter: blur(20px);
-  border-radius: 36rpx;
-  border: 1px solid rgba(255,255,255,0.6);
-  padding: 32rpx;
-  margin-bottom: 24rpx;
-  box-shadow: 0 10rpx 30rpx rgba(0,0,0,0.02);
+.section-card {
+  padding: 40rpx;
+  margin-bottom: 32rpx;
 }
 
 .section-head {
-  display: flex; justify-content: space-between; align-items: center; margin-bottom: 40rpx;
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 48rpx;
 }
 .h-left { display: flex; align-items: center; gap: 12rpx; }
-.h-title { font-size: 30rpx; font-weight: 800; color: #1e293b; }
-.h-dot { width: 10rpx; height: 10rpx; border-radius: 50%; background: #3b82f6; }
-.h-link { font-size: 24rpx; color: #94a3b8; font-weight: 600; }
+.h-title { font-size: 32rpx; font-weight: 900; color: #1e293b; }
+.h-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #3b82f6; box-shadow: 0 0 16rpx rgba(59,130,246,0.5); }
+.h-link { font-size: 24rpx; color: #94a3b8; font-weight: 700; }
 
 .order-nav { display: flex; justify-content: space-between; }
-.nav-item { display: flex; flex-direction: column; align-items: center; gap: 12rpx; position: relative; }
-.nav-icon {
-  width: 90rpx; height: 90rpx; background: #f8fafc;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 24rpx; font-size: 36rpx; border: 1px solid #f1f5f9;
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 16rpx;
 }
-.nav-icon.active-drone { background: #eff6ff; border-color: #dbeafe; }
-.nav-lab { font-size: 22rpx; font-weight: 700; color: #64748b; }
+.nav-icon {
+  width: 100rpx; height: 100rpx;
+  background: rgba(248,250,252,0.6);
+  backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 32rpx; font-size: 44rpx;
+  border: 1px solid rgba(255,255,255,0.6);
+  transition: all 0.3s var(--lg-bezier);
+}
+.nav-item:active .nav-icon { transform: scale(1.1) rotate(5deg); background: rgba(255,255,255,0.9); }
+
+.nav-icon.active-drone { 
+  background: linear-gradient(135deg, rgba(219,234,254,0.6), rgba(191,219,254,0.4));
+}
+.nav-lab { font-size: 24rpx; font-weight: 700; color: #475569; }
 .nav-dot {
   position: absolute; top: 0; right: 0;
-  width: 16rpx; height: 16rpx; background: #f43f5e;
+  width: 18rpx; height: 18rpx; background: #f43f5e;
   border-radius: 50%; border: 4rpx solid #fff;
 }
-.nav-dot.shine { background: #3b82f6; animation: pulse 2s infinite; }
-@keyframes pulse {
-  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
-  70% { transform: scale(1.1); box-shadow: 0 0 0 10rpx rgba(59, 130, 246, 0); }
-  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
-}
+.nav-dot.shine { background: #3b82f6; animation: lg-pulse 2s infinite; }
 
 /* Menu List */
 .menu-card { padding: 8rpx 0; }
-.menu-item { display: flex; align-items: center; padding: 32rpx 40rpx; }
-.m-prefix { width: 60rpx; font-size: 32rpx; }
-.m-label { flex: 1; font-size: 28rpx; font-weight: 700; color: #334155; }
-.m-suffix { font-size: 32rpx; color: #cbd5e1; font-weight: 400; }
-.m-divider { height: 1px; background: rgba(0,0,0,0.02); margin: 0 40rpx; }
+.menu-item {
+  display: flex; align-items: center; padding: 36rpx 48rpx;
+}
+.menu-item:active { background: rgba(59, 130, 246, 0.05); }
+.m-prefix { width: 64rpx; font-size: 34rpx; }
+.m-label { flex: 1; font-size: 30rpx; font-weight: 700; color: #334155; }
+.m-suffix { font-size: 32rpx; color: #cbd5e1; }
+.m-divider { height: 1px; background: rgba(100,120,160,0.06); margin: 0 48rpx; }
 
 /* Logout */
-.logout-sect { padding: 20rpx 0 60rpx; }
-.logout-btn-glass {
-  height: 100rpx; background: rgba(244, 63, 94, 0.05);
-  border: 1px solid rgba(244, 63, 94, 0.1);
-  border-radius: 50rpx; display: flex; align-items: center; justify-content: center;
-  color: #f43f5e; font-size: 28rpx; font-weight: 800; letter-spacing: 4rpx;
+.logout-sect { padding: 24rpx 0 64rpx; }
+.logout-btn {
+  width: 100%; height: 100rpx; background: rgba(244, 63, 94, 0.05); color: #f43f5e;
 }
-.logout-btn-glass:active { background: rgba(244, 63, 94, 0.1); transform: scale(0.98); }
 
-.version-info { text-align: center; padding-bottom: 40rpx; }
-.version-info text { font-size: 20rpx; color: #cbd5e1; font-family: monospace; letter-spacing: 1rpx; }
-
+.version-info { text-align: center; padding-bottom: 48rpx; opacity: 0.5; }
+.version-info text { font-size: 22rpx; color: #94a3b8; font-family: monospace; letter-spacing: 1rpx; }
 .list-bottom-spacer { height: 140rpx; }
 </style>

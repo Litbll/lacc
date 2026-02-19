@@ -149,11 +149,11 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       } : {}, {
         f: !loading.value && !products.value.length
       }, !loading.value && !products.value.length ? {
-        g: common_vendor.o(onRefresh, "bc")
+        g: common_vendor.o(onRefresh, "9b")
       } : {}, {
-        h: common_vendor.o(loadMore, "7c"),
+        h: common_vendor.o(loadMore, "58"),
         i: refreshing.value,
-        j: common_vendor.o(onRefresh, "f0")
+        j: common_vendor.o(onRefresh, "aa")
       });
     };
   }

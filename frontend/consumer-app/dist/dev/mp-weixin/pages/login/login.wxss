@@ -1,64 +1,48 @@
 
 .login-page.data-v-cdfe2409 {
   min-height: 100vh;
-  background: #f0f4f8;
   position: relative;
   overflow: hidden;
   padding: 0 48rpx;
 }
-
-/* Background Effects */
-.glow.data-v-cdfe2409 { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.4; z-index: 1;
-}
-.glow.g1.data-v-cdfe2409 { width: 500rpx; height: 500rpx; top: -100rpx; right: -50rpx; background: #dbeafe;
-}
-.glow.g2.data-v-cdfe2409 { width: 400rpx; height: 400rpx; bottom: 5%; left: -100rpx; background: #e0f2fe;
-}
-.glow.g3.data-v-cdfe2409 { width: 300rpx; height: 300rpx; top: 30%; left: 40%; background: #f0f9ff; opacity: 0.2;
-}
 .brand-sect.data-v-cdfe2409 {
   padding-top: 100rpx; text-align: center; margin-bottom: 80rpx; position: relative; z-index: 2;
 }
-.logo-box-glass.data-v-cdfe2409 {
-  width: 160rpx; height: 160rpx; background: rgba(255,255,255,0.6);
-  backdrop-filter: blur(20px); border-radius: 44rpx; margin: 0 auto 40rpx;
+.logo-box-luxe.data-v-cdfe2409 {
+  width: 160rpx; height: 160rpx;
+  margin: 0 auto 40rpx;
   display: flex; align-items: center; justify-content: center;
-  border: 1px solid rgba(255,255,255,0.8);
-  box-shadow: 0 20rpx 40rpx rgba(0,0,0,0.03);
 }
 .logo-emoji.data-v-cdfe2409 { font-size: 80rpx;
 }
-.brand-name.data-v-cdfe2409 { font-size: 48rpx; font-weight: 800; color: #1e293b; display: block; letter-spacing: 4rpx;
+.brand-name.data-v-cdfe2409 { font-size: 52rpx; font-weight: 900; color: #1e293b; display: block; letter-spacing: 4rpx;
 }
-.brand-desc.data-v-cdfe2409 { font-size: 26rpx; color: #64748b; margin-top: 12rpx; display: block; font-weight: 600;
+.brand-desc.data-v-cdfe2409 { font-size: 26rpx; color: #64748b; margin-top: 12rpx; display: block; font-weight: 700; opacity: 0.8;
 }
 
 /* Auth Card */
-.auth-glass-card.data-v-cdfe2409 {
-  background: rgba(255,255,255,0.7);
-  backdrop-filter: blur(30px);
-  border-radius: 56rpx;
-  border: 1px solid rgba(255,255,255,0.8);
+.auth-card-vibrant.data-v-cdfe2409 {
   padding: 64rpx 48rpx;
-  box-shadow: 0 40rpx 100rpx rgba(30, 41, 59, 0.08);
   position: relative; z-index: 2;
 }
 .card-title-row.data-v-cdfe2409 { display: flex; align-items: center; gap: 16rpx; margin-bottom: 60rpx;
 }
-.c-title.data-v-cdfe2409 { font-size: 34rpx; font-weight: 800; color: #334155;
+.c-title.data-v-cdfe2409 { font-size: 36rpx; font-weight: 900; color: #334155;
 }
-.c-dot.data-v-cdfe2409 { width: 12rpx; height: 12rpx; background: #3b82f6; border-radius: 50%; box-shadow: 0 0 12rpx rgba(59, 130, 246, 0.5);
+.c-dot.data-v-cdfe2409 {
+  width: 12rpx; height: 12rpx; background: #3b82f6; border-radius: 50%;
+  box-shadow: 0 0 16rpx rgba(59, 130, 246, 0.6);
+  animation: pulse-dot-cdfe2409 2s ease-in-out infinite;
 }
-.glass-input-box.data-v-cdfe2409 {
+@keyframes pulse-dot-cdfe2409 {
+0%, 100% { transform: scale(1); opacity: 0.6;
+}
+50% { transform: scale(1.5); opacity: 1;
+}
+}
+.input-wrap.data-v-cdfe2409 {
   display: flex; align-items: center; height: 110rpx;
-  background: rgba(255,255,255,0.5); border-radius: 28rpx;
-  border: 1px solid #f1f5f9; padding: 0 32rpx;
-  transition: all 0.3s;
-}
-.glass-input-box.focus.data-v-cdfe2409 {
-  background: #ffffff;
-  border-color: #3b82f6;
-  box-shadow: 0 10rpx 30rpx rgba(59, 130, 246, 0.05);
+  padding: 0 32rpx;
 }
 .i-icon.data-v-cdfe2409 { font-size: 36rpx; margin-right: 24rpx; opacity: 0.7;
 }
@@ -68,38 +52,27 @@
 }
 .action-row.data-v-cdfe2409 { margin-top: 64rpx;
 }
-.login-btn-prime.data-v-cdfe2409 {
-  height: 110rpx; background: linear-gradient(135deg, #3b82f6, #2563eb);
-  border-radius: 32rpx; display: flex; align-items: center; justify-content: center;
-  color: #fff; font-size: 34rpx; font-weight: 800;
-  box-shadow: 0 20rpx 40rpx rgba(37, 99, 235, 0.2);
-  position: relative; overflow: hidden;
+.login-btn.data-v-cdfe2409 {
+  width: 100%;
 }
-.login-btn-prime.disabled.data-v-cdfe2409 { opacity: 0.5; filter: grayscale(1); pointer-events: none;
+.login-btn.disabled.data-v-cdfe2409 { opacity: 0.45; filter: grayscale(0.5); pointer-events: none;
 }
-.login-btn-prime.loading.data-v-cdfe2409 { opacity: 0.8;
-}
-.btn-shimmer.data-v-cdfe2409 {
-  position: absolute; inset: 0;
-  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.2) 50%, transparent 65%);
-  animation: shimmer-cdfe2409 3s infinite linear;
-}
-@keyframes shimmer-cdfe2409 {
-0% { transform: translateX(-150%) skewX(-20deg);
-}
-100% { transform: translateX(150%) skewX(-20deg);
-}
+.login-btn.loading.data-v-cdfe2409 { opacity: 0.8;
 }
 .auth-footer.data-v-cdfe2409 { display: flex; justify-content: center; align-items: center; gap: 12rpx; margin-top: 56rpx;
 }
-.f-text.data-v-cdfe2409 { font-size: 28rpx; color: #94a3b8; font-weight: 500;
+.f-text.data-v-cdfe2409 { font-size: 28rpx; color: #64748b; font-weight: 600;
 }
-.f-link.data-v-cdfe2409 { font-size: 28rpx; color: #3b82f6; font-weight: 800;
+.f-link.data-v-cdfe2409 {
+  font-size: 28rpx; color: #3b82f6; font-weight: 900;
+  transition: all 0.2s;
+}
+.f-link.data-v-cdfe2409:active { transform: scale(0.95); opacity: 0.7;
 }
 .bottom-legal.data-v-cdfe2409 {
   position: absolute; bottom: 80rpx; left: 0; right: 0; text-align: center; z-index: 2;
 }
-.bottom-legal text.data-v-cdfe2409 { font-size: 22rpx; color: #cbd5e1; font-family: monospace; letter-spacing: 2rpx; font-weight: 600;
+.bottom-legal text.data-v-cdfe2409 { font-size: 22rpx; color: #94a3b8; font-family: monospace; letter-spacing: 2rpx; font-weight: 700; opacity: 0.6;
 }
 .mt-md.data-v-cdfe2409 { margin-top: 32rpx;
 }

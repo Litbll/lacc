@@ -123,12 +123,15 @@ function formatTime(d: string) { return d ? d.substring(11, 16) : '' }
 </script>
 
 <style scoped>
-.tracking-page { background: var(--color-bg); }
+.tracking-page {
+  background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%);
+}
 
 .eta-badge {
   display: flex; flex-direction: column; align-items: center;
-  background: var(--color-primary); color: #fff;
+  background: linear-gradient(135deg, #3b82f6, #6366f1); color: #fff;
   padding: 12rpx 20rpx; border-radius: 16rpx;
+  box-shadow: 0 8rpx 20rpx rgba(59, 130, 246, 0.3);
 }
 .eta-value { font-size: 36rpx; font-weight: 700; line-height: 1; }
 .eta-label { font-size: 18rpx; margin-top: 4rpx; }
@@ -139,16 +142,19 @@ function formatTime(d: string) { return d ? d.substring(11, 16) : '' }
   align-items: center; padding: 16rpx 0;
 }
 .data-icon { font-size: 32rpx; margin-bottom: 4rpx; }
-.data-value { font-size: 36rpx; font-weight: 700; color: var(--color-primary); }
-.data-label { font-size: 22rpx; color: var(--color-text-secondary); margin-top: 2rpx; }
+.data-value { font-size: 36rpx; font-weight: 700; color: #3b82f6; }
+.data-label { font-size: 22rpx; color: #94a3b8; margin-top: 2rpx; }
 
 .temp-bar {
-  height: 16rpx; background: var(--color-bg); border-radius: 8rpx;
+  height: 16rpx;
+  background: rgba(241,245,249,0.5);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  border-radius: 8rpx;
   position: relative; overflow: hidden;
 }
 .temp-fill { height: 100%; border-radius: 8rpx; transition: width 0.5s ease; }
-.temp-normal { background: linear-gradient(90deg, #52C41A, #73D13D); }
-.temp-danger { background: linear-gradient(90deg, #FF4D4F, #FF7875); }
+.temp-normal { background: linear-gradient(90deg, #52C41A, #73D13D); box-shadow: 0 0 12rpx rgba(82, 196, 26, 0.3); }
+.temp-danger { background: linear-gradient(90deg, #FF4D4F, #FF7875); box-shadow: 0 0 12rpx rgba(255, 77, 79, 0.3); }
 .temp-text { display: block; margin-top: 6rpx; }
 
 /* Timeline */
@@ -157,13 +163,13 @@ function formatTime(d: string) { return d ? d.substring(11, 16) : '' }
 .timeline-dot {
   position: absolute; left: 0; top: 8rpx;
   width: 16rpx; height: 16rpx; border-radius: 50%;
-  background: var(--color-border);
+  background: #cbd5e1;
 }
-.timeline-dot.active { background: var(--color-primary); box-shadow: 0 0 8rpx var(--color-primary); }
+.timeline-dot.active { background: #3b82f6; box-shadow: 0 0 12rpx rgba(59, 130, 246, 0.5); }
 .timeline-line {
   position: absolute; left: 7rpx; top: 28rpx;
   width: 2rpx; bottom: -24rpx;
-  background: var(--color-divider);
+  background: rgba(226,232,240,0.6);
 }
 .timeline-content { flex: 1; }
 .timeline-text { font-size: 26rpx; display: block; }

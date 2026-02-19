@@ -42,7 +42,7 @@ services:
       context: ..
       dockerfile: app/Dockerfile
       args:
-        PYTHON_IMAGE: "${PYTHON_IMAGE:-python:3.12-slim}"
+        PYTHON_IMAGE: "${PYTHON_IMAGE:-docker.m.daocloud.io/library/python:3.12-slim}"
         PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
         PIP_TRUSTED_HOST: pypi.tuna.tsinghua.edu.cn
     ports: [ "8000:8000" ]
@@ -180,7 +180,7 @@ services:
     build:
       context: ../services/analytics-service-python
       args:
-        PYTHON_IMAGE: "${PYTHON_IMAGE:-python:3.12-slim}"
+        PYTHON_IMAGE: "${PYTHON_IMAGE:-docker.m.daocloud.io/library/python:3.12-slim}"
         PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
         PIP_TRUSTED_HOST: pypi.tuna.tsinghua.edu.cn
     ports: [ "8101:8000" ]
@@ -195,7 +195,7 @@ services:
     build:
       context: ../services/route-service-python
       args:
-        PYTHON_IMAGE: "${PYTHON_IMAGE:-python:3.12-slim}"
+        PYTHON_IMAGE: "${PYTHON_IMAGE:-docker.m.daocloud.io/library/python:3.12-slim}"
         PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
         PIP_TRUSTED_HOST: pypi.tuna.tsinghua.edu.cn
     ports: [ "8102:8000" ]
@@ -210,7 +210,7 @@ services:
     build:
       context: ../services/iot-service-python
       args:
-        PYTHON_IMAGE: "${PYTHON_IMAGE:-python:3.12-slim}"
+        PYTHON_IMAGE: "${PYTHON_IMAGE:-docker.m.daocloud.io/library/python:3.12-slim}"
         PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
         PIP_TRUSTED_HOST: pypi.tuna.tsinghua.edu.cn
     ports: [ "8103:8000" ]

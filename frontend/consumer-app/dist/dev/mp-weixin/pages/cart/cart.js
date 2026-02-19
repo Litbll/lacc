@@ -67,7 +67,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         a: statusBarHeight.value + "px",
         b: !common_vendor.unref(cartStore).loading && !common_vendor.unref(cartStore).items.length
       }, !common_vendor.unref(cartStore).loading && !common_vendor.unref(cartStore).items.length ? {
-        c: common_vendor.o(goShopping, "ee")
+        c: common_vendor.o(goShopping, "01")
       } : {
         d: common_vendor.f(common_vendor.unref(cartStore).items, (item, k0, i0) => {
           return common_vendor.e({
@@ -99,14 +99,12 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         f: common_vendor.unref(cartStore).allChecked
       }, common_vendor.unref(cartStore).allChecked ? {} : {}, {
         g: common_vendor.unref(cartStore).allChecked ? 1 : "",
-        h: common_vendor.o(($event) => common_vendor.unref(cartStore).toggleAll(), "c1"),
+        h: common_vendor.o(($event) => common_vendor.unref(cartStore).toggleAll(), "d2"),
         i: common_vendor.t(Math.floor(common_vendor.unref(cartStore).totalPrice)),
         j: common_vendor.t((common_vendor.unref(cartStore).totalPrice % 1).toFixed(2).split(".")[1] || "00"),
         k: common_vendor.t(common_vendor.unref(cartStore).checkedCount),
-        l: common_vendor.unref(cartStore).checkedCount
-      }, common_vendor.unref(cartStore).checkedCount ? {} : {}, {
-        m: !common_vendor.unref(cartStore).checkedCount ? 1 : "",
-        n: common_vendor.o(goCheckout, "88")
+        l: !common_vendor.unref(cartStore).checkedCount ? 1 : "",
+        m: common_vendor.o(goCheckout, "e0")
       }) : {});
     };
   }

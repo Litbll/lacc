@@ -10,4 +10,5 @@ onLaunch(() => {
 
 <style>
 @import './styles/global.css';
+@import './styles/liquid-glass.css';
 </style>

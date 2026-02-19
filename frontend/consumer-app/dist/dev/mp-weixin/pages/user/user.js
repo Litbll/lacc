@@ -108,40 +108,39 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       }, common_vendor.unref(userStore).isLoggedIn ? {
         g: common_vendor.t(((_a = common_vendor.unref(userStore).userInfo) == null ? void 0 : _a.name) || "终端用户"),
         h: common_vendor.t(memberLevel.value.label),
-        i: common_vendor.n(memberLevel.value.style),
-        j: common_vendor.t(((_b = common_vendor.unref(userStore).userInfo) == null ? void 0 : _b.id) || "888"),
-        k: common_vendor.t(greetingText.value)
+        i: common_vendor.t(((_b = common_vendor.unref(userStore).userInfo) == null ? void 0 : _b.id) || "888"),
+        j: common_vendor.t(greetingText.value)
       } : {
-        l: common_vendor.o(goLogin, "99")
+        k: common_vendor.o(goLogin, "bd")
       }, {
-        m: common_vendor.unref(userStore).isLoggedIn
+        l: common_vendor.unref(userStore).isLoggedIn
       }, common_vendor.unref(userStore).isLoggedIn ? {
-        n: common_vendor.t(summary.value.total_orders || 0),
-        o: common_vendor.o(($event) => goOrders(""), "83"),
-        p: common_vendor.t(summary.value.coupons || 0),
-        q: common_vendor.o(goCoupons, "d5"),
-        r: common_vendor.t(summary.value.points || 0),
-        s: common_vendor.o(goMember, "8e"),
-        t: common_vendor.t((summary.value.balance || 0).toFixed(1))
+        m: common_vendor.t(summary.value.total_orders || 0),
+        n: common_vendor.o(($event) => goOrders(""), "cc"),
+        o: common_vendor.t(summary.value.coupons || 0),
+        p: common_vendor.o(goCoupons, "3d"),
+        q: common_vendor.t(summary.value.points || 0),
+        r: common_vendor.o(goMember, "eb"),
+        s: common_vendor.t((summary.value.balance || 0).toFixed(1))
       } : {}, {
-        v: statusBarHeight.value + 20 + "px",
-        w: common_vendor.o(($event) => goOrders(""), "cc"),
-        x: summary.value.pending_payment
+        t: statusBarHeight.value + 20 + "px",
+        v: common_vendor.o(($event) => goOrders(""), "c8"),
+        w: summary.value.pending_payment
       }, summary.value.pending_payment ? {} : {}, {
-        y: common_vendor.o(($event) => goOrders("pending_payment"), "40"),
-        z: summary.value.pending_shipment
+        x: common_vendor.o(($event) => goOrders("pending_payment"), "7e"),
+        y: summary.value.pending_shipment
       }, summary.value.pending_shipment ? {} : {}, {
-        A: common_vendor.o(($event) => goOrders("pending_shipment"), "4f"),
-        B: summary.value.in_delivery
+        z: common_vendor.o(($event) => goOrders("pending_shipment"), "9b"),
+        A: summary.value.in_delivery
       }, summary.value.in_delivery ? {} : {}, {
-        C: common_vendor.o(($event) => goOrders("in_delivery"), "15"),
-        D: common_vendor.o(($event) => goOrders("completed"), "02"),
-        E: common_vendor.o(goAddress, "61"),
-        F: common_vendor.o(goCoupons, "5c"),
-        G: common_vendor.o(goMember, "71"),
-        H: common_vendor.unref(userStore).isLoggedIn
+        B: common_vendor.o(($event) => goOrders("in_delivery"), "6d"),
+        C: common_vendor.o(($event) => goOrders("completed"), "fd"),
+        D: common_vendor.o(goAddress, "a5"),
+        E: common_vendor.o(goCoupons, "49"),
+        F: common_vendor.o(goMember, "24"),
+        G: common_vendor.unref(userStore).isLoggedIn
       }, common_vendor.unref(userStore).isLoggedIn ? {
-        I: common_vendor.o(handleLogout, "a7")
+        H: common_vendor.o(handleLogout, "f2")
       } : {});
     };
   }

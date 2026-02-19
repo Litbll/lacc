@@ -43,35 +43,33 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
     return (_ctx, _cache) => {
       return common_vendor.e({
         a: statusBarHeight.value + "px",
-        b: common_vendor.o(($event) => focusField.value = "name", "94"),
-        c: common_vendor.o(($event) => focusField.value = "", "7a"),
+        b: common_vendor.o(($event) => focusField.value = "name", "2f"),
+        c: common_vendor.o(($event) => focusField.value = "", "37"),
         d: name.value,
-        e: common_vendor.o(($event) => name.value = $event.detail.value, "f9"),
+        e: common_vendor.o(($event) => name.value = $event.detail.value, "75"),
         f: focusField.value === "name" ? 1 : "",
-        g: common_vendor.o(($event) => focusField.value = "phone", "2a"),
-        h: common_vendor.o(($event) => focusField.value = "", "98"),
+        g: common_vendor.o(($event) => focusField.value = "phone", "7c"),
+        h: common_vendor.o(($event) => focusField.value = "", "e2"),
         i: phone.value,
-        j: common_vendor.o(($event) => phone.value = $event.detail.value, "6b"),
+        j: common_vendor.o(($event) => phone.value = $event.detail.value, "87"),
         k: focusField.value === "phone" ? 1 : "",
-        l: common_vendor.o(($event) => focusField.value = "password", "cc"),
-        m: common_vendor.o(($event) => focusField.value = "", "35"),
+        l: common_vendor.o(($event) => focusField.value = "password", "31"),
+        m: common_vendor.o(($event) => focusField.value = "", "fa"),
         n: password.value,
-        o: common_vendor.o(($event) => password.value = $event.detail.value, "81"),
+        o: common_vendor.o(($event) => password.value = $event.detail.value, "f0"),
         p: focusField.value === "password" ? 1 : "",
-        q: common_vendor.o(($event) => focusField.value = "confirm", "f7"),
-        r: common_vendor.o(($event) => focusField.value = "", "09"),
-        s: common_vendor.o(handleRegister, "c1"),
+        q: common_vendor.o(($event) => focusField.value = "confirm", "8d"),
+        r: common_vendor.o(($event) => focusField.value = "", "53"),
+        s: common_vendor.o(handleRegister, "0a"),
         t: confirmPassword.value,
-        v: common_vendor.o(($event) => confirmPassword.value = $event.detail.value, "6b"),
+        v: common_vendor.o(($event) => confirmPassword.value = $event.detail.value, "10"),
         w: focusField.value === "confirm" ? 1 : "",
         x: !submitting.value
       }, !submitting.value ? {} : {}, {
-        y: !submitting.value
-      }, !submitting.value ? {} : {}, {
-        z: !canSubmit.value ? 1 : "",
-        A: submitting.value ? 1 : "",
-        B: common_vendor.o(handleRegister, "87"),
-        C: common_vendor.o(goLogin, "55")
+        y: !canSubmit.value ? 1 : "",
+        z: submitting.value ? 1 : "",
+        A: common_vendor.o(handleRegister, "af"),
+        B: common_vendor.o(goLogin, "18")
       });
     };
   }

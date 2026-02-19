@@ -40,9 +40,9 @@
     --safe-bottom: env(safe-area-inset-bottom);
 }
 
-/* --- Page Defaults --- */
+/* --- Page Defaults (Liquid Glass) --- */
 page {
-    background-color: var(--color-bg);
+    background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%);
     color: var(--color-text);
     font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: var(--font-md);
