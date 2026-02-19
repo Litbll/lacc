@@ -177,17 +177,30 @@ async def get_my_order(
 
 
 @router.post("/create")
-async def create_order_endpoint(payload: OrderCreateRequest, conn: AsyncConnection = Depends(get_db)) -> dict:
+async def create_order_endpoint(
+    payload: OrderCreateRequest,
+    conn: AsyncConnection = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+) -> dict:
+    # Enforce user_id from token
+    payload.user_id = int(current_user["id"])
+
+    # Inventory Check (Pre-order)
+    for item in payload.items:
+        prod = (
+            await conn.execute(select(products.c.stock).where(products.c.id == item.product_id))
+        ).mappings().first()
+        if not prod:
+            raise HTTPException(status_code=404, detail=f"Product {item.product_id} not found")
+        if prod["stock"] < item.quantity:
+            raise HTTPException(status_code=409, detail=f"Product {item.product_id} is out of stock")
+
     try:
         slot = await reserve_slot(conn, payload.appointment_slot_id)
     except ValueError as err:
         if str(err) == "slot_full":
             raise HTTPException(status_code=409, detail="Slot full")
         raise HTTPException(status_code=404, detail="Slot not found")
-
-    result = await conn.execute(select(users.c.id).where(users.c.id == payload.user_id))
-    if not result.first():
-        raise HTTPException(status_code=404, detail="User not found")
 
     try:
         order = await create_order(
@@ -221,7 +234,9 @@ async def create_order_endpoint(payload: OrderCreateRequest, conn: AsyncConnecti
         str(order["id"]),
         {"type": "order_created", "order_id": order["id"], "status": order["status"]},
     )
-    await order_hub.broadcast("orders", {"type": "order_event", "summary": f"Order {order['order_no']} created"})
+    await order_hub.broadcast(
+        "orders", {"type": "order_event", "summary": f"Order {order['order_no']} created"}
+    )
     return {"ok": True, "data": jsonable_encoder(order)}
 
 
@@ -668,3 +683,46 @@ async def submit_feedback(order_id: int, payload: FeedbackCreate, conn: AsyncCon
             )
 
     return {"ok": True, "data": jsonable_encoder(fb)}
+
+
+@router.post("/{order_id}/pay")
+async def pay_order(
+    order_id: int,
+    conn: AsyncConnection = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+) -> dict:
+    order = await load_order(conn, order_id)
+    if int(order["user_id"]) != int(current_user["id"]):
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    if order["status"] != "created":
+        raise HTTPException(status_code=409, detail="Order cannot be paid")
+        
+    # Mock Payment Success
+    now = datetime.utcnow()
+    await conn.execute(
+        update(orders)
+        .where(orders.c.id == order_id)
+        .values(status="paid", updated_at=now)
+    )
+    
+    # Record payment
+    await conn.execute(
+        insert(payments).values(
+            order_id=order_id,
+            user_id=order["user_id"],
+            amount=order["total_price"],
+            status="paid",
+            method=order["payment_method"],
+            transaction_id=f"tx_{order_id}_{int(now.timestamp())}",
+            created_at=now,
+            updated_at=now
+        )
+    )
+
+    await order_hub.broadcast(
+        str(order_id),
+        {"type": "status_update", "order_id": order_id, "status": "paid"},
+    )
+    
+    return {"ok": True, "data": {"status": "paid"}}
