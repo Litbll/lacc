@@ -11,6 +11,7 @@ from app.core.security import get_current_admin, get_current_user
 from app.db.session import get_db
 from app.db.tables import (
     cold_chain_alerts,
+    addresses,
     delivery_points,
     drone_telemetry,
     drones,
@@ -183,7 +184,19 @@ async def create_order_endpoint(
     current_user: dict = Depends(get_current_user),
 ) -> dict:
     # Enforce user_id from token
-    payload.user_id = int(current_user["id"])
+    user_id = int(current_user["id"])
+
+    # Fetch address
+    addr_res = await conn.execute(
+        select(addresses).where(addresses.c.id == payload.address_id)
+    )
+    address_row = addr_res.mappings().first()
+    if not address_row:
+        raise HTTPException(status_code=404, detail="Address not found")
+    if int(address_row["user_id"]) != user_id:
+        raise HTTPException(status_code=403, detail="Address not owned by user")
+    
+    address_dict = dict(address_row)
 
     # Inventory Check (Pre-order)
     for item in payload.items:
@@ -205,9 +218,9 @@ async def create_order_endpoint(
     try:
         order = await create_order(
             conn=conn,
-            user_id=payload.user_id,
+            user_id=user_id,
             appointment_slot=slot,
-            address=payload.address.model_dump(),
+            address=address_dict,
             items=[item.model_dump() for item in payload.items],
             cold_chain_type=payload.cold_chain_type,
             payment_method=payload.payment_method,
@@ -710,11 +723,10 @@ async def pay_order(
     await conn.execute(
         insert(payments).values(
             order_id=order_id,
-            user_id=order["user_id"],
             amount=order["total_price"],
             status="paid",
             method=order["payment_method"],
-            transaction_id=f"tx_{order_id}_{int(now.timestamp())}",
+            idempotency_key=f"tx_{order_id}_{int(now.timestamp())}",
             created_at=now,
             updated_at=now
         )

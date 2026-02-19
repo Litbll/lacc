@@ -11,12 +11,12 @@ class OrderItemInput(BaseModel):
 
 
 class OrderCreateRequest(BaseModel):
-    user_id: int
+    user_id: int | None = None
     items: list[OrderItemInput]
-    address: AddressCreate
+    address_id: int
     appointment_slot_id: int
-    cold_chain_type: str
-    payment_method: str
+    cold_chain_type: str = "standard"
+    payment_method: str = "online"
     notes: str | None = None
     coupon_issue_id: int | None = None
 
@@ -24,7 +24,6 @@ class OrderCreateRequest(BaseModel):
 class OrderItemOut(BaseModel):
     id: int
     product_id: int
-    name: str
     quantity: int
     unit_price: float
     total_price: float

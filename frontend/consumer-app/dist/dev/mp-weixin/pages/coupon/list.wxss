@@ -1,0 +1,110 @@
+
+.coupon-page.data-v-a79d4467 {
+  min-height: 100vh;
+  background: #f1f5f9;
+}
+.header-glass.data-v-a79d4467 {
+  background: rgba(255,255,255,0.8);
+  backdrop-filter: blur(20px);
+  position: sticky; top: 0; z-index: 100;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+.main-tabs.data-v-a79d4467 { display: flex; padding: 0 40rpx;
+}
+.tab.data-v-a79d4467 { flex: 1; text-align: center; padding: 32rpx 0; position: relative;
+}
+.tab text.data-v-a79d4467 { font-size: 30rpx; font-weight: 700; color: #64748b;
+}
+.tab.active text.data-v-a79d4467 { color: #3b82f6;
+}
+.t-line.data-v-a79d4467 {
+  position: absolute; bottom: 0; left: 30%; right: 30%;
+  height: 6rpx; background: #3b82f6; border-radius: 3rpx;
+  box-shadow: 0 4rpx 10rpx rgba(59, 130, 246, 0.3);
+}
+.coupon-scroll.data-v-a79d4467 { height: calc(100vh - 120rpx);
+}
+.sub-tabs-row.data-v-a79d4467 { display: flex; gap: 20rpx; padding: 32rpx 32rpx 10rpx;
+}
+.sub-tab.data-v-a79d4467 {
+  padding: 10rpx 24rpx; background: #fff; border-radius: 30rpx;
+  border: 1px solid #f1f5f9;
+}
+.sub-tab text.data-v-a79d4467 { font-size: 22rpx; color: #94a3b8; font-weight: 700;
+}
+.sub-tab.active.data-v-a79d4467 { background: #3b82f6; border-color: #3b82f6;
+}
+.sub-tab.active text.data-v-a79d4467 { color: #fff;
+}
+.list-wrap.data-v-a79d4467 { padding: 32rpx;
+}
+
+/* Ticket Card */
+.ticket-glass-card.data-v-a79d4467 {
+  display: flex; height: 180rpx; margin-bottom: 24rpx;
+  background: rgba(255,255,255,0.85); backdrop-filter: blur(20px);
+  border-radius: 30rpx; overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.6);
+  box-shadow: 0 10rpx 40rpx rgba(0,0,0,0.02);
+}
+.ticket-left.data-v-a79d4467 {
+  width: 200rpx; background: linear-gradient(135deg, #3b82f6, #2563eb);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #fff; flex-shrink: 0;
+}
+.price-wrap.data-v-a79d4467 { display: flex; align-items: baseline;
+}
+.price-wrap .sym.data-v-a79d4467 { font-size: 24rpx; font-weight: 800;
+}
+.price-wrap .val.data-v-a79d4467 { font-size: 56rpx; font-weight: 900;
+}
+.min-spend.data-v-a79d4467 { font-size: 18rpx; font-weight: 700; opacity: 0.8; margin-top: 4rpx;
+}
+.ticket-divider.data-v-a79d4467 {
+  width: 40rpx; position: relative; background: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.hole.data-v-a79d4467 {
+  position: absolute; width: 30rpx; height: 30rpx; background: #f1f5f9;
+  border-radius: 50%; left: 5rpx;
+}
+.hole.top.data-v-a79d4467 { top: -15rpx; box-shadow: inset 0 -4rpx 4rpx rgba(0,0,0,0.02);
+}
+.hole.bottom.data-v-a79d4467 { bottom: -15rpx; box-shadow: inset 0 4rpx 4rpx rgba(0,0,0,0.02);
+}
+.dot-line.data-v-a79d4467 { border-left: 2rpx dashed #f1f5f9; height: 70%;
+}
+.ticket-right.data-v-a79d4467 { flex: 1; padding: 20rpx 32rpx; display: flex; justify-content: space-between; align-items: center;
+}
+.name-sect.data-v-a79d4467 { flex: 1;
+}
+.c-name.data-v-a79d4467 { font-size: 28rpx; font-weight: 800; color: #1e293b; display: block;
+}
+.c-time.data-v-a79d4467 { font-size: 20rpx; color: #94a3b8; margin-top: 8rpx; display: block; font-weight: 600;
+}
+.c-btn.data-v-a79d4467 {
+  padding: 12rpx 24rpx; background: #eff6ff; color: #3b82f6;
+  border-radius: 30rpx; font-size: 22rpx; font-weight: 800;
+}
+
+/* States */
+.ticket-glass-card.used.data-v-a79d4467, .ticket-glass-card.expired.data-v-a79d4467 { opacity: 0.5; grayscale: 1; filter: grayscale(1);
+}
+.ticket-glass-card.used .ticket-left.data-v-a79d4467, .ticket-glass-card.expired .ticket-left.data-v-a79d4467 { background: #94a3b8;
+}
+.v-status.data-v-a79d4467 { position: relative;
+}
+.status-stamp.data-v-a79d4467 { width: 80rpx; height: 80rpx; opacity: 0.1; position: absolute; right: -10rpx; top: -40rpx;
+}
+.status-txt.data-v-a79d4467 { font-size: 20rpx; color: #cbd5e1; font-weight: 800; border: 2rpx solid #cbd5e1; padding: 4rpx 12rpx; border-radius: 8rpx; transform: rotate(-15deg); display: block;
+}
+
+/* Empty */
+.empty-glass.data-v-a79d4467 { padding-top: 200rpx; display: flex; flex-direction: column; align-items: center;
+}
+.e-icon.data-v-a79d4467 { font-size: 100rpx; opacity: 0.1;
+}
+.e-text.data-v-a79d4467 { font-size: 24rpx; color: #94a3b8; margin-top: 20rpx; font-weight: 600;
+}
+.bottom-spacer.data-v-a79d4467 { height: 100rpx;
+}

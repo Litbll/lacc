@@ -1,90 +1,261 @@
 <template>
-  <view class="edit-page page-container">
-    <view class="card">
-      <view class="form-item">
-        <text class="form-label">收货人</text>
-        <input v-model="form.name" placeholder="请输入姓名" class="form-input" />
+  <view class="edit-page">
+    <!-- Navbar placeholder for immersive feel -->
+    <view class="nav-space" :style="{ height: statusBarHeight + 'px' }"></view>
+
+    <view class="content-wrap">
+      <!-- Title Section -->
+      <view class="page-header">
+        <text class="page-title">{{ isEdit ? '编辑收货地址' : '新增收货地址' }}</text>
+        <text class="page-subtitle">让配送更精准，让新鲜更及时</text>
       </view>
-      <view class="form-item">
-        <text class="form-label">手机号</text>
-        <input v-model="form.phone" type="number" maxlength="11" placeholder="请输入手机号" class="form-input" />
-      </view>
-      <view class="form-item">
-        <text class="form-label">城市</text>
-        <input v-model="form.city" placeholder="如：深圳市" class="form-input" />
-      </view>
-      <view class="form-item">
-        <text class="form-label">区县</text>
-        <input v-model="form.district" placeholder="如：南山区" class="form-input" />
-      </view>
-      <view class="form-item">
-        <text class="form-label">详细地址</text>
-        <input v-model="form.detail" placeholder="楼栋/门牌号等" class="form-input" />
-      </view>
-      <view class="form-item">
-        <text class="form-label">标签</text>
-        <view class="tag-group">
-          <text
-            v-for="t in tagOptions"
-            :key="t"
-            class="tag-option"
-            :class="{ active: form.tag === t }"
-            @tap="form.tag = form.tag === t ? '' : t"
-          >{{ t }}</text>
+
+      <!-- Main Form Card -->
+      <view class="glass-card form-container">
+        <!-- Name -->
+        <view class="form-item" :class="{ focus: focusField === 'name' }">
+          <text class="label">收货人</text>
+          <input 
+            v-model="form.name" 
+            placeholder="姓名" 
+            placeholder-class="p-class"
+            class="input-box" 
+            @focus="focusField = 'name'" 
+            @blur="focusField = ''" 
+          />
+        </view>
+
+        <!-- Phone -->
+        <view class="form-item" :class="{ focus: focusField === 'phone' }">
+          <text class="label">手机号</text>
+          <input 
+            v-model="form.phone" 
+            type="number" 
+            maxlength="11" 
+            placeholder="11位手机号" 
+            placeholder-class="p-class"
+            class="input-box" 
+            @focus="focusField = 'phone'" 
+            @blur="focusField = ''" 
+          />
+        </view>
+
+        <!-- Region Picker -->
+        <picker mode="region" @change="onRegionChange" :value="[form.province, form.city, form.district]">
+          <view class="form-item" :class="{ focus: focusField === 'region' }">
+            <text class="label">所在地区</text>
+            <view class="region-val" :class="{ empty: !form.city }">
+              {{ form.city ? `${form.province} ${form.city} ${form.district}` : '点击选择省/市/区' }}
+            </view>
+            <text class="arrow">›</text>
+          </view>
+        </picker>
+
+        <!-- Detailed Address with POI Suggestions -->
+        <view class="form-item detail-item" :class="{ focus: focusField === 'detail' }">
+          <text class="label">详细地址</text>
+          <view class="input-wrap">
+            <textarea 
+              v-model="form.detail" 
+              placeholder="楼栋/门牌号等 (输入关键词可获取建议)" 
+              placeholder-class="p-class"
+              class="input-box area" 
+              auto-height
+              @input="onDetailInput"
+              @focus="focusField = 'detail'" 
+              @blur="onDetailBlur" 
+            />
+            
+            <!-- Autocomplete Popup -->
+            <scroll-view 
+              v-if="suggestions.length > 0" 
+              scroll-y 
+              class="poi-suggestions"
+            >
+              <view 
+                v-for="(s, idx) in suggestions" 
+                :key="idx" 
+                class="poi-item" 
+                @tap="selectPOI(s)"
+              >
+                <text class="poi-name">{{ s.name }}</text>
+                <text class="poi-addr">{{ s.district }}{{ s.address }}</text>
+              </view>
+            </scroll-view>
+          </view>
+        </view>
+
+        <!-- Tags -->
+        <view class="form-item tag-item">
+          <text class="label">快捷标签</text>
+          <view class="tag-group">
+            <view 
+              v-for="t in tagOptions" 
+              :key="t.label" 
+              class="tag-pill" 
+              :class="{ active: form.tag === t.label }"
+              @tap="form.tag = form.tag === t.label ? '' : t.label"
+            >
+              <text class="tag-icon">{{ t.icon }}</text>
+              <text>{{ t.label }}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- Default Switch -->
+        <view class="form-item no-border">
+          <text class="label flex-1">设为默认地址</text>
+          <switch 
+            :checked="form.is_default === 'Y'" 
+            @change="onDefaultChange" 
+            color="#3b82f6" 
+            style="transform: scale(0.8);"
+          />
         </view>
       </view>
-      <view class="form-item flex items-center">
-        <text class="form-label">设为默认</text>
-        <switch :checked="form.is_default === 'Y'" @change="(e: any) => form.is_default = e.detail.value ? 'Y' : 'N'" color="#2C3E50" />
+
+      <view class="action-section">
+        <view class="save-btn" :class="{ loading: saving }" @tap="saveAddress">
+          <text v-if="!saving">确认保存</text>
+          <text v-else>正在同步...</text>
+          <view class="btn-shimmer" v-if="!saving"></view>
+        </view>
+        <view class="del-btn" v-if="isEdit" @tap="handleDelete">
+          <text>删除该地址</text>
+        </view>
       </view>
     </view>
-
-    <button class="btn btn-primary btn-block mt-lg" :loading="saving" @tap="saveAddress">保 存</button>
   </view>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { request } from '../../utils/request'
 
 const isEdit = ref(false)
 const addressId = ref(0)
 const saving = ref(false)
-const tagOptions = ['🏠 家', '🏢 公司', '🎓 学校']
+const statusBarHeight = ref(44)
+const focusField = ref('')
+const suggestions = ref<any[]>([])
+const amapKey = '66bb08e87324b18d2ee73528ac479815' // Recovered from amap.ts
+
+const tagOptions = [
+  { label: '家', icon: '🏠' },
+  { label: '公司', icon: '🏢' },
+  { label: '学校', icon: '🎓' }
+]
 
 const form = reactive({
-  name: '', phone: '', city: '', district: '', detail: '',
-  tag: '', is_default: 'N', lat: 22.5431, lng: 114.0579,
+  name: '', 
+  phone: '', 
+  province: '',
+  city: '', 
+  district: '', 
+  detail: '',
+  tag: '', 
+  is_default: 'N', 
+  lat: 22.5431, 
+  lng: 114.0579,
 })
 
 onLoad(async (query: any) => {
+  uni.getSystemInfo({ success: (i: any) => { statusBarHeight.value = i.statusBarHeight || 44 } })
   if (query?.id) {
     isEdit.value = true
     addressId.value = Number(query.id)
-    uni.setNavigationBarTitle({ title: '编辑地址' })
-    try {
-      const res: any = await request({ url: '/addresses' })
-      const addr = (res?.data || []).find((a: any) => a.id == addressId.value)
-      if (addr) {
-        Object.assign(form, {
-          name: addr.name, phone: addr.phone,
-          city: addr.city, district: addr.district,
-          detail: addr.detail, tag: addr.tag || '',
-          is_default: addr.is_default, lat: addr.lat, lng: addr.lng,
-        })
-      }
-    } catch {}
-  } else {
-    uni.setNavigationBarTitle({ title: '新增地址' })
+    loadDetails()
   }
 })
 
-async function saveAddress() {
-  if (!form.name || !form.phone || !form.city || !form.district || !form.detail) {
-    uni.showToast({ title: '请填写完整信息', icon: 'none' })
+async function loadDetails() {
+  try {
+    const res: any = await request({ url: '/addresses' })
+    const addr = (res?.data || []).find((a: any) => a.id == addressId.value)
+    if (addr) {
+      Object.assign(form, {
+        name: addr.name, phone: addr.phone,
+        province: addr.province || '', // Backend might need adjustment for province
+        city: addr.city, district: addr.district,
+        detail: addr.detail, tag: addr.tag || '',
+        is_default: addr.is_default, lat: addr.lat, lng: addr.lng,
+      })
+    }
+  } catch {}
+}
+
+function onRegionChange(e: any) {
+  const vals = e.detail.value
+  form.province = vals[0]
+  form.city = vals[1]
+  form.district = vals[2]
+}
+
+function onDefaultChange(e: any) {
+  form.is_default = e.detail.value ? 'Y' : 'N'
+}
+
+let inputTimer: any = null
+function onDetailInput(e: any) {
+  const code = e.detail.value
+  if (!code || code.length < 2) {
+    suggestions.value = []
     return
   }
+
+  // Debounce API call
+  clearTimeout(inputTimer)
+  inputTimer = setTimeout(() => {
+    fetchSuggestions(code)
+  }, 400)
+}
+
+function fetchSuggestions(keyword: string) {
+  const city = form.city || ''
+  uni.request({
+    url: `https://restapi.amap.com/v3/assistant/inputtips?key=${amapKey}&keywords=${keyword}&city=${city}`,
+    success: (res: any) => {
+      if (res.data?.tips) {
+        suggestions.value = res.data.tips.filter((t: any) => typeof t.location === 'string')
+      }
+    }
+  })
+}
+
+function selectPOI(poi: any) {
+  form.detail = poi.name
+  if (poi.location) {
+    const [lng, lat] = poi.location.split(',')
+    form.lng = parseFloat(lng)
+    form.lat = parseFloat(lat)
+  }
+  // Try to parse district if empty
+  if (!form.district && poi.district) {
+    // Basic logic to pick city/district from AMap's district string
+    // This is a bit simplified
+  }
+  suggestions.value = []
+}
+
+function onDetailBlur() {
+  // Delay clearing to allow click event
+  setTimeout(() => {
+    suggestions.value = []
+    focusField.value = ''
+  }, 200)
+}
+
+async function saveAddress() {
+  if (!form.name || !form.phone || !form.city || !form.detail) {
+    uni.showToast({ title: '请完善收货信息', icon: 'none' })
+    return
+  }
+  if (!/^1[3-9]\d{9}$/.test(form.phone)) {
+    uni.showToast({ title: '手机号格式不正确', icon: 'none' })
+    return
+  }
+
   saving.value = true
   try {
     const data = { ...form }
@@ -95,26 +266,133 @@ async function saveAddress() {
     }
     uni.showToast({ title: '保存成功', icon: 'success' })
     setTimeout(() => uni.navigateBack(), 800)
-  } catch {} finally {
+  } catch (err) {
+    uni.showToast({ title: '保存失败', icon: 'none' })
+  } finally {
     saving.value = false
   }
 }
+
+function handleDelete() {
+  uni.showModal({
+    title: '确认删除',
+    content: '删除后无法恢复，确定继续吗？',
+    confirmColor: '#f43f5e',
+    success: async (res) => {
+      if (res.confirm) {
+        try {
+          await request({ url: `/addresses/${addressId.value}`, method: 'DELETE' })
+          uni.showToast({ title: '已删除', icon: 'success' })
+          setTimeout(() => uni.navigateBack(), 800)
+        } catch {
+          uni.showToast({ title: '删除失败', icon: 'none' })
+        }
+      }
+    }
+  })
+}
+
+function goBack() { uni.navigateBack() }
 </script>
 
 <style scoped>
+.edit-page {
+  min-height: 100vh;
+  background: #f8fafc;
+  padding: 0 32rpx 100rpx;
+}
+
+.content-wrap { position: relative; z-index: 10; }
+
+.page-header { padding: 40rpx 0 60rpx; }
+.page-title { font-size: 48rpx; font-weight: 800; color: #1e293b; display: block; }
+.page-subtitle { font-size: 24rpx; color: #94a3b8; margin-top: 12rpx; display: block; }
+
+.glass-card {
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(20px);
+  border-radius: 40rpx;
+  border: 1px solid rgba(255,255,255,0.6);
+  box-shadow: 0 20rpx 40rpx rgba(0,0,0,0.02);
+  padding: 10rpx 40rpx;
+}
+
 .form-item {
   display: flex; align-items: center;
-  padding: 24rpx 0;
-  border-bottom: 1rpx solid var(--color-divider);
+  padding: 40rpx 0;
+  border-bottom: 1px solid rgba(0,0,0,0.03);
+  transition: all 0.3s;
 }
-.form-item:last-child { border-bottom: none; }
-.form-label { width: 160rpx; font-size: 28rpx; color: var(--color-text); flex-shrink: 0; }
-.form-input { flex: 1; font-size: 28rpx; height: 56rpx; }
-.tag-group { display: flex; gap: 12rpx; flex: 1; }
-.tag-option {
-  padding: 8rpx 20rpx; border-radius: 8rpx;
-  font-size: 24rpx; background: var(--color-bg);
-  color: var(--color-text-secondary);
+.form-item.no-border { border-bottom: none; }
+.form-item.focus { border-bottom-color: #3b82f6; }
+
+.label { width: 150rpx; font-size: 28rpx; font-weight: 700; color: #64748b; flex-shrink: 0; }
+.input-box { flex: 1; font-size: 30rpx; color: #1e293b; font-weight: 600; }
+.p-class { color: #cbd5e1; font-weight: 400; font-size: 28rpx; }
+
+.region-val { flex: 1; font-size: 30rpx; font-weight: 600; color: #1e293b; }
+.region-val.empty { color: #cbd5e1; font-weight: 400; font-size: 28rpx; }
+.arrow { color: #cbd5e1; font-size: 32rpx; margin-left: 10rpx; }
+
+/* Detail Autocomplete */
+.detail-item { align-items: flex-start; }
+.input-wrap { flex: 1; position: relative; }
+.input-box.area { width: 100%; min-height: 120rpx; padding-top: 4rpx; line-height: 1.5; }
+
+.poi-suggestions {
+  position: absolute; top: 100%; left: 0; right: 0;
+  background: #fff; border-radius: 20rpx;
+  max-height: 400rpx; z-index: 100;
+  box-shadow: 0 10rpx 30rpx rgba(0,0,0,0.1);
+  margin-top: 10rpx;
 }
-.tag-option.active { background: #E8F0F8; color: var(--color-primary); font-weight: 600; }
+.poi-item { padding: 24rpx; border-bottom: 1px solid #f8fafc; }
+.poi-name { font-size: 28rpx; font-weight: 700; color: #1e293b; display: block; }
+.poi-addr { font-size: 22rpx; color: #94a3b8; display: block; margin-top: 4rpx; }
+
+/* Tag Group */
+.tag-item { border-bottom: none; padding-top: 50rpx; flex-direction: column; align-items: flex-start; gap: 24rpx; }
+.tag-group { display: flex; gap: 20rpx; }
+.tag-pill {
+  padding: 12rpx 32rpx; border-radius: 30rpx;
+  background: #f1f5f9; border: 1px solid transparent;
+  display: flex; align-items: center; gap: 10rpx;
+  transition: all 0.2s;
+}
+.tag-pill text { font-size: 24rpx; font-weight: 700; color: #64748b; }
+.tag-pill.active {
+  background: #fff; border-color: #3b82f6; 
+  box-shadow: 0 4rpx 15rpx rgba(59, 130, 246, 0.15);
+}
+.tag-pill.active text { color: #3b82f6; }
+.tag-icon { font-size: 28rpx; }
+
+/* Actions */
+.action-section { padding: 80rpx 20rpx 0; }
+.save-btn {
+  height: 100rpx; background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  border-radius: 50rpx; display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 30rpx; font-weight: 800;
+  box-shadow: 0 16rpx 32rpx rgba(37, 99, 235, 0.25);
+  position: relative; overflow: hidden;
+}
+.save-btn:active { transform: scale(0.97); }
+.save-btn.loading { opacity: 0.8; }
+
+.btn-shimmer {
+  position: absolute; inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.15) 50%, transparent 65%);
+  animation: shimmer 4s infinite ease-in-out;
+}
+@keyframes shimmer {
+  0% { transform: translateX(-150%) skewX(-20deg); }
+  100% { transform: translateX(150%) skewX(-20deg); }
+}
+
+.del-btn {
+  margin-top: 40rpx; text-align: center; padding: 20rpx;
+}
+.del-btn text { font-size: 26rpx; color: #f43f5e; font-weight: 700; opacity: 0.7; }
+
+.flex-1 { flex: 1; }
 </style>

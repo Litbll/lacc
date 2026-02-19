@@ -280,7 +280,34 @@ npm.cmd run dev
 
 ---
 
-## 🖼️ 图片存储（MinIO）
+## � 启动用户端小程序（UniApp）
+
+本项目用户端使用 **UniApp (Vue 3)** 开发，支持编译为微信小程序。
+
+```powershell
+# 1️⃣ 进入用户端目录
+cd E:\low-altitude-cold-chain\frontend\consumer-app
+
+# 2️⃣ 安装依赖
+npm.cmd install
+
+# 3️⃣ 编译为微信小程序（持续监听模式）
+npm.cmd run dev:mp-weixin
+```
+
+### 微信开发者工具配置
+
+1.  打开 **微信开发者工具**。
+2.  点击 **导入项目**。
+3.  选择目录：`E:\low-altitude-cold-chain\frontend\consumer-app\dist\dev\mp-weixin`。
+4.  AppID 使用您的测试号或正式号。
+5.  在开发者工具中：`详情` -> `本地设置` -> 勾选 **不校验合法域名、web-view（业务域名）、TLS版本以及HTTPS证书**。
+
+> 💡 **提示**：如果需要预览 H5 版本，可以执行 `npm run dev:h5`。
+
+---
+
+## �🖼️ 图片存储（MinIO）
 
 本项目使用 **MinIO**（S3 兼容）管理图片：
 
@@ -416,10 +443,11 @@ docker compose -f .\infrastructure\docker-compose.yml up -d --build mysql redis 
 PowerShell 执行策略限制。两种解决方式：
 
 ```powershell
-# 方式一：用 npm.cmd 替代 npm
+# 方式一：用 npm.cmd 替代 npm（推荐，无需更改系统设置）
 npm.cmd install
+npm.cmd run dev:mp-weixin
 
-# 方式二：放开执行策略
+# 方式二：放开执行策略（需要管理员权限）
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 

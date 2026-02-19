@@ -1,121 +1,312 @@
 <template>
-  <view class="detail-page page-container" v-if="order">
-    <!-- Status Header -->
-    <view class="status-header" :class="'header-' + order.status">
-      <text class="status-emoji">{{ statusEmoji(order.status) }}</text>
-      <text class="status-title">{{ statusText(order.status) }}</text>
-      <!-- Payment Countdown -->
-      <view v-if="order.status === 'created' && countdown > 0" class="countdown-row">
-        <text class="countdown-text" :class="{ pulse: countdown < 300 }">
-          ⏱ 剩余支付时间 {{ formatCountdown(countdown) }}
-        </text>
-      </view>
+  <view class="detail-page" v-if="order">
+
+    <view class="map-hero" v-if="['dispatched', 'in_transit'].includes(order.status)">
+      <map
+        id="trackingMap"
+        class="fs-map"
+        :latitude="mapCenter.lat"
+        :longitude="mapCenter.lng"
+        :scale="mapScale"
+        :markers="markers"
+        :polyline="polylines"
+        :show-location="true"
+        :enable-3D="true"
+        :show-compass="true"
+        style="width: 100%; height: 600rpx;"
+      >
+        <cover-view class="map-overlay-glass">
+          <cover-view class="mo-row">
+            <cover-view class="mo-stat">
+              <cover-view class="mo-val">{{ tracking?.eta_minutes || 0 }}</cover-view>
+              <cover-view class="mo-label">预计分钟</cover-view>
+            </cover-view>
+            <cover-view class="mo-line"></cover-view>
+            <cover-view class="mo-stat">
+              <cover-view class="mo-val" :class="tempClass">{{ tracking?.temperature_c?.toFixed(1) || '--' }}°C</cover-view>
+              <cover-view class="mo-label">当前温度</cover-view>
+            </cover-view>
+            <cover-view class="mo-line"></cover-view>
+            <cover-view class="mo-stat">
+              <cover-view class="mo-val">{{ tracking?.drone?.altitude_m?.toFixed(0) || '--' }}m</cover-view>
+              <cover-view class="mo-label">飞行高度</cover-view>
+            </cover-view>
+          </cover-view>
+          <cover-view class="mo-status-bar">
+             <cover-view class="mo-status-dot" :class="{ 'blink': true }"></cover-view>
+             <cover-view class="mo-status-text">无人机实时配送中...</cover-view>
+          </cover-view>
+        </cover-view>
+      </map>
     </view>
 
-    <!-- Address -->
-    <view class="card">
-      <view class="flex-between">
-        <text class="text-bold">{{ order.ship_name }}</text>
-        <text class="text-sm text-secondary">{{ order.ship_phone }}</text>
+    <view class="status-hero" :class="'h-' + order.status" v-else>
+      <view class="hero-bg-glow"></view>
+      <view class="nav-space" :style="{ height: statusBarHeight + 'px' }"></view>
+      
+      <view class="status-content">
+        <text class="s-emoji">{{ statusEmoji(order.status) }}</text>
+        <text class="s-title">{{ statusText(order.status) }}</text>
+        <view v-if="order.status === 'created' && countdown > 0" class="countdown-glass">
+          <text class="c-lab">请于 {{ formatCountdown(countdown) }} 内完成支付</text>
+        </view>
+        <text class="s-desc" v-else>{{ statusDesc(order.status) }}</text>
       </view>
-      <text class="text-sm text-secondary mt-sm">{{ order.ship_city }} {{ order.ship_district }} {{ order.ship_detail }}</text>
-    </view>
 
-    <!-- Items -->
-    <view class="card">
-      <view v-for="item in order.items" :key="item.id" class="item-row">
-        <image :src="item.image_url || '/static/placeholder.png'" class="item-img" mode="aspectFill" />
-        <view class="item-info">
-          <text class="text-ellipsis">{{ item.name }}</text>
-          <view class="flex-between mt-sm">
-            <text class="price-sm">{{ item.unit_price.toFixed(2) }}</text>
-            <text class="text-sm text-secondary">×{{ item.quantity }}</text>
-          </view>
+      <view class="flight-node-wrap" v-if="order.status === 'delivered'">
+        <view class="node-line"></view>
+        <view class="node drone-node">
+          <text>🚁</text>
+        </view>
+        <view class="node home-node done">
+          <text>🏠</text>
         </view>
       </view>
     </view>
 
-    <!-- Price Summary -->
-    <view class="card">
-      <view class="summary-row"><text>订单编号</text><text class="text-sm text-secondary">{{ order.order_no }}</text></view>
-      <view class="summary-row"><text>下单时间</text><text class="text-sm text-secondary">{{ formatDate(order.created_at) }}</text></view>
-      <view class="divider" style="margin:12rpx 0;"></view>
-      <view class="summary-row"><text>商品总额</text><text>¥{{ (order.total_price - (order.delivery_fee || 0) + (order.discount_amount || 0)).toFixed(2) }}</text></view>
-      <view class="summary-row"><text>运费</text><text>¥{{ (order.delivery_fee || 0).toFixed(2) }}</text></view>
-      <view class="summary-row" v-if="order.discount_amount"><text>优惠</text><text class="text-danger">-¥{{ order.discount_amount.toFixed(2) }}</text></view>
-      <view class="divider" style="margin:12rpx 0;"></view>
-      <view class="summary-row total-row">
-        <text class="text-bold">实付金额</text>
-        <text class="price" style="font-size:40rpx;">{{ order.total_price.toFixed(2) }}</text>
+    <view class="content-cards">
+      <!-- Address Section -->
+      <view class="glass-card address-card">
+        <view class="a-icon">📍</view>
+        <view class="a-info">
+          <view class="a-top">
+            <text class="a-name">{{ order.ship_name }}</text>
+            <text class="a-phone">{{ order.ship_phone }}</text>
+          </view>
+          <text class="a-detail">{{ order.ship_city }}{{ order.ship_district }}{{ order.ship_detail }}</text>
+        </view>
       </view>
+
+      <!-- Items List -->
+      <view class="glass-card items-card">
+        <view class="c-head">
+          <text class="c-title">配送清单</text>
+          <text class="c-count">共 {{ order.items.length }} 种商品</text>
+        </view>
+        <view class="p-list">
+          <view v-for="item in order.items" :key="item.id" class="p-row">
+            <image :src="item.image_url || '/static/placeholder.png'" class="p-img" mode="aspectFill" />
+            <view class="p-info">
+              <text class="p-name">{{ item.name }}</text>
+              <view class="p-sub-row">
+                <text class="p-price">¥{{ item.unit_price.toFixed(2) }}</text>
+                <text class="p-qty">x {{ item.quantity }}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- Professional Bill -->
+      <view class="glass-card bill-card">
+        <view class="bill-row">
+          <text class="b-lab">订单编号</text>
+          <text class="b-val mono">{{ order.order_no }}</text>
+        </view>
+        <view class="bill-row">
+          <text class="b-lab">下单时间</text>
+          <text class="b-val">{{ formatDate(order.created_at) }}</text>
+        </view>
+        <view class="h-divider"></view>
+        <view class="bill-row">
+          <text class="b-lab">商品合计</text>
+          <text class="b-val">¥{{ (order.total_price - (order.delivery_fee || 0)).toFixed(2) }}</text>
+        </view>
+        <view class="bill-row">
+          <text class="b-lab">冷链物流</text>
+          <text class="b-val green">¥{{ (order.delivery_fee || 0).toFixed(2) }}</text>
+        </view>
+        <view class="bill-total">
+          <text class="t-lab">实付款</text>
+          <view class="t-val">
+            <text class="t-sym">¥</text>
+            <text class="t-num">{{ order.total_price.toFixed(2) }}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="order-notice">
+        <text>安全提示：无人机降落请保持3米以外距离</text>
+      </view>
+      
+      <view class="bottom-spacer"></view>
     </view>
 
-    <!-- Actions -->
-    <view style="height:140rpx;"></view>
-    <view class="bottom-bar" v-if="order.status === 'created' || order.status === 'dispatched' || order.status === 'delivered'">
-      <view class="flex-1"></view>
-      <button v-if="order.status === 'created'" class="btn btn-primary" @tap="payOrder" :loading="paying">
-        💳 确认支付 ¥{{ order.total_price.toFixed(2) }}
-      </button>
-      <button v-if="order.status === 'dispatched'" class="btn btn-primary" @tap="goTracking">
-        🚁 查看物流
-      </button>
-      <button v-if="order.status === 'delivered'" class="btn btn-primary" @tap="confirmReceipt">
-        ✅ 确认收货
-      </button>
+    <!-- Bottom Actions -->
+    <view class="bottom-floating-actions" v-if="hasActions">
+      <view class="action-btn primary" v-if="order.status === 'created'" @tap="payOrder" :loading="paying">
+        <text>立即安全支付</text>
+        <view class="btn-shimmer"></view>
+      </view>
+      <view class="action-btn outline" v-if="order.status === 'dispatched'" @tap="goTracking">
+        <text>追踪飞行位置</text>
+      </view>
+      <view class="action-btn success" v-if="order.status === 'delivered'" @tap="confirmReceipt">
+        <text>确认取出货物</text>
+      </view>
     </view>
   </view>
-  <!-- Skeleton -->
-  <view class="page-container" v-else>
-    <view class="skeleton" style="width:100%;height:120rpx;margin-bottom:24rpx;border-radius:16rpx;"></view>
-    <view class="skeleton" style="width:100%;height:200rpx;margin-bottom:24rpx;border-radius:16rpx;"></view>
-    <view class="skeleton" style="width:100%;height:300rpx;border-radius:16rpx;"></view>
+
+  <!-- Loading Skeleton -->
+  <view class="skeleton-page" v-else>
+    <view class="sk-head"></view>
+    <view class="sk-card"></view>
+    <view class="sk-card"></view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { request } from '../../utils/request'
 
 const order = ref<any>(null)
+const tracking = ref<any>(null)
 const orderId = ref(0)
-const showPay = ref(false)
 const paying = ref(false)
 const countdown = ref(0)
+const statusBarHeight = ref(44)
 let timer: any = null
+let trackingTimer: any = null
+
+// Map Refs
+const mapScale = ref(16)
+const mapCenter = ref({ lat: 39.909, lng: 116.397 })
+const markers = ref<any[]>([])
+const polylines = ref<any[]>([])
 
 const statusMap: Record<string, string> = {
-  created: '待付款', paid: '已支付', dispatched: '配送中',
-  delivered: '已送达', confirmed: '已完成', cancelled: '已取消',
+  created: '待付款', paid: '云端备货', dispatched: '无人机飞行中', in_transit: '无人机飞行中',
+  delivered: '已送达', confirmed: '交易完成', cancelled: '已关闭',
 }
 const emojiMap: Record<string, string> = {
-  created: '💰', paid: '📋', dispatched: '🚁',
-  delivered: '📦', confirmed: '✅', cancelled: '❌',
+  created: '💸', paid: '📦', dispatched: '🚁', in_transit: '🚁',
+  delivered: '🏠', confirmed: '🎉', cancelled: '⌛',
+}
+const descMap: Record<string, string> = {
+  created: '请尽快完成支付以锁定配送时段',
+  paid: '商品正在进行航路规划与冷链装箱',
+  dispatched: '无人机正在飞往您的配送位点',
+  in_transit: '无人机正在飞往您的配送位点',
+  delivered: '货物已降落至您的私有仓位，请取件',
+  confirmed: '感谢使用低空冷链，期待再次为您服务',
+  cancelled: '订单已关闭',
 }
 
 function statusText(s: string) { return statusMap[s] || s }
 function statusEmoji(s: string) { return emojiMap[s] || '📦' }
+function statusDesc(s: string) { return descMap[s] || '' }
+
+const hasActions = computed(() => {
+  return order.value && ['created', 'dispatched', 'in_transit', 'delivered'].includes(order.value.status)
+})
+
+const tempClass = computed(() => {
+  if (!tracking.value || !tracking.value.temperature_c) return ''
+  // Hypothermical check logic could go here, for now just simple green
+  return 'green' 
+})
 
 onLoad((query: any) => {
+  uni.getSystemInfo({ success: (i: any) => { statusBarHeight.value = i.statusBarHeight || 44 } })
   orderId.value = Number(query?.id || 0)
-  if (query?.pay === '1') showPay.value = true
   loadOrder()
 })
 
-onUnmounted(() => { if (timer) clearInterval(timer) })
+onUnmounted(() => { 
+  if (timer) clearInterval(timer)
+  if (trackingTimer) clearInterval(trackingTimer)
+})
 
 async function loadOrder() {
   try {
-    const res: any = await request({ url: `/orders/mine/${orderId.value}` })
+    const res: any = await request({ url: `/orders/me/${orderId.value}` })
     order.value = res?.data
-    startCountdown()
+    if (order.value.status === 'created') startCountdown()
+    
+    // Start tracking if dispatched
+    if (['dispatched', 'in_transit'].includes(order.value.status)) {
+      startTracking()
+    }
   } catch {}
 }
 
+function startTracking() {
+  fetchTracking()
+  if (!trackingTimer) {
+    trackingTimer = setInterval(fetchTracking, 4000)
+  }
+}
+
+async function fetchTracking() {
+  try {
+    const res: any = await request({ url: `/orders/${orderId.value}/tracking` })
+    tracking.value = res.data
+    updateMapData()
+  } catch (e) {
+    console.error('Tracking fetch failed', e)
+  }
+}
+
+function updateMapData() {
+  const t = tracking.value
+  if (!t) return
+
+  // 1. Center map on drone
+  if (t.drone) {
+    mapCenter.value = { lat: t.drone.lat, lng: t.drone.lng }
+  }
+
+  // 2. Markers
+  const newMarkers = []
+  // Destination
+  if (t.destination) {
+    newMarkers.push({
+      id: 1,
+      latitude: t.destination.lat,
+      longitude: t.destination.lng,
+      iconPath: '/static/tab/home-active.png',
+      width: 32, height: 32,
+      callout: { content: '收货地', padding: 4, borderRadius: 4, display: 'ALWAYS' }
+    })
+  }
+  // Drone
+  if (t.drone) {
+    newMarkers.push({
+      id: 2,
+      latitude: t.drone.lat,
+      longitude: t.drone.lng,
+      iconPath: '/static/tab/cart-active.png', // Using cart as drone placeholder
+      width: 32, height: 32,
+      anchor: { x: 0.5, y: 0.5 },
+      callout: { content: '无人机配送中', padding: 4, borderRadius: 4, display: 'ALWAYS', bgColor: '#3b82f6', color: '#fff' }
+    })
+  }
+  markers.value = newMarkers
+
+  // 3. Polyline
+  if (t.route && t.route.length > 0) {
+    const points = t.route.map((p: any) => ({ latitude: p.lat, longitude: p.lng }))
+    // Add current drone pos to start of remaining route (optional, but good for visual continuity)
+    if (t.drone) points.unshift({ latitude: t.drone.lat, longitude: t.drone.lng })
+    
+    polylines.value = [{
+      points,
+      color: '#3b82f6',
+      width: 4,
+      dottedLine: true,
+      arrowLine: true
+    }]
+  }
+}
+
 function startCountdown() {
-  if (!order.value || order.value.status !== 'created') return
-  const created = new Date(order.value.created_at).getTime()
+  // Backend returns UTC time without 'Z' suffix — append it so JS parses correctly
+  let createdStr = order.value.created_at
+  if (createdStr && !createdStr.endsWith('Z') && !createdStr.includes('+')) {
+    createdStr += 'Z'
+  }
+  const created = new Date(createdStr).getTime()
   const deadline = created + 20 * 60 * 1000
   const update = () => {
     const now = Date.now()
@@ -140,7 +331,7 @@ async function payOrder() {
   paying.value = true
   try {
     await request({ url: `/orders/${orderId.value}/pay`, method: 'POST' })
-    uni.showToast({ title: '支付成功！', icon: 'success' })
+    uni.showToast({ title: '支付成功', icon: 'success' })
     if (timer) clearInterval(timer)
     await loadOrder()
   } catch {} finally {
@@ -150,45 +341,202 @@ async function payOrder() {
 
 async function confirmReceipt() {
   uni.showModal({
-    title: '确认收货', content: '确认已收到商品？',
+    title: '确认取货', content: '确认已从无人机降落仓安全取出货物？',
     success: async (r) => {
       if (r.confirm) {
         await request({ url: `/orders/${orderId.value}/confirm`, method: 'POST' })
-        uni.showToast({ title: '已确认收货', icon: 'success' })
+        uni.showToast({ title: '确认成功', icon: 'success' })
         loadOrder()
       }
     },
   })
 }
 
-function goTracking() { uni.navigateTo({ url: `/pages/order/tracking?id=${orderId.value}` }) }
+function goTracking() { 
+  // Should ideally scroll to map or just refresh
+  fetchTracking()
+}
+
 function formatDate(d: string) { return d ? d.substring(0, 16).replace('T', ' ') : '' }
 </script>
 
 <style scoped>
-.detail-page { background: var(--color-bg); }
-.status-header {
-  margin: -24rpx -24rpx 24rpx -24rpx;
-  padding: 40rpx 32rpx;
-  border-radius: 0 0 24rpx 24rpx;
-  text-align: center;
+.detail-page { min-height: 100vh; background: #f8fafc; }
+
+/* MAP HERO */
+.map-hero {
+  position: relative;
+  height: 600rpx;
+  width: 100%;
 }
-.header-created { background: linear-gradient(135deg, #FAAD14, #FFC53D); }
-.header-paid { background: linear-gradient(135deg, #2C3E50, #3D5166); }
-.header-dispatched { background: linear-gradient(135deg, #1890FF, #40A9FF); }
-.header-delivered { background: linear-gradient(135deg, #52C41A, #73D13D); }
-.header-confirmed { background: linear-gradient(135deg, #8C8C8C, #BFBFBF); }
-.header-cancelled { background: linear-gradient(135deg, #FF4D4F, #FF7875); }
-.status-emoji { font-size: 48rpx; display: block; }
-.status-title { font-size: 36rpx; font-weight: 700; color: #FFF; display: block; margin-top: 8rpx; }
-.countdown-row { margin-top: 12rpx; }
-.countdown-text { font-size: 28rpx; color: #FFF; font-weight: 600; }
+.fs-map { width: 100%; height: 100%; }
 
-.item-row { display: flex; padding: 12rpx 0; border-bottom: 1rpx solid var(--color-divider); }
-.item-row:last-child { border-bottom: none; }
-.item-img { width: 120rpx; height: 120rpx; border-radius: 12rpx; margin-right: 16rpx; flex-shrink: 0; }
-.item-info { flex: 1; }
+.map-overlay-glass {
+  position: absolute;
+  top: 40rpx; left: 32rpx; right: 32rpx;
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(20px);
+  border-radius: 32rpx;
+  border: 1px solid rgba(255,255,255,0.1);
+  padding: 24rpx 32rpx;
+  color: #fff;
+  box-shadow: 0 8rpx 32rpx rgba(0,0,0,0.3);
+}
 
-.summary-row { display: flex; justify-content: space-between; margin-bottom: 8rpx; font-size: 28rpx; }
-.total-row { margin-bottom: 0; }
+.mo-row {
+  display: flex; justify-content: space-between; align-items: center;
+}
+.mo-stat { text-align: center; flex: 1; }
+.mo-val { font-size: 36rpx; font-weight: 800; color: #fff; line-height: 1.2; }
+.mo-val.green { color: #10b981; }
+.mo-val.red { color: #ef4444; }
+.mo-label { font-size: 22rpx; color: rgba(255,255,255,0.6); margin-top: 4rpx; font-weight: 500; }
+.mo-line { width: 1px; height: 40rpx; background: rgba(255,255,255,0.1); }
+
+.mo-status-bar {
+  margin-top: 20rpx; padding-top: 20rpx;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  display: flex; align-items: center; gap: 16rpx;
+}
+.mo-status-dot {
+  width: 16rpx; height: 16rpx; background: #3b82f6; border-radius: 50%;
+  box-shadow: 0 0 10rpx #3b82f6;
+}
+.mo-status-dot.blink { animation: pulse 2s infinite; }
+.mo-status-text { font-size: 24rpx; color: #3b82f6; font-weight: 600; }
+
+@keyframes pulse {
+  0% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.2); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Status Hero (Fallback) */
+.status-hero {
+  position: relative; padding: 0 48rpx 100rpx;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  overflow: hidden;
+}
+.hero-bg-glow {
+  position: absolute; top: -100rpx; right: -100rpx;
+  width: 400rpx; height: 400rpx;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.1) 0%, transparent 70%);
+}
+
+.status-content { position: relative; z-index: 5; text-align: center; padding-top: 40rpx; }
+.s-emoji { font-size: 80rpx; display: block; }
+.s-title { font-size: 44rpx; font-weight: 800; color: #fff; margin-top: 20rpx; display: block; }
+.s-desc { font-size: 24rpx; color: rgba(255,255,255,0.4); margin-top: 12rpx; display: block; font-weight: 600; }
+
+.countdown-glass {
+  display: inline-block; margin-top: 24rpx; padding: 10rpx 30rpx;
+  background: rgba(255,255,255,0.05); backdrop-filter: blur(10px);
+  border-radius: 40rpx; border: 1px solid rgba(255,255,255,0.1);
+}
+.c-lab { font-size: 24rpx; color: #fbbf24; font-weight: 700; }
+
+/* Flight Nodes */
+.flight-node-wrap {
+  position: relative; margin-top: 80rpx; height: 60rpx;
+  display: flex; justify-content: space-between; align-items: center; padding: 0 60rpx;
+}
+.node-line {
+  position: absolute; left: 100rpx; right: 100rpx; top: 30rpx;
+  height: 0; border-top: 2rpx dashed rgba(255,255,255,0.1);
+}
+.node {
+  width: 60rpx; height: 60rpx; background: rgba(255,255,255,0.05);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 30rpx; z-index: 2; border: 1px solid rgba(255,255,255,0.1);
+}
+.drone-node.moving {
+  animation: hover 2s infinite ease-in-out;
+  background: rgba(59, 130, 246, 0.2); border-color: #3b82f6;
+  box-shadow: 0 0 20rpx rgba(59, 130, 246, 0.4);
+}
+.home-node.done { background: rgba(16, 185, 129, 0.2); border-color: #10b981; }
+
+@keyframes hover {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10rpx); }
+}
+
+/* Content Area */
+.content-cards {
+  margin-top: -60rpx; position: relative; z-index: 10;
+  padding: 0 32rpx 200rpx;
+}
+
+.glass-card {
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(20px);
+  border-radius: 40rpx;
+  border: 1px solid rgba(255,255,255,0.6);
+  padding: 32rpx 40rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 10rpx 40rpx rgba(0,0,0,0.02);
+}
+
+.address-card { display: flex; align-items: center; gap: 24rpx; }
+.a-icon { font-size: 40rpx; opacity: 0.8; }
+.a-top { display: flex; align-items: baseline; gap: 16rpx; }
+.a-name { font-size: 32rpx; font-weight: 800; color: #1e293b; }
+.a-phone { font-size: 24rpx; color: #94a3b8; font-weight: 600; }
+.a-detail { font-size: 26rpx; color: #64748b; margin-top: 8rpx; display: block; line-height: 1.5; font-weight: 500; }
+
+.c-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30rpx; }
+.c-title { font-size: 28rpx; font-weight: 800; color: #1e293b; }
+.c-count { font-size: 22rpx; color: #94a3b8; font-weight: 700; }
+
+.p-row { display: flex; align-items: center; gap: 24rpx; margin-bottom: 24rpx; }
+.p-img { width: 100rpx; height: 100rpx; border-radius: 20rpx; background: #f8fafc; flex-shrink: 0; }
+.p-info { flex: 1; }
+.p-name { font-size: 28rpx; font-weight: 700; color: #334155; display: block; }
+.p-sub-row { display: flex; justify-content: space-between; margin-top: 12rpx; }
+.p-price { font-size: 26rpx; font-weight: 800; color: #1e293b; }
+.p-qty { font-size: 24rpx; color: #94a3b8; font-weight: 600; }
+
+.bill-card .bill-row { display: flex; justify-content: space-between; margin-bottom: 24rpx; }
+.b-lab { font-size: 26rpx; color: #94a3b8; font-weight: 600; }
+.b-val { font-size: 26rpx; color: #1e293b; font-weight: 700; }
+.b-val.mono { font-family: monospace; opacity: 0.7; }
+.b-val.green { color: #10b981; }
+
+.h-divider { height: 1px; background: rgba(0,0,0,0.03); margin: 20rpx 0 30rpx; }
+
+.bill-total { display: flex; justify-content: flex-end; align-items: baseline; gap: 20rpx; }
+.t-lab { font-size: 24rpx; color: #1e293b; font-weight: 800; }
+.t-sym { font-size: 24rpx; color: #1e293b; font-weight: 900; }
+.t-num { font-size: 44rpx; color: #1e293b; font-weight: 900; }
+
+.order-notice { text-align: center; margin-top: 40rpx; opacity: 0.4; }
+.order-notice text { font-size: 20rpx; color: #64748b; font-weight: 600; }
+
+/* Bottom Action */
+.bottom-floating-actions {
+  position: fixed; bottom: 60rpx; left: 40rpx; right: 40rpx; z-index: 100;
+}
+.action-btn {
+  height: 100rpx; border-radius: 50rpx; display: flex; align-items: center; justify-content: center;
+  font-size: 30rpx; font-weight: 800; box-shadow: 0 20rpx 40rpx rgba(0,0,0,0.1);
+  position: relative; overflow: hidden;
+}
+.action-btn.primary { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; }
+.action-btn.success { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+.action-btn.outline { background: #fff; color: #1e293b; border: 1px solid #f1f5f9; }
+
+.btn-shimmer {
+  position: absolute; inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.15) 50%, transparent 65%);
+  animation: shimmer 4s infinite linear;
+}
+@keyframes shimmer {
+  0% { transform: translateX(-150%) skewX(-20deg); }
+  100% { transform: translateX(150%) skewX(-20deg); }
+}
+
+/* Skeleton */
+.skeleton-page { padding: 40rpx 32rpx; background: #f8fafc; height: 100vh; }
+.sk-head { height: 400rpx; background: #eaeff5; border-radius: 40rpx; margin-bottom: 40rpx; }
+.sk-card { height: 200rpx; background: #eaeff5; border-radius: 40rpx; margin-bottom: 24rpx; }
 </style>

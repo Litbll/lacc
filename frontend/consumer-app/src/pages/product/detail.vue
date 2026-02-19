@@ -1,98 +1,183 @@
 <template>
   <view class="detail-page" v-if="product">
-    <!-- Product Image -->
-    <view class="detail-img-wrap">
-      <image :src="product.image_url || '/static/placeholder.png'" mode="aspectFill" class="detail-img" />
-      <view class="soldout-overlay" v-if="product.stock <= 0">
-        <text class="soldout-text">已售罄</text>
+    <!-- Custom Top Nav (Floating) -->
+    <view class="floating-nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <view class="nav-back" @tap="goBack">
+        <text class="icon-back">‹</text>
       </view>
     </view>
 
-    <!-- Price & Name -->
-    <view class="card detail-main">
-      <view class="flex-between items-center">
-        <text class="price" style="font-size:44rpx;">{{ product.price.toFixed(2) }}</text>
-        <view class="flex items-center">
-          <text class="text-sm text-secondary mr-sm">⭐{{ product.rating.toFixed(1) }}</text>
-          <text class="text-sm text-secondary">已售{{ product.sales }}</text>
+    <!-- Hero Image Area -->
+    <view class="hero-section">
+      <image :src="product.image_url || '/static/placeholder.png'" mode="aspectFill" class="hero-image" />
+      <view class="hero-overlay"></view>
+      <view class="water-glass-overlay"></view>
+      
+      <view class="soldout-badge" v-if="product.stock <= 0">
+        <text>补货进行中</text>
+      </view>
+    </view>
+
+    <!-- Main Content Flow -->
+    <view class="content-flow">
+      <!-- Info Card: Glassmorphism -->
+      <view class="glass-card main-info">
+        <view class="price-row">
+          <view class="price-box">
+            <text class="symbol">¥</text>
+            <text class="integer">{{ Math.floor(product.price) }}</text>
+            <text class="decimal">.{{ (product.price % 1).toFixed(2).split('.')[1] || '00' }}</text>
+          </view>
+          <view class="stats-box">
+            <view class="stat-tag rating">
+              <text>⭐</text>
+              <text>{{ product.rating.toFixed(1) }}</text>
+            </view>
+            <view class="stat-tag sales">
+              <text>销量 {{ product.sales }}</text>
+            </view>
+          </view>
+        </view>
+
+        <text class="product-title">{{ product.name }}</text>
+        
+        <view class="delivery-highlight">
+          <view class="dh-item">
+            <text class="dh-icon">🚁</text>
+            <text class="dh-text">无人机极速达</text>
+          </view>
+          <view class="dh-divider"></view>
+          <view class="dh-item">
+            <text class="dh-icon">❄️</text>
+            <text class="dh-text">全程冷链控温</text>
+          </view>
         </view>
       </view>
-      <text class="detail-name">{{ product.name }}</text>
-      <view class="detail-tags mt-sm">
-        <text class="tag tag-cold" v-if="product.cold_chain_type === 'cold'">❄️ 冷藏配送</text>
-        <text class="tag tag-frozen" v-if="product.cold_chain_type === 'frozen'">🧊 冷冻配送</text>
-        <text class="tag" v-if="product.stock > 0 && product.stock <= 10" style="background:#FFF7E6;color:#D46B08;">
-          仅剩{{ product.stock }}件
-        </text>
-      </view>
-    </view>
 
-    <!-- Info -->
-    <view class="card">
-      <view class="info-row">
-        <text class="info-label">📦 库存</text>
-        <text class="info-value">{{ product.stock > 0 ? product.stock + ' 件' : '暂时缺货' }}</text>
-      </view>
-      <view class="info-row">
-        <text class="info-label">🚁 配送</text>
-        <text class="info-value">无人机冷链直达，预计30分钟</text>
-      </view>
-      <view class="divider" style="margin:16rpx 0;"></view>
-      <view class="info-row">
-        <text class="info-label">📝 描述</text>
-      </view>
-      <text class="detail-desc">{{ product.description || '暂无描述' }}</text>
-    </view>
-
-    <!-- Reviews -->
-    <view class="card" v-if="reviews.length">
-      <view class="flex-between mb-md">
-        <text class="text-bold text-lg">💬 用户评价</text>
-        <text class="text-sm text-secondary">查看全部 ›</text>
-      </view>
-      <view v-for="r in reviews" :key="r.id" class="review-item">
-        <view class="flex-between">
-          <text class="review-user">{{ r.user_name || '匿名用户' }}</text>
-          <text class="text-sm text-secondary">{{ formatDate(r.created_at) }}</text>
+      <!-- Delivery Path: Service UI -->
+      <view class="glass-card journey-section">
+        <view class="section-title">
+          <text class="title-bar"></text>
+          <text>配送流程</text>
         </view>
-        <view class="review-stars">
-          <text v-for="n in 5" :key="n">{{ n <= r.rating ? '⭐' : '☆' }}</text>
-        </view>
-        <text class="review-comment">{{ r.comment }}</text>
-      </view>
-    </view>
-
-    <!-- Bottom Bar -->
-    <view class="bottom-bar">
-      <view class="bar-icon-group">
-        <view class="bar-icon" @tap="goCart">
-          <text style="font-size:40rpx;">🛒</text>
-          <text class="bar-icon-text">购物车</text>
-          <text class="badge" v-if="cartCount > 0">{{ cartCount > 99 ? '99+' : cartCount }}</text>
+        <view class="journey-flow">
+          <view class="node active">
+            <view class="node-dot"></view>
+            <text class="node-label">仓库出发</text>
+          </view>
+          <view class="node-line"></view>
+          <view class="node flying">
+            <text class="drone-animate">🚁</text>
+            <text class="node-label">空中加速</text>
+          </view>
+          <view class="node-line dash"></view>
+          <view class="node">
+            <view class="node-dot gray"></view>
+            <text class="node-label">交付签收</text>
+          </view>
         </view>
       </view>
-      <view class="bar-btns">
-        <button
-          class="btn btn-outline bar-btn"
-          :class="{ 'btn-disabled': product.stock <= 0 }"
-          @tap="addToCart"
-        >加入购物车</button>
-        <button
-          class="btn btn-primary bar-btn"
-          :class="{ 'btn-disabled': product.stock <= 0 }"
-          @tap="buyNow"
-        >立即购买</button>
+
+      <!-- Specs Card -->
+      <view class="glass-card specs-section">
+        <view class="section-title">
+          <text class="title-bar"></text>
+          <text>商品规格</text>
+        </view>
+        <view class="specs-grid">
+          <view class="spec-item">
+            <text class="spec-label">库存状态</text>
+            <text class="spec-val">{{ product.stock > 0 ? product.stock + ' 件' : '售罄' }}</text>
+          </view>
+          <view class="spec-item">
+            <text class="spec-label">冷链分级</text>
+            <text class="spec-val">{{ product.cold_chain_type === 'cold' ? '标准冷藏' : '深冻存储' }}</text>
+          </view>
+          <view class="spec-item">
+            <text class="spec-label">配送环境</text>
+            <text class="spec-val">恒温 2-8℃</text>
+          </view>
+          <view class="spec-item">
+            <text class="spec-label">预计时长</text>
+            <text class="spec-val">约30分钟</text>
+          </view>
+        </view>
       </view>
+
+      <!-- Description Card -->
+      <view class="glass-card desc-section">
+        <view class="section-title">
+          <text class="title-bar"></text>
+          <text>详细描述</text>
+        </view>
+        <view class="rich-text-area">
+          <text class="desc-content">{{ product.description || '精选货源，产地直供，确保每一份极致新鲜。' }}</text>
+        </view>
+      </view>
+
+      <!-- Reviews Section -->
+      <view class="glass-card reviews-section" v-if="reviews.length">
+        <view class="section-header">
+          <view class="section-title">
+            <text class="title-bar"></text>
+            <text>用户真评</text>
+          </view>
+          <text class="more-link">全部 ({{ reviews.length }}) ›</text>
+        </view>
+        
+        <view class="review-list">
+          <view v-for="(r, idx) in reviews" :key="r.id" class="review-item">
+            <view class="user-info">
+              <view class="user-avatar" :style="{ background: avatarColors[idx % 4] }">
+                <text>{{ r.user_name?.[0] || 'U' }}</text>
+              </view>
+              <view class="user-meta">
+                <text class="user-name">{{ r.user_name || '匿名用户' }}</text>
+                <view class="star-row">
+                  <text v-for="n in 5" :key="n" :class="{ yellow: n <= r.rating }">★</text>
+                </view>
+              </view>
+              <text class="review-date">{{ formatDate(r.created_at) }}</text>
+            </view>
+            <text class="review-text">{{ r.comment }}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="bottom-spacer"></view>
     </view>
 
-    <view style="height: 160rpx;"></view>
+    <!-- Floating Action Bar -->
+    <view class="action-bar-wrap">
+      <view class="action-bar glass-pill">
+        <view class="cart-entry" @tap="goCart">
+          <view class="cart-icon-box">
+            <text class="icon">🛒</text>
+            <text class="count" v-if="cartCount > 0">{{ cartCount }}</text>
+          </view>
+          <text class="label">购物车</text>
+        </view>
+        
+        <view class="btn-group">
+          <view class="btn-item add-cart" @tap="addToCart" v-if="product.stock > 0">
+            <text>加入购物车</text>
+          </view>
+          <view class="btn-item buy-now" @tap="buyNow" v-if="product.stock > 0">
+            <text>立即购买</text>
+          </view>
+          <view class="btn-item disabled" v-else>
+            <text>补货补货中...</text>
+          </view>
+        </view>
+      </view>
+    </view>
   </view>
-  <!-- Skeleton -->
-  <view class="page-container" v-else>
-    <view class="skeleton" style="width:100%;height:600rpx;margin-bottom:24rpx;"></view>
-    <view class="skeleton" style="width:60%;height:44rpx;margin-bottom:16rpx;"></view>
-    <view class="skeleton" style="width:80%;height:36rpx;margin-bottom:16rpx;"></view>
-    <view class="skeleton" style="width:40%;height:36rpx;"></view>
+
+  <!-- Loading Placeholder -->
+  <view class="loading-state" v-else>
+    <view class="skeleton-hero"></view>
+    <view class="skeleton-card"></view>
+    <view class="skeleton-card"></view>
   </view>
 </template>
 
@@ -108,11 +193,14 @@ const userStore = useUserStore()
 const product = ref<any>(null)
 const reviews = ref<any[]>([])
 const productId = ref(0)
+const statusBarHeight = ref(44)
+const avatarColors = ['#E0F2FE', '#FFEDD5', '#DCFCE7', '#FEE2E2']
 
 const cartCount = computed(() => cartStore.totalCount)
 
 onLoad((query: any) => {
   productId.value = Number(query?.id || 0)
+  uni.getSystemInfo({ success: (i: any) => { statusBarHeight.value = i.statusBarHeight || 44 } })
   loadProduct()
 })
 
@@ -120,11 +208,13 @@ async function loadProduct() {
   try {
     const res: any = await request({ url: `/products/${productId.value}` })
     product.value = res?.data
-    // Load reviews
+    // Mock reviews if empty to showcase design
     try {
       const rRes: any = await request({ url: `/feedback/public?product_id=${productId.value}&limit=3`, showError: false })
       reviews.value = rRes?.data || []
-    } catch { reviews.value = [] }
+    } catch { 
+      reviews.value = [] 
+    }
   } catch {
     uni.showToast({ title: '商品不存在', icon: 'none' })
   }
@@ -133,53 +223,216 @@ async function loadProduct() {
 async function addToCart() {
   if (!product.value || product.value.stock <= 0) return
   if (!userStore.requireLogin()) return
-  await cartStore.addToCart(product.value.id)
+  try {
+    await cartStore.addToCart(product.value.id)
+    uni.showToast({ title: '已加入购物车', icon: 'success' })
+  } catch (err) {
+    uni.showToast({ title: '操作失败', icon: 'none' })
+  }
 }
 
 function buyNow() {
   if (!product.value || product.value.stock <= 0) return
   if (!userStore.requireLogin()) return
-  // Add to cart then navigate
   cartStore.addToCart(product.value.id).then(() => {
     uni.switchTab({ url: '/pages/cart/cart' })
   })
 }
 
-function goCart() {
-  uni.switchTab({ url: '/pages/cart/cart' })
-}
-
-function formatDate(d: string) {
-  if (!d) return ''
-  return d.substring(0, 10)
-}
+function goCart() { uni.switchTab({ url: '/pages/cart/cart' }) }
+function goBack() { uni.navigateBack() }
+function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
 </script>
 
 <style scoped>
-.detail-page { background: var(--color-bg); min-height: 100vh; }
-.detail-img-wrap { position: relative; width: 100%; height: 600rpx; }
-.detail-img { width: 100%; height: 100%; }
-.detail-main { margin-top: -20rpx; position: relative; border-radius: 24rpx 24rpx 16rpx 16rpx; }
-.detail-name { font-size: 32rpx; font-weight: 600; margin-top: 16rpx; line-height: 1.4; }
-.detail-tags { display: flex; gap: 12rpx; flex-wrap: wrap; }
-.info-row { display: flex; align-items: center; margin-bottom: 12rpx; }
-.info-label { font-size: 26rpx; color: var(--color-text-secondary); width: 130rpx; }
-.info-value { font-size: 26rpx; color: var(--color-text); flex: 1; }
-.detail-desc { font-size: 26rpx; color: var(--color-text-secondary); line-height: 1.8; margin-top: 8rpx; }
-
-.review-item { padding: 16rpx 0; border-bottom: 1rpx solid var(--color-divider); }
-.review-item:last-child { border-bottom: none; }
-.review-user { font-size: 26rpx; font-weight: 500; }
-.review-stars { margin: 4rpx 0; font-size: 20rpx; }
-.review-comment { font-size: 26rpx; color: var(--color-text-secondary); line-height: 1.6; }
-
-/* Bottom bar */
-.bar-icon-group { display: flex; margin-right: 16rpx; }
-.bar-icon {
-  position: relative; display: flex; flex-direction: column;
-  align-items: center; padding: 0 20rpx;
+.detail-page {
+  min-height: 100vh;
+  background: #f1f5f9;
+  position: relative;
 }
-.bar-icon-text { font-size: 20rpx; color: var(--color-text-secondary); }
-.bar-btns { flex: 1; display: flex; gap: 12rpx; }
-.bar-btn { flex: 1; height: 76rpx; font-size: 28rpx; border-radius: 38rpx; }
+
+/* Floating Nav */
+.floating-nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 500;
+  padding-left: 30rpx;
+}
+.nav-back {
+  width: 70rpx; height: 70rpx;
+  background: rgba(255,255,255,0.2);
+  backdrop-filter: blur(10px);
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.3);
+  display: flex; align-items: center; justify-content: center;
+}
+.icon-back { color: #fff; font-size: 50rpx; margin-top: -6rpx; }
+
+/* Hero Section */
+.hero-section {
+  position: relative;
+  width: 100%;
+  height: 700rpx;
+}
+.hero-image { width: 100%; height: 100%; }
+.hero-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.2) 0%, transparent 40%, #f1f5f9 100%);
+}
+.water-glass-overlay {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 20% 30%, rgba(255,255,255,0.1) 0%, transparent 60%);
+  animation: shimmer 8s infinite alternate ease-in-out;
+}
+@keyframes shimmer {
+  0% { opacity: 0.3; transform: scale(1); }
+  100% { opacity: 0.6; transform: scale(1.2); }
+}
+
+.soldout-badge {
+  position: absolute; top: 200rpx; left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(10px);
+  color: #fff; padding: 12rpx 40rpx;
+  border-radius: 40rpx; font-size: 24rpx; font-weight: 700;
+}
+
+/* Content Flow */
+.content-flow {
+  position: relative;
+  margin-top: -100rpx;
+  padding: 0 24rpx 180rpx;
+}
+
+.glass-card {
+  background: rgba(255,255,255,0.75);
+  backdrop-filter: blur(20px);
+  border-radius: 32rpx;
+  border: 1px solid rgba(255,255,255,0.4);
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 10rpx 40rpx rgba(0,0,0,0.03);
+}
+
+/* Info Card */
+.main-info .price-row {
+  display: flex; justify-content: space-between; align-items: flex-end;
+}
+.price-box { color: #f43f5e; }
+.price-box .symbol { font-size: 32rpx; font-weight: 700; }
+.price-box .integer { font-size: 60rpx; font-weight: 800; }
+.price-box .decimal { font-size: 36rpx; font-weight: 700; }
+
+.stats-box { display: flex; gap: 16rpx; }
+.stat-tag {
+  background: rgba(255,255,255,0.8);
+  padding: 8rpx 16rpx; border-radius: 12rpx;
+  font-size: 22rpx; font-weight: 600; color: #64748b;
+  box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.02);
+}
+.stat-tag.rating { color: #f59e0b; display: flex; align-items: center; gap: 4rpx; }
+
+.product-title {
+  display: block; font-size: 38rpx; font-weight: 800;
+  color: #1e293b; margin: 24rpx 0; line-height: 1.4;
+}
+
+.delivery-highlight {
+  display: flex; align-items: center; gap: 30rpx;
+  background: rgba(59, 130, 246, 0.05);
+  padding: 20rpx; border-radius: 20rpx;
+}
+.dh-item { display: flex; align-items: center; gap: 10rpx; }
+.dh-icon { font-size: 30rpx; }
+.dh-text { font-size: 24rpx; font-weight: 700; color: #3b82f6; }
+.dh-divider { width: 1px; height: 30rpx; background: rgba(59, 130, 246, 0.2); }
+
+/* Journey Section */
+.section-title {
+  display: flex; align-items: center; gap: 12rpx; margin-bottom: 30rpx;
+}
+.title-bar { width: 8rpx; height: 32rpx; background: #3b82f6; border-radius: 4rpx; }
+.section-title text { font-size: 30rpx; font-weight: 800; color: #1e293b; }
+
+.journey-flow {
+  display: flex; align-items: center; justify-content: space-between; padding: 20rpx 40rpx;
+}
+.node { display: flex; flex-direction: column; align-items: center; gap: 16rpx; }
+.node-dot { width: 24rpx; height: 24rpx; border-radius: 50%; background: #3b82f6; box-shadow: 0 0 15rpx rgba(59, 130, 246, 0.5); }
+.node-dot.gray { background: #cbd5e1; box-shadow: none; }
+.node-label { font-size: 22rpx; color: #64748b; font-weight: 600; }
+.node-line { flex: 1; height: 2rpx; background: #3b82f6; margin: 0 10rpx; margin-top: -40rpx; }
+.node-line.dash { background: transparent; border-top: 2rpx dashed #cbd5e1; }
+.drone-animate { font-size: 44rpx; animation: float 3s infinite ease-in-out; }
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-15rpx); }
+}
+
+/* Specs Grid */
+.specs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30rpx; }
+.spec-item { display: flex; flex-direction: column; gap: 6rpx; }
+.spec-label { font-size: 22rpx; color: #94a3b8; font-weight: 500; }
+.spec-val { font-size: 26rpx; color: #334155; font-weight: 700; }
+
+/* Description */
+.desc-content { font-size: 28rpx; color: #64748b; line-height: 1.8; }
+
+/* Reviews */
+.section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24rpx; }
+.more-link { font-size: 22rpx; color: #94a3b8; }
+.review-item { margin-bottom: 32rpx; }
+.review-item:last-child { margin-bottom: 0; }
+.user-info { display: flex; align-items: center; gap: 20rpx; margin-bottom: 16rpx; }
+.user-avatar { width: 64rpx; height: 64rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24rpx; font-weight: 800; color: #1e293b; }
+.user-meta { flex: 1; }
+.user-name { font-size: 26rpx; font-weight: 700; color: #334155; }
+.star-row { font-size: 18rpx; color: #e2e8f0; }
+.star-row .yellow { color: #f59e0b; }
+.review-date { font-size: 20rpx; color: #94a3b8; }
+.review-text { font-size: 26rpx; color: #64748b; line-height: 1.6; padding-left: 84rpx; }
+
+/* Action Bar */
+.action-bar-wrap {
+  position: fixed; bottom: 40rpx; left: 30rpx; right: 30rpx; z-index: 1000;
+}
+.glass-pill {
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(25px);
+  border: 1px solid rgba(255,255,255,0.5);
+  border-radius: 60rpx;
+  padding: 16rpx 24rpx;
+  display: flex; align-items: center;
+  box-shadow: 0 20rpx 40rpx rgba(0,0,0,0.1);
+}
+.cart-entry {
+  padding: 0 30rpx; display: flex; flex-direction: column; align-items: center; gap: 4rpx; border-right: 1px solid rgba(0,0,0,0.05);
+}
+.cart-icon-box { position: relative; }
+.cart-icon-box .icon { font-size: 40rpx; }
+.cart-icon-box .count {
+  position: absolute; top: -4rpx; right: -12rpx;
+  background: #f43f5e; color: #fff; font-size: 18rpx; font-weight: 800;
+  padding: 2rpx 10rpx; border-radius: 20rpx; border: 2rpx solid #fff;
+}
+.cart-entry .label { font-size: 18rpx; color: #64748b; font-weight: 600; }
+
+.btn-group { flex: 1; display: flex; gap: 16rpx; padding-left: 20rpx; }
+.btn-item {
+  flex: 1; height: 84rpx; border-radius: 42rpx;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26rpx; font-weight: 700; color: #fff; transition: transform 0.1s;
+}
+.btn-item:active { transform: scale(0.96); }
+.add-cart { background: linear-gradient(135deg, #334155, #1e293b); }
+.buy-now { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.btn-item.disabled { background: #cbd5e1; color: #94a3b8; }
+
+/* Skeletons */
+.loading-state { padding: 40rpx; }
+.skeleton-hero { width: 100%; height: 600rpx; background: #e2e8f0; border-radius: 40rpx; margin-bottom: 40rpx; }
+.skeleton-card { width: 100%; height: 200rpx; background: #e2e8f0; border-radius: 32rpx; margin-bottom: 24rpx; }
+
+.text-ellipsis-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 </style>

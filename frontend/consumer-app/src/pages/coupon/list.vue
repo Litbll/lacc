@@ -1,64 +1,108 @@
 <template>
   <view class="coupon-page">
-    <!-- Tabs -->
-    <view class="coupon-tabs">
-      <text class="coupon-tab" :class="{ active: tab === 'available' }" @tap="tab = 'available'; load()">可领取</text>
-      <text class="coupon-tab" :class="{ active: tab === 'mine' }" @tap="tab = 'mine'; load()">我的</text>
+    <view class="nav-space" :style="{ height: statusBarHeight + 'px' }"></view>
+
+    <!-- Header Glass Tabs -->
+    <view class="header-glass">
+      <view class="main-tabs">
+        <view class="tab" :class="{ active: tab === 'available' }" @tap="switchMain('available')">
+          <text>领券中心</text>
+          <view class="t-line" v-if="tab === 'available'"></view>
+        </view>
+        <view class="tab" :class="{ active: tab === 'mine' }" @tap="switchMain('mine')">
+          <text>我的卡券</text>
+          <view class="t-line" v-if="tab === 'mine'"></view>
+        </view>
+      </view>
     </view>
 
-    <scroll-view scroll-y class="coupon-scroll" refresher-enabled :refresher-triggered="refreshing" @refresherrefresh="refreshing = true; load()">
-      <!-- Available -->
-      <view v-if="tab === 'available'">
-        <view v-for="c in available" :key="c.id" class="coupon-card card">
-          <view class="coupon-left">
-            <text class="coupon-value">¥{{ c.value }}</text>
-            <text class="coupon-min">满{{ c.min_spend }}可用</text>
-          </view>
-          <view class="coupon-right">
-            <text class="coupon-name">{{ c.name }}</text>
-            <text class="coupon-period text-sm text-secondary">
-              {{ c.end_at ? '截止 ' + c.end_at.substring(0, 10) : '长期有效' }}
-            </text>
-            <button class="btn btn-accent btn-sm claim-btn" @tap="claimCoupon(c.id)">立即领取</button>
-          </view>
-        </view>
-        <view class="empty-state" v-if="!available.length">
-          <text style="font-size:64rpx;">🏷️</text>
-          <text class="empty-text">暂无可领取优惠券</text>
+    <scroll-view 
+      scroll-y 
+      class="coupon-scroll" 
+      refresher-enabled 
+      :refresher-triggered="refreshing" 
+      @refresherrefresh="onRefresh"
+      show-scrollbar="false"
+    >
+      <!-- Sub-tabs for "Mine" -->
+      <view class="sub-tabs-row" v-if="tab === 'mine'">
+        <view 
+          v-for="s in ['unused', 'used', 'expired']" 
+          :key="s"
+          class="sub-tab" 
+          :class="{ active: mineStatus === s }"
+          @tap="switchMine(s)"
+        >
+          <text>{{ subTabText(s) }}</text>
         </view>
       </view>
 
-      <!-- Mine -->
-      <view v-if="tab === 'mine'">
-        <view class="mine-tabs">
-          <text class="mine-tab" :class="{ active: mineStatus === 'unused' }" @tap="mineStatus = 'unused'; loadMine()">未使用</text>
-          <text class="mine-tab" :class="{ active: mineStatus === 'used' }" @tap="mineStatus = 'used'; loadMine()">已使用</text>
-          <text class="mine-tab" :class="{ active: mineStatus === 'expired' }" @tap="mineStatus = 'expired'; loadMine()">已过期</text>
-        </view>
-        <view v-for="c in mine" :key="c.id" class="coupon-card card" :class="{ 'coupon-used': mineStatus !== 'unused' }">
-          <view class="coupon-left">
-            <text class="coupon-value">¥{{ c.value || c.coupon_value }}</text>
-            <text class="coupon-min">满{{ c.min_spend || 0 }}可用</text>
+      <view class="list-wrap">
+        <view v-if="tab === 'available'">
+          <view v-for="c in available" :key="c.id" class="ticket-glass-card claimable">
+            <view class="ticket-left">
+              <view class="price-wrap">
+                <text class="sym">¥</text>
+                <text class="val">{{ c.value }}</text>
+              </view>
+              <text class="min-spend">满{{ c.min_spend }}可用</text>
+            </view>
+            <view class="ticket-divider">
+              <view class="hole top"></view>
+              <view class="dot-line"></view>
+              <view class="hole bottom"></view>
+            </view>
+            <view class="ticket-right">
+              <view class="name-sect">
+                <text class="c-name">{{ c.name }}</text>
+                <text class="c-time">{{ c.end_at ? '截止 ' + c.end_at.substring(0, 10) : '长期有效' }}</text>
+              </view>
+              <view class="c-btn" @tap="claimCoupon(c.id)">立即领取</view>
+            </view>
           </view>
-          <view class="coupon-right">
-            <text class="coupon-name">{{ c.name || c.coupon_name || '优惠券' }}</text>
-            <text class="coupon-period text-sm text-secondary">
-              {{ c.expires_at ? '截止 ' + c.expires_at.substring(0, 10) : '长期有效' }}
-            </text>
+        </view>
+
+        <view v-if="tab === 'mine'">
+          <view v-for="c in mine" :key="c.id" class="ticket-glass-card" :class="mineStatus">
+            <view class="ticket-left">
+              <view class="price-wrap">
+                <text class="sym">¥</text>
+                <text class="val">{{ c.value || c.coupon_value }}</text>
+              </view>
+              <text class="min-spend">满{{ c.min_spend || 0 }}可用</text>
+            </view>
+            <view class="ticket-divider">
+              <view class="hole top"></view>
+              <view class="dot-line"></view>
+              <view class="hole bottom"></view>
+            </view>
+            <view class="ticket-right">
+              <view class="name-sect">
+                <text class="c-name">{{ c.name || c.coupon_name || '会员专属券' }}</text>
+                <text class="c-time">{{ c.expires_at ? '截止 ' + c.expires_at.substring(0, 10) : '长期有效' }}</text>
+              </view>
+              <view class="v-status" v-if="mineStatus !== 'unused'">
+                <image v-if="mineStatus==='used'" src="/static/placeholder.png" class="status-stamp" />
+                <text class="status-txt">{{ mineStatus === 'used' ? '已使用' : '已过期' }}</text>
+              </view>
+            </view>
           </view>
         </view>
-        <view class="empty-state" v-if="!mine.length">
-          <text style="font-size:64rpx;">🏷️</text>
-          <text class="empty-text">暂无优惠券</text>
+
+        <!-- Empty State -->
+        <view class="empty-glass" v-if="isEmpty">
+          <text class="e-icon">🎫</text>
+          <text class="e-text">暂时没有可用的优惠券</text>
         </view>
+
+        <view class="bottom-spacer"></view>
       </view>
-      <view style="height:20rpx;"></view>
     </scroll-view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { request } from '../../utils/request'
 
 const tab = ref('available')
@@ -66,13 +110,24 @@ const available = ref<any[]>([])
 const mine = ref<any[]>([])
 const mineStatus = ref('unused')
 const refreshing = ref(false)
+const statusBarHeight = ref(44)
 
-onMounted(load)
+const isEmpty = computed(() => (tab.value === 'available' ? !available.value.length : !mine.value.length))
+
+onMounted(() => {
+  uni.getSystemInfo({ success: (i) => { statusBarHeight.value = i.statusBarHeight || 44 } })
+  load()
+})
 
 async function load() {
   if (tab.value === 'available') await loadAvailable()
   else await loadMine()
   refreshing.value = false
+}
+
+function onRefresh() {
+  refreshing.value = true
+  load()
 }
 
 async function loadAvailable() {
@@ -89,56 +144,118 @@ async function loadMine() {
   } catch {}
 }
 
+function switchMain(t: string) {
+  tab.value = t
+  load()
+}
+
+function switchMine(s: string) {
+  mineStatus.value = s
+  loadMine()
+}
+
+function subTabText(s: string) {
+  const m: any = { unused: '可使用', used: '已核销', expired: '已失效' }
+  return m[s] || s
+}
+
 async function claimCoupon(templateId: number) {
   try {
     await request({ url: `/coupons/${templateId}/claim`, method: 'POST' })
-    uni.showToast({ title: '领取成功 🎉', icon: 'success' })
+    uni.showToast({ title: '收至卡包', icon: 'success' })
     loadAvailable()
   } catch {}
 }
 </script>
 
 <style scoped>
-.coupon-page { min-height: 100vh; background: var(--color-bg); }
-
-.coupon-tabs {
-  display: flex; background: var(--color-card);
-  position: sticky; top: 0; z-index: 50;
+.coupon-page {
+  min-height: 100vh;
+  background: #f1f5f9;
 }
-.coupon-tab {
-  flex: 1; text-align: center; padding: 24rpx 0;
-  font-size: 28rpx; color: var(--color-text-secondary);
-  border-bottom: 4rpx solid transparent;
+
+.header-glass {
+  background: rgba(255,255,255,0.8);
+  backdrop-filter: blur(20px);
+  position: sticky; top: 0; z-index: 100;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
 }
-.coupon-tab.active { color: var(--color-primary); font-weight: 600; border-bottom-color: var(--color-primary); }
-
-.coupon-scroll { height: calc(100vh - 80rpx); padding: 16rpx; }
-
-.coupon-card { display: flex; overflow: hidden; padding: 0; }
-.coupon-used { opacity: 0.5; }
-
-.coupon-left {
-  width: 200rpx; display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #C8A165, #D4B47A);
-  padding: 24rpx; flex-shrink: 0;
+.main-tabs { display: flex; padding: 0 40rpx; }
+.tab { flex: 1; text-align: center; padding: 32rpx 0; position: relative; }
+.tab text { font-size: 30rpx; font-weight: 700; color: #64748b; }
+.tab.active text { color: #3b82f6; }
+.t-line {
+  position: absolute; bottom: 0; left: 30%; right: 30%;
+  height: 6rpx; background: #3b82f6; border-radius: 3rpx;
+  box-shadow: 0 4rpx 10rpx rgba(59, 130, 246, 0.3);
 }
-.coupon-value { font-size: 44rpx; font-weight: 700; color: #FFF; }
-.coupon-min { font-size: 20rpx; color: rgba(255,255,255,0.8); margin-top: 4rpx; }
 
-.coupon-right {
-  flex: 1; padding: 20rpx 24rpx;
-  display: flex; flex-direction: column;
-  justify-content: center;
-}
-.coupon-name { font-size: 28rpx; font-weight: 600; margin-bottom: 4rpx; }
-.claim-btn { margin-top: 8rpx; align-self: flex-start; }
+.coupon-scroll { height: calc(100vh - 120rpx); }
 
-.mine-tabs { display: flex; padding: 0 0 16rpx; }
-.mine-tab {
-  padding: 8rpx 24rpx; margin-right: 12rpx;
-  font-size: 24rpx; border-radius: 24rpx;
-  background: var(--color-card); color: var(--color-text-secondary);
+.sub-tabs-row { display: flex; gap: 20rpx; padding: 32rpx 32rpx 10rpx; }
+.sub-tab {
+  padding: 10rpx 24rpx; background: #fff; border-radius: 30rpx;
+  border: 1px solid #f1f5f9;
 }
-.mine-tab.active { background: var(--color-primary); color: #fff; font-weight: 600; }
+.sub-tab text { font-size: 22rpx; color: #94a3b8; font-weight: 700; }
+.sub-tab.active { background: #3b82f6; border-color: #3b82f6; }
+.sub-tab.active text { color: #fff; }
+
+.list-wrap { padding: 32rpx; }
+
+/* Ticket Card */
+.ticket-glass-card {
+  display: flex; height: 180rpx; margin-bottom: 24rpx;
+  background: rgba(255,255,255,0.85); backdrop-filter: blur(20px);
+  border-radius: 30rpx; overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.6);
+  box-shadow: 0 10rpx 40rpx rgba(0,0,0,0.02);
+}
+
+.ticket-left {
+  width: 200rpx; background: linear-gradient(135deg, #3b82f6, #2563eb);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #fff; flex-shrink: 0;
+}
+.price-wrap { display: flex; align-items: baseline; }
+.price-wrap .sym { font-size: 24rpx; font-weight: 800; }
+.price-wrap .val { font-size: 56rpx; font-weight: 900; }
+.min-spend { font-size: 18rpx; font-weight: 700; opacity: 0.8; margin-top: 4rpx; }
+
+.ticket-divider {
+  width: 40rpx; position: relative; background: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.hole {
+  position: absolute; width: 30rpx; height: 30rpx; background: #f1f5f9;
+  border-radius: 50%; left: 5rpx;
+}
+.hole.top { top: -15rpx; box-shadow: inset 0 -4rpx 4rpx rgba(0,0,0,0.02); }
+.hole.bottom { bottom: -15rpx; box-shadow: inset 0 4rpx 4rpx rgba(0,0,0,0.02); }
+.dot-line { border-left: 2rpx dashed #f1f5f9; height: 70%; }
+
+.ticket-right { flex: 1; padding: 20rpx 32rpx; display: flex; justify-content: space-between; align-items: center; }
+.name-sect { flex: 1; }
+.c-name { font-size: 28rpx; font-weight: 800; color: #1e293b; display: block; }
+.c-time { font-size: 20rpx; color: #94a3b8; margin-top: 8rpx; display: block; font-weight: 600; }
+
+.c-btn {
+  padding: 12rpx 24rpx; background: #eff6ff; color: #3b82f6;
+  border-radius: 30rpx; font-size: 22rpx; font-weight: 800;
+}
+
+/* States */
+.ticket-glass-card.used, .ticket-glass-card.expired { opacity: 0.5; grayscale: 1; filter: grayscale(1); }
+.ticket-glass-card.used .ticket-left, .ticket-glass-card.expired .ticket-left { background: #94a3b8; }
+
+.v-status { position: relative; }
+.status-stamp { width: 80rpx; height: 80rpx; opacity: 0.1; position: absolute; right: -10rpx; top: -40rpx; }
+.status-txt { font-size: 20rpx; color: #cbd5e1; font-weight: 800; border: 2rpx solid #cbd5e1; padding: 4rpx 12rpx; border-radius: 8rpx; transform: rotate(-15deg); display: block; }
+
+/* Empty */
+.empty-glass { padding-top: 200rpx; display: flex; flex-direction: column; align-items: center; }
+.e-icon { font-size: 100rpx; opacity: 0.1; }
+.e-text { font-size: 24rpx; color: #94a3b8; margin-top: 20rpx; font-weight: 600; }
+
+.bottom-spacer { height: 100rpx; }
 </style>

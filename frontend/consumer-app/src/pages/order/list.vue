@@ -1,74 +1,109 @@
 <template>
   <view class="order-list-page">
-    <!-- Status Tabs -->
-    <view class="status-tabs">
-      <text
-        v-for="tab in tabs"
-        :key="tab.value"
-        class="status-tab"
-        :class="{ active: currentStatus === tab.value }"
-        @tap="switchTab(tab.value)"
-      >{{ tab.label }}</text>
+    <view class="nav-space" :style="{ height: statusBarHeight + 'px' }"></view>
+    
+    <!-- Immersive Header & Tabs -->
+    <view class="header-glass">
+      <view class="page-title-row">
+        <text class="title">我的订单</text>
+        <view class="history-badge">航路存留已同步</view>
+      </view>
+      
+      <scroll-view scroll-x class="tabs-scroll" show-scrollbar="false">
+        <view class="tabs-list">
+          <view
+            v-for="tab in tabs"
+            :key="tab.value"
+            class="tab-item"
+            :class="{ active: currentStatus === tab.value }"
+            @tap="switchTab(tab.value)"
+          >
+            <text class="t-lab">{{ tab.label }}</text>
+            <view class="t-line" v-if="currentStatus === tab.value"></view>
+          </view>
+        </view>
+      </scroll-view>
     </view>
 
-    <!-- Order List -->
-    <scroll-view scroll-y class="order-scroll" @scrolltolower="loadMore" refresher-enabled :refresher-triggered="refreshing" @refresherrefresh="onRefresh">
-      <view v-for="order in orders" :key="order.id" class="card order-card" @tap="goDetail(order.id)">
-        <!-- Header -->
-        <view class="flex-between mb-sm">
-          <text class="text-sm text-secondary">{{ order.order_no }}</text>
-          <text class="order-status" :class="'status-' + order.status">{{ statusText(order.status) }}</text>
+    <!-- Scrollable Content -->
+    <scroll-view 
+      scroll-y 
+      class="order-scroll" 
+      @scrolltolower="loadMore" 
+      refresher-enabled 
+      :refresher-triggered="refreshing" 
+      @refresherrefresh="onRefresh"
+      show-scrollbar="false"
+    >
+      <view class="list-container">
+        <!-- Empty State -->
+        <view class="empty-glass" v-if="!loading && !orders.length">
+          <view class="e-icon">🥡</view>
+          <text class="e-text">还没有相关的配送记录</text>
+          <view class="e-btn" @tap="goShopping">去选购新鲜食材</view>
         </view>
 
-        <!-- Items -->
-        <view v-for="item in (order.items || []).slice(0, 2)" :key="item.id" class="order-item-row">
-          <image :src="item.image_url || '/static/placeholder.png'" class="order-item-img" mode="aspectFill" />
-          <view class="order-item-info">
-            <text class="text-ellipsis">{{ item.name }}</text>
-            <view class="flex-between mt-sm">
-              <text class="price-sm">{{ (item.unit_price || item.total_price / item.quantity).toFixed(2) }}</text>
-              <text class="text-sm text-secondary">×{{ item.quantity }}</text>
+        <!-- Order Cards -->
+        <view 
+          v-for="order in orders" 
+          :key="order.id" 
+          class="glass-card order-card" 
+          @tap="goDetail(order.id)"
+        >
+          <view class="card-head">
+            <text class="order-no">#{{ order.order_no.slice(-8) }}</text>
+            <view class="status-badge" :class="'s-' + order.status">
+              <text>{{ statusText(order.status) }}</text>
+            </view>
+          </view>
+
+          <view class="card-body">
+            <view v-for="item in (order.items || []).slice(0, 3)" :key="item.id" class="p-row">
+              <image :src="item.image_url || '/static/placeholder.png'" class="p-img" mode="aspectFill" />
+              <view class="p-info">
+                <text class="p-name">{{ item.name }}</text>
+                <text class="p-sub">共 {{ item.quantity }} 件</text>
+              </view>
+            </view>
+            <view class="more-hint" v-if="(order.items || []).length > 3">
+              <text>及其他 {{ order.items.length - 3 }} 件商品...</text>
+            </view>
+          </view>
+
+          <view class="card-foot">
+            <text class="order-time">{{ formatDate(order.created_at) }}</text>
+            <view class="total-info">
+              <text class="lab">总计</text>
+              <text class="val">¥{{ order.total_price.toFixed(2) }}</text>
+            </view>
+          </view>
+
+          <!-- Quick Actions -->
+          <view class="card-actions" v-if="hasActions(order)">
+            <view v-if="order.status === 'created'" class="act-btn primary" @tap.stop="goPay(order.id)">
+              <text>立即支付</text>
+            </view>
+            <view v-if="order.status === 'dispatched'" class="act-btn outline" @tap.stop="goTracking(order.id)">
+              <text>实时追踪</text>
+            </view>
+            <view v-if="order.status === 'delivered'" class="act-btn secondary" @tap.stop="confirmReceipt(order.id)">
+              <text>确认签收</text>
             </view>
           </view>
         </view>
-        <text class="text-sm text-secondary" v-if="(order.items || []).length > 2">
-          共{{ order.items.length }}种商品
-        </text>
 
-        <!-- Footer -->
-        <view class="divider" style="margin:12rpx 0;"></view>
-        <view class="flex-between items-center">
-          <text class="text-sm text-secondary">{{ formatDate(order.created_at) }}</text>
-          <view class="flex items-center">
-            <text class="text-md mr-sm">合计：</text>
-            <text class="price-sm">{{ order.total_price.toFixed(2) }}</text>
-          </view>
+        <view class="load-more-sect" v-if="orders.length">
+          <text>{{ noMore ? '— 所有的新鲜都在这里了 —' : '正在对接云端数据...' }}</text>
         </view>
-
-        <!-- Actions -->
-        <view class="order-actions" v-if="order.status === 'created' || order.status === 'dispatched' || order.status === 'delivered'">
-          <button v-if="order.status === 'created'" class="btn btn-primary btn-sm" @tap.stop="goPay(order.id)">去支付</button>
-          <button v-if="order.status === 'dispatched'" class="btn btn-outline btn-sm" @tap.stop="goTracking(order.id)">查看物流</button>
-          <button v-if="order.status === 'delivered'" class="btn btn-accent btn-sm" @tap.stop="confirmReceipt(order.id)">确认收货</button>
-        </view>
+        
+        <view class="bottom-spacer"></view>
       </view>
-
-      <view class="empty-state" v-if="!loading && !orders.length">
-        <text style="font-size:64rpx;">📦</text>
-        <text class="empty-text">暂无订单</text>
-        <button class="btn btn-primary btn-sm" @tap="goShopping">去逛逛</button>
-      </view>
-
-      <view class="load-status" v-if="orders.length">
-        <text class="text-sm text-secondary">{{ noMore ? '— 没有更多了 —' : '加载中...' }}</text>
-      </view>
-      <view style="height:20rpx;"></view>
     </scroll-view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { request } from '../../utils/request'
 
@@ -79,6 +114,7 @@ const refreshing = ref(false)
 const noMore = ref(false)
 const offset = ref(0)
 const limit = 10
+const statusBarHeight = ref(44)
 
 const tabs = [
   { label: '全部', value: '' },
@@ -89,13 +125,14 @@ const tabs = [
 ]
 
 const statusMap: Record<string, string> = {
-  created: '待付款', paid: '已支付', dispatched: '配送中',
-  delivered: '已送达', confirmed: '已完成', cancelled: '已取消',
+  created: '待付款', paid: '等候出库', dispatched: '无人机配送',
+  delivered: '已送达', confirmed: '已完成', cancelled: '已关闭',
 }
 
 function statusText(s: string) { return statusMap[s] || s }
 
 onLoad((query: any) => {
+  uni.getSystemInfo({ success: (i: any) => { statusBarHeight.value = i.statusBarHeight || 44 } })
   if (query?.status) currentStatus.value = query.status
 })
 
@@ -115,7 +152,7 @@ function onRefresh() { refreshing.value = true; refresh() }
 async function loadOrders() {
   loading.value = true
   try {
-    let url = `/orders/mine?limit=${limit}&offset=${offset.value}`
+    let url = `/orders/me?limit=${limit}&offset=${offset.value}`
     if (currentStatus.value) url += `&status=${currentStatus.value}`
     const res: any = await request({ url })
     const data = res?.data || []
@@ -131,10 +168,15 @@ async function loadOrders() {
 
 function loadMore() { if (!noMore.value && !loading.value) loadOrders() }
 
+function hasActions(order: any) {
+  return ['created', 'dispatched', 'delivered'].includes(order.status)
+}
+
 async function confirmReceipt(id: number) {
   uni.showModal({
-    title: '确认收货',
-    content: '确认已收到商品？',
+    title: '签收回执',
+    content: '确认货物已从无人机降落仓安全取出？',
+    confirmColor: '#3b82f6',
     success: async (r) => {
       if (r.confirm) {
         await request({ url: `/orders/${id}/confirm`, method: 'POST' })
@@ -153,39 +195,101 @@ function goShopping() { uni.switchTab({ url: '/pages/index/index' }) }
 </script>
 
 <style scoped>
-.order-list-page { min-height: 100vh; background: var(--color-bg); }
-
-.status-tabs {
-  display: flex; background: var(--color-card);
-  padding: 0 8rpx; position: sticky; top: 0; z-index: 50;
-  box-shadow: var(--shadow-sm);
-}
-.status-tab {
-  flex: 1; text-align: center; padding: 24rpx 0;
-  font-size: 26rpx; color: var(--color-text-secondary);
-  border-bottom: 4rpx solid transparent;
-}
-.status-tab.active {
-  color: var(--color-primary); font-weight: 600;
-  border-bottom-color: var(--color-primary);
+.order-list-page {
+  min-height: 100vh;
+  background: #f1f5f9;
 }
 
-.order-scroll { height: calc(100vh - 80rpx); padding: 16rpx; }
+/* Header */
+.header-glass {
+  background: rgba(255,255,255,0.8);
+  backdrop-filter: blur(20px);
+  position: sticky; top: 0; z-index: 100;
+  padding-bottom: 30rpx;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+.page-title-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 40rpx 32rpx 20rpx;
+}
+.page-title-row .title { font-size: 36rpx; font-weight: 800; color: #1e293b; }
+.history-badge { font-size: 18rpx; color: #94a3b8; font-weight: 700; background: #f8fafc; padding: 4rpx 12rpx; border-radius: 20rpx; }
 
-.order-card { margin-bottom: 16rpx; }
-.order-status { font-size: 24rpx; font-weight: 600; }
-.status-created { color: var(--color-warning); }
-.status-paid { color: var(--color-primary); }
-.status-dispatched { color: #1890FF; }
-.status-delivered { color: var(--color-success); }
-.status-confirmed { color: var(--color-text-secondary); }
-.status-cancelled { color: var(--color-danger); }
+.tabs-scroll { white-space: nowrap; width: 100%; border-top: none; }
+.tabs-list { padding: 0 32rpx; display: flex; gap: 40rpx; }
+.tab-item { position: relative; padding: 20rpx 0; }
+.tab-item .t-lab { font-size: 26rpx; color: #64748b; font-weight: 600; transition: all 0.2s; }
+.tab-item.active .t-lab { color: #3b82f6; font-weight: 800; }
+.tab-item .t-line {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 6rpx; background: #3b82f6; border-radius: 3rpx;
+  box-shadow: 0 4rpx 10rpx rgba(59, 130, 246, 0.3);
+}
 
-.order-item-row { display: flex; padding: 8rpx 0; }
-.order-item-img { width: 100rpx; height: 100rpx; border-radius: 8rpx; margin-right: 16rpx; flex-shrink: 0; }
-.order-item-info { flex: 1; }
+.order-scroll { height: calc(100vh - 120rpx); }
+.list-container { padding: 24rpx 32rpx; }
 
-.order-actions { display: flex; justify-content: flex-end; gap: 12rpx; margin-top: 12rpx; }
+/* Empty */
+.empty-glass {
+  padding-top: 200rpx; display: flex; flex-direction: column; align-items: center;
+}
+.e-icon { font-size: 100rpx; opacity: 0.1; }
+.e-text { font-size: 24rpx; color: #94a3b8; margin-top: 20rpx; font-weight: 600; }
+.e-btn {
+  margin-top: 40rpx; padding: 16rpx 40rpx; background: #fff;
+  border-radius: 40rpx; color: #3b82f6; font-size: 24rpx; font-weight: 800;
+  box-shadow: 0 10rpx 30rpx rgba(0,0,0,0.02);
+}
 
-.load-status { text-align: center; padding: 24rpx; }
+/* Order Card */
+.glass-card {
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(20px);
+  border-radius: 40rpx;
+  border: 1px solid rgba(255,255,255,0.6);
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 10rpx 40rpx rgba(0,0,0,0.02);
+  transition: all 0.2s;
+}
+.glass-card:active { transform: scale(0.98); background: rgba(255,255,255,0.95); }
+
+.card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24rpx; }
+.order-no { font-size: 22rpx; color: #cbd5e1; font-family: monospace; font-weight: 600; }
+
+.status-badge { padding: 4rpx 16rpx; border-radius: 12rpx; }
+.status-badge text { font-size: 20rpx; font-weight: 800; }
+.s-created { background: #fff8e1; } .s-created text { color: #f59e0b; }
+.s-dispatched { background: #eff6ff; } .s-dispatched text { color: #3b82f6; }
+.s-delivered { background: #f0fdf4; } .s-delivered text { color: #10b981; }
+.s-confirmed { background: #f1f5f9; } .s-confirmed text { color: #64748b; }
+.s-cancelled { background: #fef2f2; } .s-cancelled text { color: #ef4444; }
+
+.card-body { margin-bottom: 30rpx; }
+.p-row { display: flex; align-items: center; gap: 20rpx; margin-bottom: 12rpx; }
+.p-img { width: 80rpx; height: 80rpx; border-radius: 16rpx; background: #f8fafc; flex-shrink: 0; }
+.p-info { flex: 1; }
+.p-name { font-size: 26rpx; color: #334155; font-weight: 700; display: block; }
+.p-sub { font-size: 20rpx; color: #94a3b8; margin-top: 4rpx; display: block; font-weight: 500; }
+.more-hint { font-size: 20rpx; color: #cbd5e1; margin-top: 10rpx; padding-left: 100rpx; }
+
+.card-foot {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-top: 24rpx; border-top: 1px solid rgba(0,0,0,0.02);
+}
+.order-time { font-size: 22rpx; color: #cbd5e1; font-weight: 600; }
+.total-info { display: flex; align-items: baseline; gap: 12rpx; }
+.total-info .lab { font-size: 20rpx; color: #94a3b8; font-weight: 700; }
+.total-info .val { font-size: 32rpx; color: #1e293b; font-weight: 800; }
+
+.card-actions { display: flex; justify-content: flex-end; gap: 16rpx; margin-top: 32rpx; }
+.act-btn { padding: 12rpx 32rpx; border-radius: 30rpx; font-size: 22rpx; font-weight: 800; }
+.act-btn.primary { background: #3b82f6; color: #fff; box-shadow: 0 4rpx 15rpx rgba(59, 130, 246, 0.2); }
+.act-btn.outline { border: 1px solid #3b82f6; color: #3b82f6; }
+.act-btn.secondary { background: #f1f5f9; color: #64748b; }
+
+.load-more-sect { text-align: center; padding: 40rpx 0; }
+.load-more-sect text { font-size: 22rpx; color: #cbd5e1; font-weight: 600; }
+
+.bottom-spacer { height: 100rpx; }
 </style>

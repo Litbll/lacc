@@ -1,0 +1,120 @@
+
+.edit-page.data-v-24ed4d92 {
+  min-height: 100vh;
+  background: #f8fafc;
+  padding: 0 32rpx 100rpx;
+}
+.content-wrap.data-v-24ed4d92 { position: relative; z-index: 10;
+}
+.page-header.data-v-24ed4d92 { padding: 40rpx 0 60rpx;
+}
+.page-title.data-v-24ed4d92 { font-size: 48rpx; font-weight: 800; color: #1e293b; display: block;
+}
+.page-subtitle.data-v-24ed4d92 { font-size: 24rpx; color: #94a3b8; margin-top: 12rpx; display: block;
+}
+.glass-card.data-v-24ed4d92 {
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(20px);
+  border-radius: 40rpx;
+  border: 1px solid rgba(255,255,255,0.6);
+  box-shadow: 0 20rpx 40rpx rgba(0,0,0,0.02);
+  padding: 10rpx 40rpx;
+}
+.form-item.data-v-24ed4d92 {
+  display: flex; align-items: center;
+  padding: 40rpx 0;
+  border-bottom: 1px solid rgba(0,0,0,0.03);
+  transition: all 0.3s;
+}
+.form-item.no-border.data-v-24ed4d92 { border-bottom: none;
+}
+.form-item.focus.data-v-24ed4d92 { border-bottom-color: #3b82f6;
+}
+.label.data-v-24ed4d92 { width: 150rpx; font-size: 28rpx; font-weight: 700; color: #64748b; flex-shrink: 0;
+}
+.input-box.data-v-24ed4d92 { flex: 1; font-size: 30rpx; color: #1e293b; font-weight: 600;
+}
+.p-class.data-v-24ed4d92 { color: #cbd5e1; font-weight: 400; font-size: 28rpx;
+}
+.region-val.data-v-24ed4d92 { flex: 1; font-size: 30rpx; font-weight: 600; color: #1e293b;
+}
+.region-val.empty.data-v-24ed4d92 { color: #cbd5e1; font-weight: 400; font-size: 28rpx;
+}
+.arrow.data-v-24ed4d92 { color: #cbd5e1; font-size: 32rpx; margin-left: 10rpx;
+}
+
+/* Detail Autocomplete */
+.detail-item.data-v-24ed4d92 { align-items: flex-start;
+}
+.input-wrap.data-v-24ed4d92 { flex: 1; position: relative;
+}
+.input-box.area.data-v-24ed4d92 { width: 100%; min-height: 120rpx; padding-top: 4rpx; line-height: 1.5;
+}
+.poi-suggestions.data-v-24ed4d92 {
+  position: absolute; top: 100%; left: 0; right: 0;
+  background: #fff; border-radius: 20rpx;
+  max-height: 400rpx; z-index: 100;
+  box-shadow: 0 10rpx 30rpx rgba(0,0,0,0.1);
+  margin-top: 10rpx;
+}
+.poi-item.data-v-24ed4d92 { padding: 24rpx; border-bottom: 1px solid #f8fafc;
+}
+.poi-name.data-v-24ed4d92 { font-size: 28rpx; font-weight: 700; color: #1e293b; display: block;
+}
+.poi-addr.data-v-24ed4d92 { font-size: 22rpx; color: #94a3b8; display: block; margin-top: 4rpx;
+}
+
+/* Tag Group */
+.tag-item.data-v-24ed4d92 { border-bottom: none; padding-top: 50rpx; flex-direction: column; align-items: flex-start; gap: 24rpx;
+}
+.tag-group.data-v-24ed4d92 { display: flex; gap: 20rpx;
+}
+.tag-pill.data-v-24ed4d92 {
+  padding: 12rpx 32rpx; border-radius: 30rpx;
+  background: #f1f5f9; border: 1px solid transparent;
+  display: flex; align-items: center; gap: 10rpx;
+  transition: all 0.2s;
+}
+.tag-pill text.data-v-24ed4d92 { font-size: 24rpx; font-weight: 700; color: #64748b;
+}
+.tag-pill.active.data-v-24ed4d92 {
+  background: #fff; border-color: #3b82f6; 
+  box-shadow: 0 4rpx 15rpx rgba(59, 130, 246, 0.15);
+}
+.tag-pill.active text.data-v-24ed4d92 { color: #3b82f6;
+}
+.tag-icon.data-v-24ed4d92 { font-size: 28rpx;
+}
+
+/* Actions */
+.action-section.data-v-24ed4d92 { padding: 80rpx 20rpx 0;
+}
+.save-btn.data-v-24ed4d92 {
+  height: 100rpx; background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  border-radius: 50rpx; display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 30rpx; font-weight: 800;
+  box-shadow: 0 16rpx 32rpx rgba(37, 99, 235, 0.25);
+  position: relative; overflow: hidden;
+}
+.save-btn.data-v-24ed4d92:active { transform: scale(0.97);
+}
+.save-btn.loading.data-v-24ed4d92 { opacity: 0.8;
+}
+.btn-shimmer.data-v-24ed4d92 {
+  position: absolute; inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.15) 50%, transparent 65%);
+  animation: shimmer-24ed4d92 4s infinite ease-in-out;
+}
+@keyframes shimmer-24ed4d92 {
+0% { transform: translateX(-150%) skewX(-20deg);
+}
+100% { transform: translateX(150%) skewX(-20deg);
+}
+}
+.del-btn.data-v-24ed4d92 {
+  margin-top: 40rpx; text-align: center; padding: 20rpx;
+}
+.del-btn text.data-v-24ed4d92 { font-size: 26rpx; color: #f43f5e; font-weight: 700; opacity: 0.7;
+}
+.flex-1.data-v-24ed4d92 { flex: 1;
+}

@@ -1,85 +1,107 @@
 <template>
   <view class="search-page">
-    <!-- Search Bar -->
-    <view class="search-bar">
-      <view class="search-input-wrap">
-        <text class="search-icon">🔍</text>
+    <view class="nav-space" :style="{ height: statusBarHeight + 'px' }"></view>
+
+    <!-- Professional Search Bar -->
+    <view class="search-header-glass">
+      <view class="search-box-wrap">
+        <text class="s-icon">🔍</text>
         <input
           v-model="keyword"
-          class="search-input"
-          placeholder="搜索商品..."
+          class="s-input"
+          placeholder="搜索您心仪的新鲜食材..."
+          placeholder-class="p-class"
           focus
           confirm-type="search"
           @confirm="doSearch"
         />
-        <text v-if="keyword" class="search-clear" @tap="keyword = ''">✕</text>
+        <view v-if="keyword" class="s-clear" @tap="keyword = ''">✕</view>
       </view>
-      <text class="search-cancel" @tap="goBack">取消</text>
+      <text class="s-cancel" @tap="goBack">取消</text>
     </view>
 
-    <!-- Before Search: History + Hot -->
-    <view v-if="!searched" class="page-container">
-      <view v-if="history.length" class="mb-lg">
-        <view class="flex-between mb-sm">
-          <text class="text-bold">🕐 搜索历史</text>
-          <text class="text-sm text-secondary" @tap="clearHistory">清空</text>
+    <!-- History & Hot (Before Search) -->
+    <view v-if="!searched" class="pre-search-sect">
+      <!-- History -->
+      <view class="section-box" v-if="history.length">
+        <view class="sec-head">
+          <text class="sec-title">搜索历史</text>
+          <text class="sec-clear" @tap="clearHistory">🧩 清空</text>
         </view>
-        <view class="tag-list">
-          <text v-for="(h, i) in history" :key="i" class="history-tag" @tap="keyword = h; doSearch()">{{ h }}</text>
+        <view class="tag-cloud">
+          <view v-for="(h, i) in history" :key="i" class="glass-tag" @tap="quickSearch(h)">{{ h }}</view>
         </view>
       </view>
 
-      <view v-if="hotKeywords.length">
-        <text class="text-bold mb-sm" style="display:block;">🔥 热门搜索</text>
-        <view class="tag-list">
-          <text v-for="(h, i) in hotKeywords" :key="i" class="hot-tag" @tap="keyword = h; doSearch()">{{ h }}</text>
+      <!-- Hot -->
+      <view class="section-box mt-xl">
+        <view class="sec-head">
+          <text class="sec-title">发现新鲜</text>
+          <text class="sec-tip">HOT</text>
+        </view>
+        <view class="tag-cloud">
+          <view v-for="(h, i) in hotKeywords" :key="i" class="glass-tag hot" @tap="quickSearch(h)">
+            <text class="h-spark" v-if="i < 3">✨</text>
+            <text>{{ h }}</text>
+          </view>
         </view>
       </view>
     </view>
 
     <!-- Search Results -->
-    <scroll-view v-if="searched" scroll-y class="result-scroll" @scrolltolower="loadMore">
-      <view class="sort-row">
-        <text
+    <scroll-view v-else scroll-y class="result-scroll" @scrolltolower="loadMore" show-scrollbar="false">
+      <!-- Sorting -->
+      <view class="sort-bar-glass">
+        <view
           v-for="s in sortOptions"
           :key="s.value"
-          class="sort-chip"
+          class="sort-item"
           :class="{ active: currentSort === s.value }"
           @tap="changeSort(s.value)"
-        >{{ s.label }}</text>
+        >
+          <text>{{ s.label }}</text>
+          <view class="s-dot" v-if="currentSort === s.value"></view>
+        </view>
       </view>
 
-      <view class="product-grid">
+      <view class="result-list">
         <view
           v-for="p in results"
           :key="p.id"
-          class="product-card"
+          class="result-card-glass"
           @tap="goProduct(p.id)"
         >
-          <view class="product-img-wrap">
-            <image :src="p.image_url || '/static/placeholder.png'" mode="aspectFill" class="product-img" lazy-load />
-            <view class="soldout-overlay" v-if="p.stock <= 0">
-              <text class="soldout-text">已售罄</text>
+          <view class="p-img-box">
+            <image :src="p.image_url || '/static/placeholder.png'" mode="aspectFill" class="p-img" lazy-load />
+            <view class="stock-tag" v-if="p.stock <= 5 && p.stock > 0">库存紧张</view>
+            <view class="sold-overlay" v-if="p.stock <= 0">
+              <text>已罄</text>
             </view>
           </view>
-          <view class="product-info">
-            <text class="product-name text-ellipsis-2">{{ p.name }}</text>
-            <view class="flex-between items-end mt-sm">
-              <text class="price">{{ p.price.toFixed(2) }}</text>
-              <text class="text-sm text-secondary">已售{{ p.sales }}</text>
+          <view class="p-info-box">
+            <text class="p-name">{{ p.name }}</text>
+            <view class="p-meta">
+              <view class="price-row">
+                <text class="p-sym">¥</text>
+                <text class="p-val">{{ p.price.toFixed(2) }}</text>
+              </view>
+              <text class="p-sales">已配 {{ p.sales }}</text>
             </view>
           </view>
         </view>
       </view>
 
-      <view class="empty-state" v-if="!loading && !results.length && searched">
-        <text style="font-size:64rpx;">🔍</text>
-        <text class="empty-text">暂无相关商品</text>
+      <!-- Empty -->
+      <view class="empty-state-glass" v-if="!loading && !results.length">
+        <text class="e-icon">🔭</text>
+        <text class="e-text">未在此空域发现相关资源</text>
       </view>
 
-      <view class="load-status" v-if="results.length">
-        <text class="text-sm text-secondary">{{ noMore ? '— 没有更多了 —' : '加载中...' }}</text>
+      <view class="load-more-tip" v-if="results.length">
+        <text>{{ noMore ? '— 已同步所有搜索结果 —' : '正在搜寻更多资源...' }}</text>
       </view>
+      
+      <view class="bottom-spacer"></view>
     </scroll-view>
   </view>
 </template>
@@ -98,25 +120,29 @@ const offset = ref(0)
 const limit = 20
 const history = ref<string[]>([])
 const hotKeywords = ref<string[]>([])
+const statusBarHeight = ref(44)
 
 const sortOptions = [
   { label: '综合', value: '' },
   { label: '销量', value: 'sales' },
-  { label: '价格', value: 'price' },
-  { label: '评分', value: 'rating' },
+  { label: '低价', value: 'price_asc' },
+  { label: '高价', value: 'price_desc' },
 ]
 
 onMounted(() => {
+  uni.getSystemInfo({ success: (i) => { statusBarHeight.value = i.statusBarHeight || 44 } })
   history.value = JSON.parse(uni.getStorageSync('search_history') || '[]')
   loadHot()
 })
 
 async function loadHot() {
   try {
-    const res: any = await request({ url: '/products/list?sort=sales&limit=8', showError: false })
+    const res: any = await request({ url: '/products/list?sort=sales&limit=8' })
     hotKeywords.value = (res?.data || []).map((p: any) => p.name).slice(0, 8)
   } catch {}
 }
+
+const quickSearch = (kw: string) => { keyword.value = kw; doSearch() }
 
 async function doSearch() {
   if (!keyword.value.trim()) return
@@ -132,7 +158,11 @@ async function loadResults() {
   loading.value = true
   try {
     let url = `/products/list?search=${encodeURIComponent(keyword.value)}&limit=${limit}&offset=${offset.value}`
-    if (currentSort.value) url += `&sort=${currentSort.value}`
+    if (currentSort.value) {
+      if (currentSort.value === 'price_asc') url += `&sort=price&order=asc`
+      else if (currentSort.value === 'price_desc') url += `&sort=price&order=desc`
+      else url += `&sort=${currentSort.value}`
+    }
     const res: any = await request({ url })
     const data = res?.data || []
     if (offset.value === 0) results.value = data
@@ -150,7 +180,7 @@ function changeSort(s: string) { currentSort.value = s; offset.value = 0; noMore
 function saveHistory(kw: string) {
   let h = history.value.filter((i) => i !== kw)
   h.unshift(kw)
-  if (h.length > 10) h = h.slice(0, 10)
+  if (h.length > 12) h = h.slice(0, 12)
   history.value = h
   uni.setStorageSync('search_history', JSON.stringify(h))
 }
@@ -165,50 +195,93 @@ function goBack() { uni.navigateBack() }
 </script>
 
 <style scoped>
-.search-page { min-height: 100vh; background: var(--color-bg); }
+.search-page { min-height: 100vh; background: #f8fafc; }
 
-.search-bar {
-  display: flex; align-items: center;
-  padding: 16rpx 24rpx; background: var(--color-card);
-  position: sticky; top: 0; z-index: 50;
+/* Header */
+.search-header-glass {
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(20px);
+  position: sticky; top: 0; z-index: 100;
+  padding: 30rpx 32rpx;
+  display: flex; align-items: center; gap: 24rpx;
+  border-bottom: 1px solid rgba(0,0,0,0.02);
 }
-.search-input-wrap {
-  flex: 1; display: flex; align-items: center;
-  height: 64rpx; padding: 0 20rpx;
-  background: var(--color-bg);
-  border-radius: 32rpx;
+.search-box-wrap {
+  flex: 1; height: 80rpx; background: #f1f5f9; border-radius: 40rpx;
+  display: flex; align-items: center; padding: 0 30rpx;
 }
-.search-icon { font-size: 28rpx; margin-right: 8rpx; }
-.search-input { flex: 1; font-size: 28rpx; height: 64rpx; }
-.search-clear { font-size: 28rpx; color: var(--color-text-secondary); padding: 0 8rpx; }
-.search-cancel { font-size: 28rpx; color: var(--color-primary); margin-left: 16rpx; }
+.s-icon { font-size: 28rpx; margin-right: 16rpx; opacity: 0.5; }
+.s-input { flex: 1; font-size: 26rpx; color: #1e293b; font-weight: 600; }
+.p-class { color: #94a3b8; font-weight: 500; }
+.s-clear { font-size: 24rpx; color: #cbd5e1; padding: 10rpx; }
+.s-cancel { font-size: 28rpx; color: #3b82f6; font-weight: 700; }
 
-.tag-list { display: flex; flex-wrap: wrap; gap: 12rpx; }
-.history-tag, .hot-tag {
-  padding: 10rpx 24rpx; border-radius: 24rpx;
-  font-size: 24rpx; background: var(--color-card);
-  color: var(--color-text); box-shadow: var(--shadow-sm);
-}
-.hot-tag { background: #FFF7ED; color: #D46B08; }
+/* Pre-Search */
+.pre-search-sect { padding: 40rpx 32rpx; }
+.section-box { margin-bottom: 60rpx; }
+.sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30rpx; }
+.sec-title { font-size: 30rpx; font-weight: 800; color: #334155; }
+.sec-clear { font-size: 22rpx; color: #94a3b8; font-weight: 700; }
+.sec-tip { font-size: 18rpx; color: #fff; background: #f59e0b; padding: 2rpx 10rpx; border-radius: 6rpx; font-weight: 900; }
 
-.result-scroll { height: calc(100vh - 96rpx); }
-.sort-row { display: flex; padding: 16rpx 24rpx; }
-.sort-chip {
-  padding: 8rpx 24rpx; margin-right: 12rpx;
-  font-size: 24rpx; border-radius: 24rpx;
-  background: var(--color-card); color: var(--color-text-secondary);
+.tag-cloud { display: flex; flex-wrap: wrap; gap: 20rpx; }
+.glass-tag {
+  padding: 12rpx 30rpx; background: #fff; border-radius: 30rpx;
+  font-size: 24rpx; color: #64748b; font-weight: 600;
+  border: 1px solid #f1f5f9; box-shadow: 0 4rpx 15rpx rgba(0,0,0,0.01);
 }
-.sort-chip.active { background: var(--color-primary); color: #fff; font-weight: 600; }
+.glass-tag.hot { color: #f59e0b; border-color: #fef3c7; background: #fffdf5; }
+.h-spark { margin-right: 6rpx; }
 
-.product-grid { display: flex; flex-wrap: wrap; padding: 0 16rpx; }
-.product-card {
-  width: calc(50% - 16rpx); margin: 0 8rpx 16rpx;
-  background: var(--color-card); border-radius: 16rpx;
-  overflow: hidden; box-shadow: var(--shadow-sm);
+/* Sort Bar */
+.sort-bar-glass {
+  display: flex; padding: 20rpx 32rpx; background: #fff;
+  border-bottom: 1px solid #f8fafc;
 }
-.product-img-wrap { position: relative; width: 100%; height: 320rpx; }
-.product-img { width: 100%; height: 100%; }
-.product-info { padding: 12rpx 16rpx 16rpx; }
-.product-name { font-size: 26rpx; font-weight: 500; line-height: 1.4; }
-.load-status { text-align: center; padding: 24rpx; }
+.sort-item {
+  margin-right: 48rpx; position: relative; padding: 10rpx 0;
+}
+.sort-item text { font-size: 24rpx; color: #64748b; font-weight: 700; }
+.sort-item.active text { color: #3b82f6; }
+.s-dot {
+  position: absolute; bottom: -4rpx; left: 50%; transform: translateX(-50%);
+  width: 6rpx; height: 6rpx; background: #3b82f6; border-radius: 50%;
+}
+
+/* Results */
+.result-list { padding: 32rpx; display: flex; flex-wrap: wrap; gap: 24rpx; }
+.result-card-glass {
+  width: calc(50% - 12rpx); background: #fff; border-radius: 36rpx;
+  overflow: hidden; border: 1px solid #f1f5f9;
+  box-shadow: 0 10rpx 30rpx rgba(0,0,0,0.02);
+}
+.p-img-box { position: relative; width: 100%; height: 320rpx; }
+.p-img { width: 100%; height: 100%; }
+.stock-tag {
+  position: absolute; top: 16rpx; left: 16rpx; background: rgba(245, 158, 11, 0.9);
+  color: #fff; font-size: 18rpx; padding: 4rpx 12rpx; border-radius: 10rpx; font-weight: 800;
+}
+.sold-overlay {
+  position: absolute; inset: 0; background: rgba(0,0,0,0.3);
+  display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px);
+}
+.sold-overlay text { color: #fff; font-size: 24rpx; font-weight: 900; border: 2rpx solid #fff; padding: 8rpx 20rpx; border-radius: 10rpx; transform: rotate(-15deg); }
+
+.p-info-box { padding: 20rpx; }
+.p-name { font-size: 26rpx; font-weight: 700; color: #334155; display: block; height: 72rpx; line-height: 1.4; overflow: hidden; }
+.p-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 16rpx; }
+.price-row { display: flex; align-items: baseline; }
+.p-sym { font-size: 20rpx; color: #1e293b; font-weight: 800; }
+.p-val { font-size: 32rpx; color: #1e293b; font-weight: 800; }
+.p-sales { font-size: 20rpx; color: #94a3b8; font-weight: 600; }
+
+.empty-state-glass { padding-top: 200rpx; display: flex; flex-direction: column; align-items: center; }
+.e-icon { font-size: 100rpx; opacity: 0.1; }
+.e-text { font-size: 24rpx; color: #94a3b8; margin-top: 20rpx; font-weight: 600; }
+
+.load-more-tip { text-align: center; padding: 40rpx 0; }
+.load-more-tip text { font-size: 22rpx; color: #cbd5e1; font-weight: 600; }
+
+.bottom-spacer { height: 100rpx; }
+.mt-xl { margin-top: 40rpx; }
 </style>

@@ -1,42 +1,102 @@
 <template>
   <view class="member-page">
-    <!-- VIP Card -->
-    <view class="vip-card" v-if="membership">
-      <view class="vip-top">
-        <text class="vip-emoji">{{ tierEmoji }}</text>
-        <view>
-          <text class="vip-tier">{{ membership.tier_name || tierLabel }}</text>
-          <text class="vip-points">积分: {{ membership.points || 0 }}</text>
+    <view class="nav-space" :style="{ height: statusBarHeight + 'px' }"></view>
+
+    <!-- Premium VIP Card -->
+    <view class="vip-container" v-if="membership">
+      <view class="vip-card-glass">
+        <view class="card-bg-glow"></view>
+        <view class="card-header">
+          <view class="left">
+            <text class="tier-icon">{{ tierEmoji }}</text>
+            <view class="tier-info">
+              <text class="tier-name">{{ membership.tier_name || tierLabel }}</text>
+              <text class="member-id">NO. {{ (10000 + (membership.id || 888)).toString().slice(1) }}</text>
+            </view>
+          </view>
+          <view class="points-badge">
+            <text class="p-val">{{ membership.points || 0 }}</text>
+            <text class="p-lab">可用积分</text>
+          </view>
         </view>
-      </view>
-      <view class="vip-progress">
-        <view class="progress-bar">
-          <view class="progress-fill" :style="{ width: progressPercent + '%' }"></view>
+
+        <view class="card-body">
+          <view class="growth-box">
+            <view class="progress-bar-wrap">
+              <view class="progress-fill" :style="{ width: progressPercent + '%' }">
+                <view class="fill-light"></view>
+              </view>
+            </view>
+            <view class="progress-details">
+              <text class="cur-val">季度消费 ¥{{ (membership.quarter_spend || 0).toFixed(0) }}</text>
+              <text class="next-val" v-if="nextThreshold">距离升级还需 ¥{{ (nextThreshold - (membership.quarter_spend || 0)).toFixed(0) }}</text>
+              <text class="next-val" v-else>已登顶顶级会员</text>
+            </view>
+          </view>
         </view>
-        <text class="progress-text text-sm">
-          季度消费 ¥{{ (membership.quarter_spend || 0).toFixed(0) }}
-          <text v-if="nextThreshold"> / ¥{{ nextThreshold.toFixed(0) }}</text>
-        </text>
       </view>
     </view>
 
-    <!-- Tier Comparison -->
-    <view class="card" v-if="tiers.length">
-      <text class="text-bold text-lg mb-md" style="display:block;">📊 等级权益</text>
-      <view class="tier-grid">
-        <view v-for="t in tiers" :key="t.id" class="tier-card" :class="{ 'tier-current': t.code === membership?.tier }">
-          <text class="tier-emoji">{{ getTierEmoji(t.level) }}</text>
-          <text class="tier-name">{{ t.name }}</text>
-          <text class="tier-threshold text-sm text-secondary">¥{{ t.quarter_spend_threshold }} / 季度</text>
+    <!-- Benefits Section -->
+    <view class="section-wrap" v-if="tiers.length">
+      <view class="section-title">
+        <text class="t-bar"></text>
+        <text>等级特权体系</text>
+      </view>
+
+      <view class="tier-scroll-wrap">
+        <scroll-view scroll-x class="tier-scroll" show-scrollbar="false">
+          <view 
+            v-for="t in sortedTiers" 
+            :key="t.id" 
+            class="tier-glass-card" 
+            :class="{ active: t.code === membership?.tier }"
+          >
+            <view class="t-head">
+              <text class="t-emoji">{{ getTierEmoji(t.level) }}</text>
+              <text class="t-name">{{ t.name }}</text>
+            </view>
+            <view class="t-divider"></view>
+            <view class="t-perks">
+              <text class="p-item">· 无人机优先配送</text>
+              <text class="p-item">· 积分{{ t.level > 1 ? t.level : '1.0' }}倍增长</text>
+              <text class="p-item">· 专属客服直连</text>
+            </view>
+            <view class="t-foot">
+              <text>季度门槛 ¥{{ t.quarter_spend_threshold }}</text>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+    </view>
+
+    <!-- Point Missions (Placeholder for more content) -->
+    <view class="section-wrap">
+      <view class="section-title">
+        <text class="t-bar"></text>
+        <text>积分加速任务</text>
+      </view>
+      <view class="mission-card-list">
+        <view class="mission-item-glass">
+          <view class="m-icon">🎯</view>
+          <view class="m-content">
+            <text class="m-title">每日签送点</text>
+            <text class="m-desc">活跃用户专属，最高领50分</text>
+          </view>
+          <view class="m-btn">去完成</view>
+        </view>
+        <view class="mission-item-glass mt-sm">
+          <view class="m-icon">🛒</view>
+          <view class="m-content">
+            <text class="m-title">购物返还</text>
+            <text class="m-desc">每满 ¥100 返 10 积分</text>
+          </view>
+          <view class="m-status">进行中</view>
         </view>
       </view>
     </view>
 
-    <!-- Skeleton -->
-    <view class="page-container" v-if="!membership">
-      <view class="skeleton" style="width:100%;height:240rpx;border-radius:24rpx;margin-bottom:24rpx;"></view>
-      <view class="skeleton" style="width:100%;height:300rpx;border-radius:16rpx;"></view>
-    </view>
+    <view class="page-bottom-spacer"></view>
   </view>
 </template>
 
@@ -46,10 +106,11 @@ import { request } from '../../utils/request'
 
 const membership = ref<any>(null)
 const tiers = ref<any[]>([])
+const statusBarHeight = ref(44)
 
 const tierEmojis: Record<number, string> = { 1: '🥉', 2: '🥈', 3: '🥇', 4: '💎' }
 const tierLabels: Record<string, string> = {
-  tier_1: '普通会员', tier_2: '银卡会员', tier_3: '金卡会员', tier_4: '钻石会员',
+  tier_1: '白银会员', tier_2: '黄金会员', tier_3: '铂金会员', tier_4: '钻石会员',
 }
 
 const tierEmoji = computed(() => {
@@ -57,7 +118,11 @@ const tierEmoji = computed(() => {
   return tierEmojis[level] || '🥉'
 })
 
-const tierLabel = computed(() => tierLabels[membership.value?.tier] || '普通会员')
+const tierLabel = computed(() => tierLabels[membership.value?.tier] || '白银会员')
+
+const sortedTiers = computed(() => {
+  return [...tiers.value].sort((a, b) => a.level - b.level)
+})
 
 const nextThreshold = computed(() => {
   if (!membership.value || !tiers.value.length) return null
@@ -75,6 +140,7 @@ const progressPercent = computed(() => {
 function getTierEmoji(level: number) { return tierEmojis[level] || '🥉' }
 
 onMounted(async () => {
+  uni.getSystemInfo({ success: (i: any) => { statusBarHeight.value = i.statusBarHeight || 44 } })
   try {
     const [mRes, tRes] = await Promise.all([
       request({ url: '/memberships/me' }),
@@ -87,38 +153,106 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.member-page { min-height: 100vh; background: var(--color-bg); padding: 16rpx; }
-
-.vip-card {
-  background: linear-gradient(135deg, #2C3E50 0%, #4A6741 50%, #C8A165 100%);
-  border-radius: 24rpx; padding: 40rpx 32rpx;
-  color: #FFF; margin-bottom: 24rpx;
-  box-shadow: 0 8rpx 40rpx rgba(44, 62, 80, 0.3);
+.member-page {
+  min-height: 100vh;
+  background: #f8fafc;
 }
-.vip-top { display: flex; align-items: center; margin-bottom: 24rpx; }
-.vip-emoji { font-size: 56rpx; margin-right: 20rpx; }
-.vip-tier { display: block; font-size: 34rpx; font-weight: 700; }
-.vip-points { display: block; font-size: 24rpx; color: rgba(255,255,255,0.8); margin-top: 4rpx; }
 
-.progress-bar {
-  height: 12rpx; background: rgba(255,255,255,0.2);
+.vip-container { padding: 40rpx 32rpx; }
+.vip-card-glass {
+  position: relative;
+  height: 380rpx;
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  border-radius: 44rpx;
+  padding: 48rpx;
+  overflow: hidden;
+  box-shadow: 0 40rpx 80rpx rgba(30, 41, 59, 0.2);
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.card-bg-glow {
+  position: absolute; top: -100rpx; right: -100rpx;
+  width: 400rpx; height: 400rpx;
+  background: radial-gradient(circle, rgba(200, 161, 101, 0.15) 0%, transparent 70%);
+  z-index: 1;
+}
+
+.card-header { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; }
+.card-header .left { display: flex; align-items: center; gap: 24rpx; }
+.tier-icon { font-size: 80rpx; }
+.tier-name { font-size: 40rpx; font-weight: 800; color: #fff; display: block; }
+.member-id { font-size: 20rpx; color: rgba(255,255,255,0.4); margin-top: 8rpx; display: block; font-family: monospace; }
+
+.points-badge { text-align: right; }
+.p-val { font-size: 48rpx; font-weight: 800; color: #fbbf24; display: block; }
+.p-lab { font-size: 20rpx; color: rgba(255,255,255,0.5); font-weight: 700; margin-top: 4rpx; display: block; }
+
+.card-body { position: relative; z-index: 2; }
+.progress-bar-wrap {
+  height: 12rpx; background: rgba(255,255,255,0.1);
   border-radius: 6rpx; overflow: hidden;
 }
 .progress-fill {
-  height: 100%; background: linear-gradient(90deg, #C8A165, #E8D5A8);
-  border-radius: 6rpx; transition: width 0.5s ease;
+  height: 100%; height: 100%;
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+  border-radius: 6rpx; position: relative;
+  transition: width 0.8s ease-out;
 }
-.progress-text { display: block; margin-top: 8rpx; color: rgba(255,255,255,0.7); }
+.fill-light {
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  animation: move-light 3s infinite linear;
+}
+@keyframes move-light {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
 
-.tier-grid { display: flex; gap: 12rpx; }
-.tier-card {
-  flex: 1; display: flex; flex-direction: column;
-  align-items: center; padding: 20rpx 8rpx;
-  background: var(--color-bg); border-radius: 16rpx;
-  border: 2rpx solid transparent;
+.progress-details { display: flex; justify-content: space-between; margin-top: 16rpx; }
+.cur-val { font-size: 22rpx; color: #fff; font-weight: 600; }
+.next-val { font-size: 22rpx; color: rgba(255,255,255,0.4); font-weight: 500; }
+
+/* Sections */
+.section-wrap { padding: 40rpx 32rpx 0; }
+.section-title { display: flex; align-items: center; gap: 16rpx; margin-bottom: 30rpx; }
+.t-bar { width: 8rpx; height: 32rpx; background: #3b82f6; border-radius: 4rpx; }
+.section-title text { font-size: 32rpx; font-weight: 800; color: #1e293b; }
+
+.tier-scroll-wrap { margin: 0 -32rpx; }
+.tier-scroll { white-space: nowrap; padding: 0 32rpx 30rpx; }
+.tier-glass-card {
+  display: inline-block; width: 340rpx; background: #fff;
+  border-radius: 32rpx; padding: 32rpx; margin-right: 24rpx;
+  box-shadow: 0 10rpx 30rpx rgba(0,0,0,0.02);
+  border: 1px solid #f1f5f9; vertical-align: top;
+  transition: all 0.3s;
 }
-.tier-current { border-color: var(--color-accent); background: #FFFBF0; }
-.tier-emoji { font-size: 40rpx; margin-bottom: 8rpx; }
-.tier-name { font-size: 24rpx; font-weight: 600; }
-.tier-threshold { margin-top: 4rpx; }
+.tier-glass-card.active { border-color: #fbbf24; background: #fffcf0; transform: translateY(-10rpx); }
+
+.t-head { display: flex; align-items: center; gap: 20rpx; }
+.t-emoji { font-size: 40rpx; }
+.t-name { font-size: 28rpx; font-weight: 800; color: #1e293b; }
+.t-divider { height: 1px; background: #f1f5f9; margin: 24rpx 0; }
+.t-perks { display: flex; flex-direction: column; gap: 12rpx; }
+.p-item { font-size: 22rpx; color: #64748b; font-weight: 500; }
+.t-foot { margin-top: 30rpx; font-size: 20rpx; color: #94a3b8; font-weight: 700; }
+
+/* Missions */
+.mission-card-list { padding-bottom: 40rpx; }
+.mission-item-glass {
+  background: white; border-radius: 28rpx; padding: 32rpx;
+  display: flex; align-items: center; gap: 24rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.01); border: 1px solid #f8fafc;
+}
+.m-icon { font-size: 48rpx; }
+.m-content { flex: 1; }
+.m-title { font-size: 28rpx; font-weight: 800; color: #334155; display: block; }
+.m-desc { font-size: 22rpx; color: #94a3b8; margin-top: 4rpx; display: block; }
+.m-btn {
+  padding: 12rpx 28rpx; background: #eff6ff; color: #3b82f6; 
+  font-size: 22rpx; font-weight: 800; border-radius: 30rpx;
+}
+.m-status { font-size: 22rpx; color: #cbd5e1; font-weight: 700; padding: 0 20rpx; }
+
+.mt-sm { margin-top: 20rpx; }
+.page-bottom-spacer { height: 100rpx; }
 </style>
