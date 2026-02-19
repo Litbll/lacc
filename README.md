@@ -80,8 +80,14 @@
 ```
 low-altitude-cold-chain/
 ├── 📁 .codebuddy/              # CodeBuddy 配置文件
-├── 📁 app/                     # 新版后端核心 (FastAPI Refactored)
-│   ├── api/                    #   API 路由模块
+├── 📁 app/                     # 后端核心 (FastAPI) - 原 legacy-app
+│   ├── api/                    #   RESTful API 路由
+│   ├── core/                   #   核心配置 (Config, Security, RBAC)
+│   ├── db/                     #   数据库模型 (SQLAlchemy)
+│   ├── services/               #   业务逻辑层
+│   ├── realtime/               #   WebSocket 实时通信
+│   ├── static/                 #   静态资源文件
+│   ├── Dockerfile              #   后端镜像构建文件
 │   └── main.py                 #   应用入口
 ├── 📁 db/                      # 数据库初始化
 │   └── schema.mysql.sql        #   MySQL 初始化脚本
@@ -93,14 +99,6 @@ low-altitude-cold-chain/
 │   └── consumer-app/           #   C端用户应用 (Vue 3 Mobile)
 ├── 📁 infrastructure/          # 基础设施编排
 │   └── docker-compose.yml      #   Docker Compose 核心编排文件
-├── 📁 legacy-app/              # 旧版单体后端 (目前的主入口)
-│   ├── api/                    #   RESTful API 路由
-│   ├── core/                   #   核心配置 (Config, Security, RBAC)
-│   ├── db/                     #   数据库模型 (SQLAlchemy)
-│   ├── services/               #   业务逻辑层
-│   ├── realtime/               #   WebSocket 实时通信
-│   ├── static/                 #   静态资源文件
-│   └── main.py                 #   主程序入口
 ├── 📁 scripts/                 # 运维辅助脚本
 └── 📁 services/                # 微服务模块 (混合语言架构)
     ├── ☕ Java Services
