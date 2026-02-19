@@ -79,23 +79,40 @@
 
 ```
 low-altitude-cold-chain/
-├── 📁 infrastructure/          # Docker Compose 编排文件
-├── 📁 legacy-app/              # FastAPI 单体后端（主入口）
-│   ├── api/                   #   路由层（RESTful API）
-│   ├── services/              #   业务逻辑层
-│   ├── app/core/              #   配置、安全、RBAC
-│   └── app/db/                #   数据库模型 & 连接
-├── 📁 services/                # Java/Python 微服务骨架
-│   ├── gateway-service/       #   API 网关
-│   ├── order-service/         #   订单服务
-│   ├── inventory-service/     #   库存服务
-│   ├── payment-service/       #   支付服务
-│   └── ...                    #   更多微服务
-├── 📁 frontend/
-│   ├── admin-web/             # 📊 管理后台（Vue 3 + Vite）
-├── 📁 db/
-│   └── schema.mysql.sql       # 数据库初始化脚本
-└── 📁 scripts/                 # 辅助脚本
+├── 📁 .codebuddy/              # CodeBuddy 配置文件
+├── 📁 app/                     # 新版后端核心 (FastAPI Refactored)
+│   ├── api/                    #   API 路由模块
+│   └── main.py                 #   应用入口
+├── 📁 db/                      # 数据库初始化
+│   └── schema.mysql.sql        #   MySQL 初始化脚本
+├── 📁 docs/                    # 项目文档
+│   ├── ARCHITECTURE_HYBRID.md  #   混合架构说明
+│   └── DEPLOY_*.md             #   部署文档
+├── 📁 frontend/                # 前端工程
+│   ├── admin-web/              #   管理后台 (Vue 3 + Vite + Element Plus)
+│   └── consumer-app/           #   C端用户应用 (Vue 3 Mobile)
+├── 📁 infrastructure/          # 基础设施编排
+│   └── docker-compose.yml      #   Docker Compose 核心编排文件
+├── 📁 legacy-app/              # 旧版单体后端 (目前的主入口)
+│   ├── api/                    #   RESTful API 路由
+│   ├── core/                   #   核心配置 (Config, Security, RBAC)
+│   ├── db/                     #   数据库模型 (SQLAlchemy)
+│   ├── services/               #   业务逻辑层
+│   ├── realtime/               #   WebSocket 实时通信
+│   ├── static/                 #   静态资源文件
+│   └── main.py                 #   主程序入口
+├── 📁 scripts/                 # 运维辅助脚本
+└── 📁 services/                # 微服务模块 (混合语言架构)
+    ├── ☕ Java Services
+    │   ├── auth-service/       #   认证服务
+    │   ├── gateway-service/    #   API 网关 (Spring Cloud Gateway)
+    │   ├── inventory-service/  #   库存服务
+    │   ├── order-service/      #   订单服务
+    │   └── payment-service/    #   支付服务
+    └── 🐍 Python Services
+        ├── analytics-service-python/ # 数据分析服务
+        ├── iot-service-python/       # IoT 设备监控服务
+        └── route-service-python/     # 航线规划服务
 ```
 
 ---
