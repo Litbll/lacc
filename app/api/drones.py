@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.db.session import get_db
 from app.db.tables import drone_telemetry, drones, orders
-from app.schemas.drone import DroneCreate, DroneUpdate, TelemetryCreate
+from app.schemas.drone import DroneCreate, DroneUpdate, TelemetryCreate, ManualDispatch
 from app.core.rbac import require_permissions
 from app.services.cold_chain_service import check_temperature
 from app.realtime.manager import drone_hub, order_hub
@@ -153,3 +153,88 @@ async def list_telemetry(
         .limit(50)
     )
     return {"ok": True, "data": jsonable_encoder(result.mappings().all())}
+
+
+@router.post("/{drone_id}/manual-dispatch")
+async def manual_dispatch(
+    drone_id: int,
+    payload: ManualDispatch,
+    conn: AsyncConnection = Depends(get_db),
+    _ctx=Depends(require_permissions(["drone:update"])),
+) -> dict:
+    # 1. Verify drone exists
+    result = await conn.execute(select(drones).where(drones.c.id == drone_id))
+    drone = result.mappings().first()
+    if not drone:
+        raise HTTPException(status_code=404, detail="Drone not found")
+
+    # 2. Create a "Manual Mission" order
+    now = datetime.utcnow()
+    order_no = f"MANUAL_{drone_id}_{int(now.timestamp())}"
+
+    manual_order = {
+        "order_no": order_no,
+        "user_id": 1,  # System/Admin user
+        "drone_id": drone_id,
+        "status": "dispatched",
+        "cold_chain_type": "none",
+        "payment_method": "offline",
+        "delivery_fee": 0,
+        "discount_amount": 0,
+        "total_price": 0,
+        "ship_name": "Manual Mission",
+        "ship_phone": "000000",
+        "ship_city": "N/A",
+        "ship_district": "N/A",
+        "ship_detail": "Manual Target",
+        "ship_lat": payload.lat,
+        "ship_lng": payload.lng,
+        "created_at": now,
+        "updated_at": now,
+    }
+
+    order_res = await conn.execute(insert(orders).values(**manual_order))
+    order_id = int(order_res.lastrowid)
+
+    # 3. Create route
+    from app.services.route_service import upsert_route
+    route_data = await upsert_route(
+        conn,
+        order_id=order_id,
+        drone_id=drone_id,
+        start_lat=drone["lat"] or payload.lat,
+        start_lng=drone["lng"] or payload.lng,
+        dest_lat=payload.lat,
+        dest_lng=payload.lng,
+        cold_chain_type="none"
+    )
+
+    # 4. Update drone
+    update_vals = {
+        "status": "in_flight",
+        "updated_at": now
+    }
+    if payload.altitude_m is not None:
+        update_vals["altitude_m"] = payload.altitude_m
+    if payload.speed_mps is not None:
+        update_vals["speed_mps"] = payload.speed_mps
+
+    await conn.execute(update(drones).where(drones.c.id == drone_id).values(**update_vals))
+
+    # 5. Broadcast via WebSocket
+    await order_hub.broadcast(
+        "orders",
+        {
+            "type": "order_event",
+            "summary": f"无人机 {drone['drone_code']} 已手动指派至目标坐标 ({payload.lat}, {payload.lng})"
+        }
+    )
+
+    return {
+        "ok": True,
+        "data": {
+            "order_id": order_id,
+            "route_id": route_data["id"],
+            "drone_code": drone["drone_code"]
+        }
+    }

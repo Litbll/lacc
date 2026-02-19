@@ -32,27 +32,41 @@ async def assign_drone_for_order(
     *,
     start_lat: float,
     start_lng: float,
-    min_battery_pct: int = 20,
+    min_battery_pct: int = 30,  # Increased safety threshold
 ) -> dict | None:
+    # 1. Fetch available drones with sufficient battery and physical coordinates
     result = await conn.execute(
         select(drones)
-        .where(drones.c.status == "idle", drones.c.battery_pct >= min_battery_pct)
+        .where(
+            drones.c.status == "idle", 
+            drones.c.battery_pct >= min_battery_pct,
+            drones.c.lat.is_not(None),
+            drones.c.lng.is_not(None)
+        )
         .with_for_update()
     )
     candidates = [dict(r) for r in result.mappings().all()]
     if not candidates:
         return None
 
-    def score(d: dict) -> float:
+    def calculate_cost(d: dict) -> float:
+        # Distance cost (normalized meters)
+        dist_m = haversine_m(float(d["lat"]), float(d["lng"]), start_lat, start_lng)
+        
+        # Battery penalty: Higher penalty for lower battery to preserve high-charge drones
+        # Using a non-linear penalty to favor drones with 80%+ battery
         battery = float(d.get("battery_pct") or 0)
-        if d.get("lat") is None or d.get("lng") is None:
-            distance_m = 0.0
-        else:
-            distance_m = haversine_m(float(d["lat"]), float(d["lng"]), start_lat, start_lng)
-        battery_penalty = (100.0 - battery) * 120.0
-        return distance_m + battery_penalty
+        battery_shortfall = max(0, 100.0 - battery)
+        # Power of 1.5 makes the cost grow faster as battery drops
+        battery_penalty = (battery_shortfall ** 1.5) * 50.0 
+        
+        # Total cost = distance + normalized battery weight
+        return dist_m + battery_penalty
 
-    selected = sorted(candidates, key=score)[0]
+    # Sort by cost and select the global best
+    candidates.sort(key=calculate_cost)
+    selected = candidates[0]
+    
     await conn.execute(
         update(drones)
         .where(drones.c.id == selected["id"])

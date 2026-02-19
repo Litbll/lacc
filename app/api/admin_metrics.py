@@ -342,12 +342,13 @@ async def metrics(
     ]
 
                                                                                       
-    last_2h_start = now - timedelta(hours=2)
+    # Updated to 24h for better density and "light & shadow" effect
+    last_24h_start = now - timedelta(hours=24)
     heat_result = await conn.execute(
         select(orders.c.ship_lat, orders.c.ship_lng)
-        .where(orders.c.created_at >= last_2h_start)
+        .where(orders.c.created_at >= last_24h_start)
         .order_by(desc(orders.c.created_at))
-        .limit(300)
+        .limit(1000)
     )
     order_heat_points = [
         {"lat": float(r["ship_lat"]), "lng": float(r["ship_lng"])} for r in heat_result.mappings().all()

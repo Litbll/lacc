@@ -1,6 +1,6 @@
 let BASE_URL = '/api/v1'
 // #ifdef MP-WEIXIN
-BASE_URL = 'http://192.168.0.106:8000/api/v1'
+BASE_URL = 'http://10.184.241.86:8000/api/v1'
 // #endif
 
 interface RequestOptions {

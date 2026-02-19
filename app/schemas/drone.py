@@ -68,3 +68,10 @@ class TelemetryOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class ManualDispatch(BaseModel):
+    lat: float
+    lng: float
+    altitude_m: float | None = Field(default=None, description="Optional target altitude")
+    speed_mps: float | None = Field(default=None, description="Optional target speed")

@@ -599,3 +599,15 @@ procurement_receipt_items = Table(
     Column("expected_qty", Integer, nullable=False),
     Column("actual_qty", Integer, nullable=False),
 )
+
+geofences = Table(
+    "geofences",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("name", String(128), nullable=False),
+    Column("fence_type", String(32), nullable=False, default="forbidden"),  # forbidden, restricted
+    Column("geometry_json", Text, nullable=False),  # GeoJSON or list of points
+    Column("is_active", Boolean, nullable=False, default=True),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)

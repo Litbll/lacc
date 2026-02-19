@@ -30,4 +30,8 @@ export const dronesApi = {
     const resp = await http.post<ApiEnvelope<Drone>>('/api/v1/drones', payload)
     return resp.data.data
   },
+  async manualDispatch(id: number, payload: { lat: number; lng: number }): Promise<any> {
+    const resp = await http.post<ApiEnvelope<any>>(`/api/v1/drones/${id}/manual-dispatch`, payload)
+    return resp.data.data
+  },
 }
