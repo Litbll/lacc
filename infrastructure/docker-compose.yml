@@ -59,7 +59,7 @@ services:
       MINIO_SECURE: "${MINIO_SECURE:-false}"
       MINIO_PUBLIC_BUCKET: "${MINIO_PUBLIC_BUCKET:-lacc-public}"
       MINIO_PRIVATE_BUCKET: "${MINIO_PRIVATE_BUCKET:-lacc-private}"
-      # 返回给前端的公开访问基址（浏览器/小程序可直连）
+      # 返回给前端的公开访问基址（浏览器可直连）
       MINIO_PUBLIC_BASE_URL: "${MINIO_PUBLIC_BASE_URL:-http://localhost:9000}"
     depends_on:
       mysql:

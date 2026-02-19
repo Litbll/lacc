@@ -154,6 +154,13 @@ async def create_order(
                 [{"order_id": order_id, **item} for item in built_items]
             )
         )
+        # Lock Inventory (Deduct immediately)
+        for item in built_items:
+            await conn.execute(
+                update(products)
+                .where(products.c.id == item["product_id"])
+                .values(stock=products.c.stock - item["quantity"])
+            )
 
     if coupon_issue is not None:
         await conn.execute(

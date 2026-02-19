@@ -304,12 +304,66 @@ async def _flight_sim_loop() -> None:
         await asyncio.sleep(interval)
 
 
+async def _expire_orders_loop() -> None:
+    interval = 60
+    while True:
+        try:
+            async with engine.begin() as conn:
+                # Find expired orders (created > 20 mins ago and still 'created')
+                threshold = datetime.utcnow() - timedelta(minutes=20)
+                expired_result = await conn.execute(
+                    select(orders.c.id, orders.c.order_no)
+                    .where(orders.c.status == "created", orders.c.created_at < threshold)
+                )
+                expired_orders = expired_result.mappings().all()
+
+                for order in expired_orders:
+                    order_id = order["id"]
+                    # 1. Restore Stock
+                    items_result = await conn.execute(
+                        select(order_items.c.product_id, order_items.c.quantity)
+                        .where(order_items.c.order_id == order_id)
+                    )
+                    items = items_result.mappings().all()
+                    for item in items:
+                        await conn.execute(
+                            update(products)
+                            .where(products.c.id == item["product_id"])
+                            .values(stock=products.c.stock + item["quantity"])
+                        )
+                    
+                    # 2. Update Status
+                    await conn.execute(
+                        update(orders)
+                        .where(orders.c.id == order_id)
+                        .values(status="cancelled", updated_at=datetime.utcnow())
+                    )
+
+                    # 3. Broadcast
+                    await order_hub.broadcast(
+                        str(order_id),
+                        {"type": "status_update", "order_id": order_id, "status": "cancelled", "reason": "timeout"},
+                    )
+                    # Use blocking log or print for debug if needed, but here just broadcast
+                    print(f"Order {order['order_no']} expired and cancelled.")
+
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            print(f"Error in expire loop: {e}")
+        await asyncio.sleep(interval)
+
+
 def start_background_tasks(app) -> None:
     tasks: list[asyncio.Task] = []
     if settings.auto_dispatch_enabled:
         tasks.append(asyncio.create_task(_auto_dispatch_loop()))
     if settings.flight_simulation_enabled:
         tasks.append(asyncio.create_task(_flight_sim_loop()))
+    
+    # Always run expiration loop
+    tasks.append(asyncio.create_task(_expire_orders_loop()))
+    
     app.state.background_tasks = tasks
 
 

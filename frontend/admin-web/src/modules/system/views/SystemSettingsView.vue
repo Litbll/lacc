@@ -127,7 +127,7 @@ onMounted(loadConfig)
       </div>
 
       <div class="hint">
-        保存后请刷新小程序端或重新拉取配置。
+        保存后请刷新客户端或重新拉取配置。
       </div>
     </el-card>
   </div>
