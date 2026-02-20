@@ -34,7 +34,6 @@ public class InventoryService {
     private final ProductCategoryMapper categoryMapper;
     private final DeliveryPointMapper deliveryPointMapper;
 
-    
     private static final Map<String, double[]> COLD_CHAIN_TEMP_RANGES = Map.of(
             "frozen", new double[] { -25, -15 },
             "chilled", new double[] { 0, 8 },
@@ -54,6 +53,13 @@ public class InventoryService {
                 .collect(Collectors.toList());
     }
 
+    public List<InventoryDto.ProductResponse> getPromotionalProducts() {
+        return productMapper.selectList(
+                new LambdaQueryWrapper<Product>().eq(Product::getIsPromotion, true)).stream()
+                .map(this::toProductResponse)
+                .collect(Collectors.toList());
+    }
+
     public InventoryDto.ProductResponse getProductDetails(Long id) {
         Product product = productMapper.selectById(id);
         if (product == null) {
@@ -64,7 +70,7 @@ public class InventoryService {
 
     @Transactional
     public void inbound(InventoryDto.InboundRequest request) {
-        
+
         validateColdChainCompatibility(request.getDeliveryPointId(), request.getProductId());
 
         DeliveryPointInventory inventory = getOrCreateInventory(request.getDeliveryPointId(), request.getProductId());
@@ -138,16 +144,13 @@ public class InventoryService {
 
     @Transactional
     public void deductStock(InventoryDto.StockDeductRequest request) {
-        
+
         DeliveryPointInventory inventory = lockInventory(request.getDeliveryPointId(), request.getProductId());
 
         if (inventory.getAvailable() < request.getQuantity()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Insufficient available stock");
         }
 
-        
-        
-        
         inventory.setOnHand(inventory.getOnHand() - request.getQuantity());
         inventoryMapper.updateById(inventory);
 
@@ -174,9 +177,6 @@ public class InventoryService {
                 .sum();
     }
 
-    
-
-
     public List<InventoryDto.InventoryResponse> getInventoryByPoint(Integer deliveryPointId) {
         List<DeliveryPointInventory> list = inventoryMapper.selectList(
                 new LambdaQueryWrapper<DeliveryPointInventory>()
@@ -192,9 +192,6 @@ public class InventoryService {
                     .build();
         }).collect(Collectors.toList());
     }
-
-    
-
 
     public IPage<InventoryDto.FlowResponse> getFlows(Integer deliveryPointId, Long productId,
             int page, int size) {
@@ -242,7 +239,7 @@ public class InventoryService {
                     .reserved(0)
                     .build();
             inventoryMapper.insert(inventory);
-            
+
             inventory = inventoryMapper.selectForUpdate(pointId, productId);
         }
         return inventory;
@@ -262,9 +259,6 @@ public class InventoryService {
         flowMapper.insert(flow);
     }
 
-    
-
-
     private void validateColdChainCompatibility(Integer deliveryPointId, Long productId) {
         Product product = productMapper.selectById(productId);
         if (product == null) {
@@ -277,14 +271,13 @@ public class InventoryService {
 
         String coldChainType = product.getColdChainType();
         if (coldChainType == null || !COLD_CHAIN_TEMP_RANGES.containsKey(coldChainType)) {
-            return; 
+            return;
         }
 
         double[] required = COLD_CHAIN_TEMP_RANGES.get(coldChainType);
         double pointMin = point.getTemperatureMin();
         double pointMax = point.getTemperatureMax();
 
-        
         if (pointMax < required[0] || pointMin > required[1]) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     String.format("冷链类型不兼容：商品要求 %s (%.0f~%.0f°C)，配送点温区 %.0f~%.0f°C",
@@ -308,6 +301,8 @@ public class InventoryService {
                 .price(product.getPrice())
                 .stock(getTotalStock(product.getId()))
                 .coldChainType(product.getColdChainType())
+                .promotionPrice(product.getPromotionPrice())
+                .isPromotion(product.getIsPromotion())
                 .build();
     }
 }

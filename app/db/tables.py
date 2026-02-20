@@ -189,6 +189,7 @@ products = Table(
     Column("sales_amount", Float, nullable=False),
     Column("description", Text, nullable=False),
     Column("image_url", String(255), nullable=True),
+    Column("weight", Float, nullable=False, default=0.5),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
@@ -299,6 +300,7 @@ orders = Table(
     Column("ship_detail", String(255), nullable=False),
     Column("ship_lat", Float, nullable=False),
     Column("ship_lng", Float, nullable=False),
+    Column("proof_photo_url", String(255), nullable=True),
     Column("confirmed_at", DateTime, nullable=True),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),

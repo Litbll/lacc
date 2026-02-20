@@ -127,9 +127,19 @@ function updateMapElements() {
       const marker = new AMapLib.Marker({
         position: pos,
         content: `
-          <div class="drone-marker ${drone.status}">
-            <div class="marker-pulse"></div>
-            <div class="marker-icon">🚁</div>
+          <div class="drone-marker-custom ${drone.status}">
+            <div class="marker-glow"></div>
+            <div class="minimalist-drone">
+              <svg viewBox="0 0 100 100" class="drone-svg">
+                <circle cx="50" cy="50" r="15" class="drone-hub" />
+                <line x1="20" y1="20" x2="80" y2="80" class="drone-arm" />
+                <line x1="80" y1="20" x2="20" y2="80" class="drone-arm" />
+                <circle cx="20" cy="20" r="8" class="drone-rotor" />
+                <circle cx="80" cy="20" r="8" class="drone-rotor" />
+                <circle cx="20" cy="80" r="8" class="drone-rotor" />
+                <circle cx="80" cy="80" r="8" class="drone-rotor" />
+              </svg>
+            </div>
           </div>
         `,
         offset: new AMapLib.Pixel(-15, -15),
@@ -433,39 +443,80 @@ onBeforeUnmount(() => {
 }
 
 // --- Marker Styles ---
-:deep(.drone-marker) {
-  width: 30px;
-  height: 30px;
-  background: rgba(15, 23, 42, 0.9);
-  border: 2px solid #38bdf8;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-
-  &:hover { transform: scale(1.2); }
-
-  &.in_flight { border-color: #10b981; .marker-pulse { background: #10b981; } }
-  &.low_battery { border-color: #ef4444; .marker-pulse { background: #ef4444; } }
-
-  .marker-pulse {
-    position: absolute;
-    inset: -4px;
+:deep(.drone-marker-custom) {
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+  
+  .marker-glow {
+    position: absolute; inset: 0;
+    background: rgba(56, 189, 248, 0.3);
     border-radius: 50%;
-    background: #38bdf8;
-    opacity: 0.2;
-    z-index: -1;
+    filter: blur(6px);
     animation: marker-pulse 2s infinite;
+  }
+  
+  .minimalist-drone {
+    width: 100%; height: 100%;
+    z-index: 2;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .drone-svg {
+    width: 32px; height: 32px;
+    stroke: #38bdf8;
+    stroke-width: 6;
+    fill: none;
+    filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.8));
+    
+    .drone-hub { fill: #38bdf8; stroke: none; }
+    .drone-rotor { fill: rgba(15, 23, 42, 0.9); stroke-width: 4; }
+  }
+
+  /* White - Preparing/Idle */
+  &.idle, &.ready { 
+    .marker-glow { background: rgba(255, 255, 255, 0.4); } 
+    .drone-svg { 
+      stroke: #ffffff; 
+      filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.8));
+      .drone-hub { fill: #ffffff; }
+    }
+  }
+
+  /* Green - Task Execution */
+  &.in_flight, &.executing { 
+    .marker-glow { background: rgba(16, 185, 129, 0.4); } 
+    .drone-svg { 
+      stroke: #10b981; 
+      filter: drop-shadow(0 0 5px rgba(16, 185, 129, 0.8));
+      .drone-hub { fill: #10b981; }
+    }
+  }
+
+  /* Red - Fault/Error */
+  &.offline, &.fault, &.low_battery { 
+    .marker-glow { background: rgba(239, 68, 68, 0.4); } 
+    .drone-svg { 
+      stroke: #ef4444; 
+      filter: drop-shadow(0 0 5px rgba(239, 68, 68, 0.8));
+      .drone-hub { fill: #ef4444; }
+    }
+  }
+
+  /* Grey - Maintenance (No Glow) */
+  &.maintenance {
+    .marker-glow { display: none; }
+    .drone-svg {
+      stroke: #94a3b8;
+      filter: none;
+      .drone-hub { fill: #94a3b8; }
+    }
   }
 }
 
 @keyframes marker-pulse {
-  0% { transform: scale(1); opacity: 0.4; }
-  100% { transform: scale(2.5); opacity: 0; }
+  0% { transform: scale(0.8); opacity: 0.6; }
+  100% { transform: scale(1.8); opacity: 0; }
 }
 
 @keyframes slideInRight {

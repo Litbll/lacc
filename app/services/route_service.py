@@ -3,7 +3,8 @@ from datetime import datetime, timedelta
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from app.db.tables import route_points, routes
+from app.db.tables import route_points, routes, drones, order_items, products
+from app.services.advanced_route_planner import calculate_advanced_route, RouteContext
 from app.utils.geo import estimate_eta_minutes, haversine_m, interpolate_points
 from app.services.route_ai import suggest_route_adjustment
 
@@ -16,6 +17,9 @@ def _build_route_plan(
     *,
     cold_chain_type: str | None = None,
     priority: str | None = None,
+    override_speed_mps: float | None = None,
+    override_step_distance_m: float | None = None,
+    ai_note: str | None = None,
 ) -> dict:
     distance = haversine_m(start_lat, start_lng, dest_lat, dest_lng)
     context = {
@@ -24,15 +28,15 @@ def _build_route_plan(
         "priority": priority,
     }
     adjust = suggest_route_adjustment(context)
-    speed_mps = float(adjust.get("speed_mps") or 12.0)
-    step_distance_m = float(adjust.get("step_distance_m") or 800.0)
+    speed_mps = override_speed_mps or float(adjust.get("speed_mps") or 12.0)
+    step_distance_m = override_step_distance_m or float(adjust.get("step_distance_m") or 800.0)
     steps = max(3, min(14, int(distance / step_distance_m)))
     points = interpolate_points(start_lat, start_lng, dest_lat, dest_lng, steps)
     return {
         "distance_m": distance,
         "eta_minutes": estimate_eta_minutes(distance, speed_mps),
         "points": points,
-        "ai_note": str(adjust.get("note") or ""),
+        "ai_note": ai_note or str(adjust.get("note") or ""),
     }
 
 
@@ -48,6 +52,42 @@ async def create_route(
     cold_chain_type: str | None = None,
     priority: str | None = None,
 ) -> dict:
+    # --- Advanced Algorithm Integration ---
+    # 1. Fetch Drone Info
+    drone_res = await conn.execute(select(drones).where(drones.c.id == drone_id))
+    drone = drone_res.mappings().first()
+    
+    # 2. Fetch Order Weight
+    # Sum up (quantity * weight) for all items in the order
+    weight_res = await conn.execute(
+        select(order_items.c.quantity, products.c.weight)
+        .select_from(order_items.join(products, order_items.c.product_id == products.c.id))
+        .where(order_items.c.order_id == order_id)
+    )
+    total_weight = 0.0
+    for row in weight_res:
+        qty = row[0]
+        # Handle case where weight might be NULL if join fails or schema mismatch
+        w = row[1] if row[1] is not None else 0.5 
+        total_weight += qty * w
+
+    # 3. Calculate Advanced Params
+    adv_params = {}
+    if drone:
+        ctx = RouteContext(
+            start_lat=start_lat,
+            start_lng=start_lng,
+            end_lat=dest_lat,
+            end_lng=dest_lng,
+            drone_battery_pct=drone["battery_pct"],
+            drone_capacity_kg=drone["payload_capacity_kg"],
+            drone_speed_mps=drone.get("speed_mps") or 12.0,
+            cargo_weight_kg=total_weight,
+            cold_chain_type=cold_chain_type,
+            priority=priority,
+        )
+        adv_params = calculate_advanced_route(ctx)
+
     plan = _build_route_plan(
         start_lat,
         start_lng,
@@ -55,6 +95,9 @@ async def create_route(
         dest_lng,
         cold_chain_type=cold_chain_type,
         priority=priority,
+        override_speed_mps=adv_params.get("speed_mps"),
+        override_step_distance_m=adv_params.get("step_distance_m"),
+        ai_note=adv_params.get("note"),
     )
     route_payload = {
         "order_id": order_id,

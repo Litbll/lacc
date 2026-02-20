@@ -15,6 +15,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
     const history = common_vendor.ref([]);
     const hotKeywords = common_vendor.ref([]);
     const statusBarHeight = common_vendor.ref(44);
+    const isFocused = common_vendor.ref(false);
     const sortOptions = [
       { label: "综合", value: "" },
       { label: "销量", value: "sales" },
@@ -106,52 +107,57 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
     return (_ctx, _cache) => {
       return common_vendor.e({
         a: statusBarHeight.value + "px",
-        b: common_vendor.o(doSearch, "65"),
-        c: keyword.value,
-        d: common_vendor.o(($event) => keyword.value = $event.detail.value, "5b"),
-        e: keyword.value
+        b: common_vendor.o(($event) => isFocused.value = true, "ee"),
+        c: common_vendor.o(($event) => isFocused.value = false, "fc"),
+        d: common_vendor.o(doSearch, "30"),
+        e: keyword.value,
+        f: common_vendor.o(($event) => keyword.value = $event.detail.value, "6d"),
+        g: keyword.value
       }, keyword.value ? {
-        f: common_vendor.o(($event) => keyword.value = "", "56")
+        h: common_vendor.o(($event) => keyword.value = "", "3f")
       } : {}, {
-        g: common_vendor.o(goBack, "f1"),
-        h: !searched.value
+        i: isFocused.value ? 1 : "",
+        j: common_vendor.o(goBack, "1b"),
+        k: !searched.value
       }, !searched.value ? common_vendor.e({
-        i: history.value.length
+        l: history.value.length
       }, history.value.length ? {
-        j: common_vendor.o(clearHistory, "50"),
-        k: common_vendor.f(history.value, (h, i, i0) => {
+        m: common_vendor.o(clearHistory, "9c"),
+        n: common_vendor.f(history.value, (h, i, i0) => {
           return {
             a: common_vendor.t(h),
             b: i,
-            c: common_vendor.o(($event) => quickSearch(h), i)
+            c: i * 0.15 + "s",
+            d: common_vendor.o(($event) => quickSearch(h), i)
           };
         })
       } : {}, {
-        l: common_vendor.f(hotKeywords.value, (h, i, i0) => {
+        o: common_vendor.f(hotKeywords.value, (h, i, i0) => {
           return common_vendor.e({
             a: i < 3
           }, i < 3 ? {} : {}, {
             b: common_vendor.t(h),
             c: i,
-            d: common_vendor.o(($event) => quickSearch(h), i)
+            d: i * 0.2 + "s",
+            e: common_vendor.o(($event) => quickSearch(h), i)
           });
         })
       }) : common_vendor.e({
-        m: common_vendor.f(sortOptions, (s, k0, i0) => {
-          return common_vendor.e({
+        p: common_vendor.f(sortOptions, (s, k0, i0) => {
+          return {
             a: common_vendor.t(s.label),
-            b: currentSort.value === s.value
-          }, currentSort.value === s.value ? {} : {}, {
-            c: s.value,
-            d: currentSort.value === s.value ? 1 : "",
-            e: common_vendor.o(($event) => changeSort(s.value), s.value)
-          });
+            b: s.value,
+            c: currentSort.value === s.value ? 1 : "",
+            d: common_vendor.o(($event) => changeSort(s.value), s.value)
+          };
         }),
-        n: common_vendor.f(results.value, (p, k0, i0) => {
+        q: results.value.length
+      }, results.value.length ? {
+        r: common_vendor.f(results.value, (p, k0, i0) => {
           return common_vendor.e({
             a: p.image_url || "/static/placeholder.png",
-            b: p.stock <= 5 && p.stock > 0
-          }, p.stock <= 5 && p.stock > 0 ? {} : {}, {
+            b: p.cold_chain_type === "cold"
+          }, p.cold_chain_type === "cold" ? {} : {}, {
             c: p.stock <= 0
           }, p.stock <= 0 ? {} : {}, {
             d: common_vendor.t(p.name),
@@ -160,14 +166,15 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
             g: p.id,
             h: common_vendor.o(($event) => goProduct(p.id), p.id)
           });
-        }),
-        o: !loading.value && !results.value.length
-      }, !loading.value && !results.value.length ? {} : {}, {
-        p: results.value.length
-      }, results.value.length ? {
-        q: common_vendor.t(noMore.value ? "— 已同步所有搜索结果 —" : "正在搜寻更多资源...")
+        })
       } : {}, {
-        r: common_vendor.o(loadMore, "ae")
+        s: !loading.value && !results.value.length
+      }, !loading.value && !results.value.length ? {} : {}, {
+        t: results.value.length
+      }, results.value.length ? {
+        v: common_vendor.t(noMore.value ? "— 搜索已封顶 —" : "正在解析深层数据...")
+      } : {}, {
+        w: common_vendor.o(loadMore, "2b")
       }));
     };
   }

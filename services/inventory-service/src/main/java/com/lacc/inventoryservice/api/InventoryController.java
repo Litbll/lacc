@@ -25,6 +25,11 @@ public class InventoryController {
         return ResponseEntity.ok(inventoryService.getAllProducts());
     }
 
+    @GetMapping("/products/promotions")
+    public ResponseEntity<List<InventoryDto.ProductResponse>> getPromotionalProducts() {
+        return ResponseEntity.ok(inventoryService.getPromotionalProducts());
+    }
+
     @GetMapping("/products/{id}")
     public ResponseEntity<InventoryDto.ProductResponse> getProduct(@PathVariable Long id) {
         return ResponseEntity.ok(inventoryService.getProductDetails(id));

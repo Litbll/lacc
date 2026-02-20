@@ -75,7 +75,7 @@ services:
       MYSQL_DATABASE: "${MYSQL_DB:-yszc}"
       MYSQL_ROOT_PASSWORD: "${MYSQL_PASSWORD:-1234}"
     volumes:
-      - ../db/schema.mysql.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      - ../db/init.sql:/docker-entrypoint-initdb.d/schema.sql:ro
       - mysql-data:/var/lib/mysql
     networks: [ coldchain-net ]
     healthcheck:

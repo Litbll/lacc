@@ -24,11 +24,20 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       { label: "评分", value: "rating" }
     ];
     common_vendor.onMounted(async () => {
+      const pages = getCurrentPages();
+      const page = pages[pages.length - 1];
+      const options = page.options;
       try {
         const res = await utils_request.request({ url: "/products/categories" });
-        categories.value = (res == null ? void 0 : res.data) || [];
-        if (categories.value.length) {
-          selectCategory(categories.value[0].code);
+        const cats = (res == null ? void 0 : res.data) || [];
+        categories.value = [
+          { code: "promotion", name: " 🔥 促销商品" },
+          ...cats
+        ];
+        if (options && options.type === "promotion") {
+          selectCategory("promotion");
+        } else if (categories.value.length > 1) {
+          selectCategory(categories.value[1].code);
         }
       } catch (err) {
         console.error("Fetch categories failed", err);
@@ -48,8 +57,8 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         return;
       loading.value = true;
       try {
-        let url = `/products/list?category=${activeCat.value}&limit=${limit}&offset=${offset.value}`;
-        if (currentSort.value)
+        let url = activeCat.value === "promotion" ? "/products/promotions" : `/products/list?category=${activeCat.value}&limit=${limit}&offset=${offset.value}`;
+        if (activeCat.value !== "promotion" && currentSort.value)
           url += `&sort=${currentSort.value}`;
         const res = await utils_request.request({ url });
         const data = (res == null ? void 0 : res.data) || [];
@@ -133,14 +142,18 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
             e: common_vendor.t(p.name),
             f: common_vendor.t(p.sales || 0),
             g: common_vendor.t(((_a = p.rating) == null ? void 0 : _a.toFixed(1)) || "5.0"),
-            h: common_vendor.t(Math.floor(p.price)),
-            i: common_vendor.t((p.price % 1).toFixed(2).split(".")[1] || "00"),
-            j: p.stock > 0
-          }, p.stock > 0 ? {
-            k: common_vendor.o(($event) => quickAdd(p), p.id)
+            h: common_vendor.t(Math.floor(p.is_promotion ? p.promotion_price : p.price)),
+            i: common_vendor.t(((p.is_promotion ? p.promotion_price : p.price) % 1).toFixed(2).split(".")[1] || "00"),
+            j: p.is_promotion
+          }, p.is_promotion ? {
+            k: common_vendor.t(p.price)
           } : {}, {
-            l: p.id,
-            m: common_vendor.o(($event) => goProduct(p.id), p.id)
+            l: p.stock > 0
+          }, p.stock > 0 ? {
+            m: common_vendor.o(($event) => quickAdd(p), p.id)
+          } : {}, {
+            n: p.id,
+            o: common_vendor.o(($event) => goProduct(p.id), p.id)
           });
         }),
         d: products.value.length
@@ -149,7 +162,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       } : {}, {
         f: !loading.value && !products.value.length
       }, !loading.value && !products.value.length ? {
-        g: common_vendor.o(onRefresh, "9b")
+        g: common_vendor.o(onRefresh, "69")
       } : {}, {
         h: common_vendor.o(loadMore, "58"),
         i: refreshing.value,

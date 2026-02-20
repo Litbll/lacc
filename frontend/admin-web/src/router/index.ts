@@ -13,7 +13,7 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     component: () => import('@/layouts/AdminLayout.vue'),
     children: [
-      { path: '', redirect: '/dashboard' },
+      { path: '', redirect: '/dashboard', meta: { hidden: true } },
       {
         path: 'dashboard',
         name: 'dashboard',

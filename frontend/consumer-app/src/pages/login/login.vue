@@ -20,14 +20,14 @@
     </view>
 
     <!-- Main Auth Card -->
-    <view class="auth-card-vibrant lg-card-vibrant lg-card">
+    <view class="login-form-container" style="background: transparent !important; box-shadow: none !important; border: none !important;">
       <view class="card-title-row">
-        <text class="c-title">欢迎登陆</text>
+        <text class="c-title">欢迎回来</text>
         <view class="c-dot"></view>
       </view>
 
       <view class="input-stack">
-        <view class="input-wrap lg-input" :class="{ focus: focusField === 'phone' }">
+        <view class="input-wrap" :class="{ focus: focusField === 'phone' }">
           <text class="i-icon">📱</text>
           <input
             v-model="phone"
@@ -41,7 +41,7 @@
           />
         </view>
 
-        <view class="input-wrap lg-input mt-md" :class="{ focus: focusField === 'password' }">
+        <view class="input-wrap" :class="{ focus: focusField === 'password' }">
           <text class="i-icon">🔒</text>
           <input
             v-model="password"
@@ -135,13 +135,16 @@ function goRegister() {
 .brand-name { font-size: 52rpx; font-weight: 900; color: #1e293b; display: block; letter-spacing: 4rpx; }
 .brand-desc { font-size: 26rpx; color: #64748b; margin-top: 12rpx; display: block; font-weight: 700; opacity: 0.8; }
 
-/* Auth Card */
-.auth-card-vibrant {
-  padding: 64rpx 48rpx;
+/* Auth Card - Removing Big Card Style */
+.login-form-container {
+  padding: 0 12rpx;
   position: relative; z-index: 2;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
 }
 
-.card-title-row { display: flex; align-items: center; gap: 16rpx; margin-bottom: 60rpx; }
+.card-title-row { display: flex; align-items: center; gap: 16rpx; margin-bottom: 50rpx; padding-left: 12rpx; }
 .c-title { font-size: 36rpx; font-weight: 900; color: #334155; }
 .c-dot {
   width: 12rpx; height: 12rpx; background: #3b82f6; border-radius: 50%;
@@ -153,17 +156,41 @@ function goRegister() {
   50% { transform: scale(1.5); opacity: 1; }
 }
 
+.input-stack {
+  display: flex; flex-direction: column; gap: 32rpx;
+}
+
+/* Individual Card Styling for Inputs */
 .input-wrap {
   display: flex; align-items: center; height: 110rpx;
   padding: 0 32rpx;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(12px);
+  border-radius: 32rpx;
+  box-shadow: 0 8rpx 20rpx -6rpx rgba(148, 163, 184, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  transition: all 0.3s ease;
 }
-.i-icon { font-size: 36rpx; margin-right: 24rpx; opacity: 0.7; }
+
+.input-wrap.focus {
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 12rpx 30rpx -8rpx rgba(59, 130, 246, 0.25);
+  transform: translateY(-2rpx);
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+.i-icon { font-size: 36rpx; margin-right: 24rpx; opacity: 0.8; }
 .real-input { flex: 1; height: 100%; color: #1e293b; font-size: 32rpx; font-weight: 600; }
 .p-class { color: #94a3b8; font-size: 30rpx; font-weight: 500; }
 
 .action-row { margin-top: 64rpx; }
 .login-btn {
   width: 100%;
+  height: 100rpx;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 40rpx !important;
+  font-size: 32rpx; font-weight: 700;
+  box-shadow: 0 12rpx 24rpx -6rpx rgba(59, 130, 246, 0.3);
 }
 .login-btn.disabled { opacity: 0.45; filter: grayscale(0.5); pointer-events: none; }
 .login-btn.loading { opacity: 0.8; }
@@ -181,5 +208,4 @@ function goRegister() {
 }
 .bottom-legal text { font-size: 22rpx; color: #94a3b8; font-family: monospace; letter-spacing: 2rpx; font-weight: 700; opacity: 0.6; }
 
-.mt-md { margin-top: 32rpx; }
 </style>

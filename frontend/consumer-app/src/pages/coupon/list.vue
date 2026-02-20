@@ -202,7 +202,12 @@ async function claimCoupon(templateId: number) {
   transition: all 0.2s;
 }
 .sub-tab text { font-size: 22rpx; color: #94a3b8; font-weight: 700; }
-.sub-tab.active { background: linear-gradient(135deg, #3b82f6, #6366f1); border-color: transparent; box-shadow: 0 8rpx 20rpx rgba(59, 130, 246, 0.25); }
+.sub-tab.active { 
+  background: rgba(59, 130, 246, 0.75); border-color: transparent; 
+  box-shadow: 0 8rpx 20rpx rgba(59, 130, 246, 0.25);
+  color: #fff;
+  border-radius: 100rpx !important;
+}
 .sub-tab.active text { color: #fff; }
 
 .list-wrap { padding: 32rpx; }
@@ -221,7 +226,7 @@ async function claimCoupon(templateId: number) {
 .ticket-glass-card:active { transform: scale(0.98); }
 
 .ticket-left {
-  width: 200rpx; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #6366f1 100%);
+  width: 200rpx; background: rgba(59, 130, 246, 0.82);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   color: #fff; flex-shrink: 0;
 }

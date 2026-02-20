@@ -169,7 +169,7 @@ onMounted(() => {
           >
             派单
           </el-button>
-          <el-button :disabled="!canStatus || !order" @click="setStatus('delivered')">标记送达</el-button>
+          <el-button type="success" :disabled="!canStatus || !order" @click="setStatus('delivered')">标记送达</el-button>
         </div>
       </div>
     </template>

@@ -87,3 +87,7 @@ class TrackingOut(BaseModel):
     destination: dict | None = None
     alerts: list[dict]
     last_update: datetime
+
+
+class OrderDeliveryProof(BaseModel):
+    photo_url: str

@@ -3,13 +3,13 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.core.rbac import require_permissions
 from app.core.security import get_current_admin
 from app.db.session import get_db
-from app.db.tables import product_categories, products
+from app.db.tables import delivery_point_inventory, product_categories, products
 
 router = APIRouter(prefix="/products")
 
@@ -47,17 +47,48 @@ async def list_products(
     offset: int = 0,
     conn: AsyncConnection = Depends(get_db),
 ) -> dict:
-    query = select(products)
+    # Calculate total stock dynamically: sum(on_hand - reserved)
+    stock_subquery = (
+        select(
+            delivery_point_inventory.c.product_id,
+            func.sum(delivery_point_inventory.c.on_hand - delivery_point_inventory.c.reserved).label("real_stock")
+        )
+        .group_by(delivery_point_inventory.c.product_id)
+        .subquery()
+    )
+
+    query = select(
+        products.c.id,
+        products.c.name,
+        products.c.category,
+        products.c.price,
+        func.coalesce(stock_subquery.c.real_stock, 0).label("stock"),
+        products.c.cold_chain_type,
+        products.c.rating,
+        products.c.sales,
+        products.c.sales_amount,
+        products.c.description,
+        products.c.image_url,
+        products.c.created_at,
+        products.c.updated_at
+    ).outerjoin(stock_subquery, products.c.id == stock_subquery.c.product_id)
+
     if category:
         query = query.where(products.c.category == category)
     if search:
         query = query.where(products.c.name.ilike(f"%{search}%"))
+    
+    # Order by using the calculated stock if needed, or other fields
+    sort_column = products.c.id
     if sort == "price":
-        query = query.order_by(products.c.price)
+        sort_column = products.c.price
     elif sort == "sales":
-        query = query.order_by(products.c.sales.desc())
+        sort_column = products.c.sales.desc()
     elif sort == "rating":
-        query = query.order_by(products.c.rating.desc())
+        sort_column = products.c.rating.desc()
+    
+    query = query.order_by(sort_column)
+    
     result = await conn.execute(query.offset(offset).limit(limit))
     data = result.mappings().all()
     return {"ok": True, "data": jsonable_encoder(data)}
@@ -96,7 +127,33 @@ async def list_product_categories(conn: AsyncConnection = Depends(get_db)) -> di
 
 @router.get("/{product_id:int}")
 async def get_product(product_id: int, conn: AsyncConnection = Depends(get_db)) -> dict:
-    result = await conn.execute(select(products).where(products.c.id == product_id))
+    stock_subquery = (
+        select(
+            delivery_point_inventory.c.product_id,
+            func.sum(delivery_point_inventory.c.on_hand - delivery_point_inventory.c.reserved).label("real_stock")
+        )
+        .where(delivery_point_inventory.c.product_id == product_id)
+        .group_by(delivery_point_inventory.c.product_id)
+        .subquery()
+    )
+
+    query = select(
+        products.c.id,
+        products.c.name,
+        products.c.category,
+        products.c.price,
+        func.coalesce(stock_subquery.c.real_stock, 0).label("stock"),
+        products.c.cold_chain_type,
+        products.c.rating,
+        products.c.sales,
+        products.c.sales_amount,
+        products.c.description,
+        products.c.image_url,
+        products.c.created_at,
+        products.c.updated_at
+    ).outerjoin(stock_subquery, products.c.id == stock_subquery.c.product_id).where(products.c.id == product_id)
+
+    result = await conn.execute(query)
     product = result.mappings().first()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")

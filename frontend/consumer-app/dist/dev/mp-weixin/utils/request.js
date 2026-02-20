@@ -1,7 +1,7 @@
 "use strict";
 const common_vendor = require("../common/vendor.js");
 let BASE_URL = "/api/v1";
-BASE_URL = "http://10.184.241.86:8000/api/v1";
+BASE_URL = "http://192.168.0.106:8000/api/v1";
 function getToken() {
   return common_vendor.index.getStorageSync("token") || "";
 }
@@ -12,9 +12,9 @@ function clearToken() {
   common_vendor.index.removeStorageSync("token");
 }
 function request(options) {
-  const { url, method = "GET", data, header = {}, showError = true } = options;
+  const { url, method = "GET", data, header = {}, showError = true, skipToken = false } = options;
   const token = getToken();
-  if (token) {
+  if (token && !skipToken) {
     header["Authorization"] = `Bearer ${token}`;
   }
   return new Promise((resolve, reject) => {

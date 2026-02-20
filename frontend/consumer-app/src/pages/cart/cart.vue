@@ -8,11 +8,6 @@
       <view class="lg-mesh-blob blob-4"></view>
     </view>
 
-    <view class="nav-placeholder" :style="{ height: statusBarHeight + 'px' }"></view>
-    <view class="page-title">
-      <text class="t-text">购物车</text>
-      <view class="t-dot"></view>
-    </view>
 
     <!-- Empty State -->
     <view class="empty-state" v-if="!cartStore.loading && !cartStore.items.length">
@@ -237,9 +232,9 @@ function goCheckout() {
 }
 .custom-checkbox.sm { width: 38rpx; height: 38rpx; }
 .custom-checkbox.checked {
-  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  background: rgba(59, 130, 246, 0.85);
   border-color: transparent;
-  box-shadow: 0 8rpx 16rpx rgba(59, 130, 246, 0.4);
+  box-shadow: 0 8rpx 16rpx rgba(59, 130, 246, 0.25);
   transform: scale(1.1);
 }
 .check-icon { color: #fff; font-size: 26rpx; font-weight: 900; }
@@ -295,12 +290,17 @@ function goCheckout() {
 
 /* Bottom Settlement Bar */
 .bottom-bar-wrap {
-  position: fixed; bottom: calc(env(safe-area-inset-bottom) + 140rpx);
-  left: 32rpx; right: 32rpx; z-index: 1000;
+  position: fixed; bottom: var(--window-bottom);
+  left: 0; right: 0; z-index: 1000;
 }
 .bottom-glass-pill {
-  border-radius: 56rpx; padding: 14rpx 14rpx 14rpx 32rpx;
+  border-radius: 0 !important;
+  padding: 24rpx 32rpx;
   display: flex; align-items: center;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+  box-shadow: 0 -4rpx 16rpx rgba(0,0,0,0.04);
 }
 
 .all-check-area {
@@ -321,10 +321,10 @@ function goCheckout() {
 .checked-count { font-size: 22rpx; color: #94a3b8; font-weight: 700; margin-top: 2rpx; }
 
 .checkout-btn {
-  height: 96rpx; padding: 0 56rpx; border-radius: 48rpx;
+  padding: 0 64rpx;
 }
 .checkout-btn.disabled { opacity: 0.4; pointer-events: none; filter: grayscale(1); }
 
-.list-bottom-spacer { height: 260rpx; }
+.list-bottom-spacer { height: 140rpx; }
 .text-ellipsis-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-clamp: 2; }
 </style>

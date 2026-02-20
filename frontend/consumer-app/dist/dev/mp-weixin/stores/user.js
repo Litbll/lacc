@@ -13,7 +13,8 @@ const useUserStore = common_vendor.defineStore("user", () => {
     const res = await utils_request.request({
       url: "/auth/user/register",
       method: "POST",
-      data: { name, phone, password }
+      data: { name, phone, password },
+      skipToken: true
     });
     token.value = res.data.token;
     userInfo.value = res.data.user;
@@ -24,7 +25,8 @@ const useUserStore = common_vendor.defineStore("user", () => {
     const res = await utils_request.request({
       url: "/auth/user/login",
       method: "POST",
-      data: { phone, password }
+      data: { phone, password },
+      skipToken: true
     });
     token.value = res.data.token;
     userInfo.value = res.data.user;

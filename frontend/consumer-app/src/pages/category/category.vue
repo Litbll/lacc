@@ -94,8 +94,9 @@
                 <view class="info-bottom">
                   <view class="price-box">
                     <text class="currency">¥</text>
-                    <text class="price-integer">{{ Math.floor(p.price) }}</text>
-                    <text class="price-decimal">.{{ (p.price % 1).toFixed(2).split('.')[1] || '00' }}</text>
+                    <text class="price-integer">{{ Math.floor(p.is_promotion ? p.promotion_price : p.price) }}</text>
+                    <text class="price-decimal">.{{ ((p.is_promotion ? p.promotion_price : p.price) % 1).toFixed(2).split('.')[1] || '00' }}</text>
+                    <text class="old-price" v-if="p.is_promotion">¥{{ p.price }}</text>
                   </view>
                   
                   <view class="lg-btn lg-btn-primary lg-btn-sm action-btn" v-if="p.stock > 0" @tap.stop="quickAdd(p)">
@@ -151,11 +152,22 @@ const sortOptions = [
 ]
 
 onMounted(async () => {
+  const pages = getCurrentPages()
+  const page = pages[pages.length - 1]
+  const options = (page as any).options
+
   try {
     const res: any = await request({ url: '/products/categories' })
-    categories.value = res?.data || []
-    if (categories.value.length) {
-      selectCategory(categories.value[0].code)
+    const cats = res?.data || []
+    categories.value = [
+      { code: 'promotion', name: ' 🔥 促销商品' },
+      ...cats
+    ]
+    
+    if (options && options.type === 'promotion') {
+      selectCategory('promotion')
+    } else if (categories.value.length > 1) {
+      selectCategory(categories.value[1].code)
     }
   } catch (err) {
     console.error('Fetch categories failed', err)
@@ -175,8 +187,11 @@ async function loadProducts() {
   if (loading.value) return
   loading.value = true
   try {
-    let url = `/products/list?category=${activeCat.value}&limit=${limit}&offset=${offset.value}`
-    if (currentSort.value) url += `&sort=${currentSort.value}`
+    let url = activeCat.value === 'promotion' 
+      ? '/products/promotions' 
+      : `/products/list?category=${activeCat.value}&limit=${limit}&offset=${offset.value}`
+    
+    if (activeCat.value !== 'promotion' && currentSort.value) url += `&sort=${currentSort.value}`
     const res: any = await request({ url })
     const data = res?.data || []
     
@@ -448,6 +463,9 @@ function goProduct(id: number) {
 .card-info .info-bottom .price-box .currency { font-size: 24rpx; font-weight: 800; }
 .card-info .info-bottom .price-box .price-integer { font-size: 40rpx; font-weight: 900; }
 .card-info .info-bottom .price-box .price-decimal { font-size: 26rpx; font-weight: 800; }
+.card-info .info-bottom .price-box .old-price {
+  font-size: 22rpx; color: #94a3b8; text-decoration: line-through; margin-left: 12rpx; font-weight: 600;
+}
 
 .card-info .info-bottom .action-btn {
   width: 60rpx;

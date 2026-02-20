@@ -9,7 +9,8 @@
 
     <scroll-view scroll-y class="page-scroll" show-scrollbar="false">
       <!-- ===== Header Block (Refined Luxe) ===== -->
-      <view class="header-block" :style="{ paddingTop: (statusBarHeight + 20) + 'px' }">
+      <view class="header-block" :style="{ paddingTop: (statusBarHeight + 10) + 'px' }">
+        
         <!-- Profile Row -->
         <view class="profile-row">
           <view class="avatar-wrap">
@@ -42,7 +43,7 @@
         </view>
 
         <!-- Micro-Stats Plate -->
-        <view class="stats-plate-glass lg-card-vibrant lg-card" v-if="userStore.isLoggedIn">
+        <view class="stats-plate-glass" v-if="userStore.isLoggedIn">
           <view class="stat-unit" @tap="goOrders('')">
             <text class="val">{{ summary.total_orders || 0 }}</text>
             <text class="lab">我的订单</text>
@@ -100,36 +101,36 @@
           </view>
         </view>
 
-        <!-- Service Menu Card -->
-        <view class="lg-card menu-card">
-          <view class="menu-item" @tap="goAddress">
+        <!-- Service Menu Area -->
+        <view class="menu-area">
+          <view class="menu-btn-card" @tap="goAddress">
             <view class="m-prefix"><text>📍</text></view>
             <text class="m-label">收货地址管理</text>
             <text class="m-suffix">›</text>
           </view>
-          <view class="m-divider"></view>
-          <view class="menu-item" @tap="goCoupons">
+          
+          <view class="menu-btn-card" @tap="goCoupons">
             <view class="m-prefix"><text>🎫</text></view>
             <text class="m-label">领券中心</text>
             <text class="m-suffix">›</text>
           </view>
-          <view class="m-divider"></view>
-          <view class="menu-item" @tap="goMember">
+          
+          <view class="menu-btn-card" @tap="goMember">
             <view class="m-prefix"><text>💎</text></view>
             <text class="m-label">超级会员权益</text>
             <text class="m-suffix">›</text>
           </view>
-          <view class="m-divider"></view>
-          <view class="menu-item">
+          
+          <view class="menu-btn-card">
             <view class="m-prefix"><text>💬</text></view>
             <text class="m-label">在线智能客服</text>
             <text class="m-suffix">›</text>
           </view>
         </view>
 
-        <!-- Logout with Glass Effect -->
+        <!-- Logout with Red Glow -->
         <view class="logout-sect" v-if="userStore.isLoggedIn">
-          <view class="logout-btn lg-btn lg-btn-sm" @tap="handleLogout">
+          <view class="logout-btn-red" @tap="handleLogout">
             <text>退出登录</text>
           </view>
         </view>
@@ -162,11 +163,10 @@ const avatarLetter = computed(() => {
 
 const greetingText = computed(() => {
   const h = new Date().getHours()
-  if (h < 6) return '凌晨好'
-  if (h < 12) return '晨间好'
-  if (h < 14) return '午间好'
-  if (h < 18) return '午后好'
-  return '晚间好'
+  if (h >= 3 && h < 8) return '早上好'
+  if (h >= 8 && h < 12) return '上午好'
+  if (h >= 12 && h < 17) return '下午好'
+  return '晚上好'
 })
 
 const memberLevel = computed(() => {
@@ -238,6 +238,12 @@ onShow(loadSummary)
   overflow: hidden;
   z-index: 10;
 }
+.brand-logo-wrap {
+  display: flex; justify-content: center; margin-bottom: 20rpx;
+}
+.brand-logo {
+  height: 80rpx; width: 200rpx; opacity: 0.9;
+}
 
 .profile-row {
   display: flex; align-items: center;
@@ -256,7 +262,7 @@ onShow(loadSummary)
 }
 .avatar-inner {
   width: 100%; height: 100%;
-  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  background: rgba(59, 130, 246, 0.85);
   border-radius: 50%; display: flex; align-items: center; justify-content: center;
 }
 .avatar-letter { color: #fff; font-size: 52rpx; font-weight: 800; }
@@ -282,6 +288,9 @@ onShow(loadSummary)
   margin: 48rpx 32rpx 0;
   padding: 40rpx 0;
   display: flex; align-items: center;
+  background: #ffffff;
+  border-radius: 24rpx;
+  box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
 .stat-unit { flex: 1; display: flex; flex-direction: column; align-items: center; }
 .stat-unit:active { transform: scale(0.95); opacity: 0.7; }
@@ -300,6 +309,10 @@ onShow(loadSummary)
   padding: 40rpx;
   margin-bottom: 32rpx;
 }
+/* Disable card click effect for this section */
+.section-card:active {
+  transform: none !important;
+}
 
 .section-head {
   display: flex; justify-content: space-between; align-items: center; margin-bottom: 48rpx;
@@ -312,7 +325,12 @@ onShow(loadSummary)
 .order-nav { display: flex; justify-content: space-between; }
 .nav-item {
   display: flex; flex-direction: column; align-items: center; gap: 16rpx;
+  transition: transform 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
+.nav-item:active {
+  transform: scale(0.9);
+}
+
 .nav-icon {
   width: 100rpx; height: 100rpx;
   background: rgba(248,250,252,0.6);
@@ -322,7 +340,11 @@ onShow(loadSummary)
   border: 1px solid rgba(255,255,255,0.6);
   transition: all 0.3s var(--lg-bezier);
 }
-.nav-item:active .nav-icon { transform: scale(1.1) rotate(5deg); background: rgba(255,255,255,0.9); }
+.nav-item:active .nav-icon { 
+  background: rgba(255,255,255,0.9);
+  border-color: #fff;
+  box-shadow: 0 0 20rpx rgba(255,255,255,0.5);
+}
 
 .nav-icon.active-drone { 
   background: linear-gradient(135deg, rgba(219,234,254,0.6), rgba(191,219,254,0.4));
@@ -336,20 +358,37 @@ onShow(loadSummary)
 .nav-dot.shine { background: #3b82f6; animation: lg-pulse 2s infinite; }
 
 /* Menu List */
-.menu-card { padding: 8rpx 0; }
-.menu-item {
+.menu-area { padding: 8rpx 0; }
+.menu-btn-card {
   display: flex; align-items: center; padding: 36rpx 48rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.04);
+  transition: all 0.2s;
 }
-.menu-item:active { background: rgba(59, 130, 246, 0.05); }
+.menu-btn-card:active {
+  transform: scale(0.98);
+  background: #f8fafc;
+}
 .m-prefix { width: 64rpx; font-size: 34rpx; }
 .m-label { flex: 1; font-size: 30rpx; font-weight: 700; color: #334155; }
 .m-suffix { font-size: 32rpx; color: #cbd5e1; }
-.m-divider { height: 1px; background: rgba(100,120,160,0.06); margin: 0 48rpx; }
 
 /* Logout */
 .logout-sect { padding: 24rpx 0 64rpx; }
-.logout-btn {
-  width: 100%; height: 100rpx; background: rgba(244, 63, 94, 0.05); color: #f43f5e;
+.logout-btn-red {
+  width: 100%; height: 100rpx; border-radius: 100rpx !important;
+  background: linear-gradient(135deg, #f43f5e, #e11d48);
+  color: #ffffff;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 30rpx;
+  box-shadow: 0 12rpx 32rpx rgba(244, 63, 94, 0.3);
+  transition: all 0.3s;
+}
+.logout-btn-red:active {
+  transform: scale(0.95);
+  box-shadow: 0 6rpx 16rpx rgba(244, 63, 94, 0.4);
 }
 
 .version-info { text-align: center; padding-bottom: 48rpx; opacity: 0.5; }

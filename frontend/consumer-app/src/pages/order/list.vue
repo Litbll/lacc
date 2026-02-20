@@ -1,7 +1,5 @@
 <template>
   <view class="order-list-page">
-    <view class="nav-space" :style="{ height: statusBarHeight + 'px' }"></view>
-    
     <!-- Immersive Header & Tabs -->
     <view class="header-glass">
       <view class="page-title-row">
@@ -297,15 +295,26 @@ function goShopping() { uni.switchTab({ url: '/pages/index/index' }) }
 .total-info .val { font-size: 32rpx; color: #1e293b; font-weight: 800; }
 
 .card-actions { display: flex; justify-content: flex-end; gap: 16rpx; margin-top: 32rpx; }
-.act-btn { padding: 12rpx 32rpx; border-radius: 30rpx; font-size: 22rpx; font-weight: 800; }
-.act-btn.primary {
-  background: linear-gradient(135deg, #3b82f6, #6366f1); color: #fff;
-  box-shadow: 0 4rpx 15rpx rgba(59, 130, 246, 0.3);
-  transition: all 0.2s; position: relative; overflow: hidden;
+.act-btn {
+  display: flex; align-items: center; justify-content: center;
+  height: 64rpx; padding: 0 32rpx; 
+  border-radius: 100rpx !important;
+  font-size: 22rpx; font-weight: 800;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.4);
 }
-.act-btn.primary:active { box-shadow: 0 0 24rpx rgba(120, 180, 255, 0.5); }
-.act-btn.outline { border: 1px solid rgba(59,130,246,0.5); color: #3b82f6; backdrop-filter: blur(8px); }
-.act-btn.secondary { background: #f1f5f9; color: #64748b; }
+.act-btn.primary {
+  background: rgba(59, 130, 246, 0.75); color: #fff;
+  box-shadow: 0 8rpx 20rpx rgba(59, 130, 246, 0.2);
+}
+.act-btn.outline {
+  background: rgba(255, 255, 255, 0.3);
+  color: #3b82f6;
+}
+.act-btn.secondary {
+  background: rgba(241, 245, 249, 0.6);
+  color: #64748b;
+}
 
 .load-more-sect { text-align: center; padding: 40rpx 0; }
 .load-more-sect text { font-size: 22rpx; color: #cbd5e1; font-weight: 600; }

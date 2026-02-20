@@ -36,6 +36,7 @@ export const useUserStore = defineStore('user', () => {
             url: '/auth/user/register',
             method: 'POST',
             data: { name, phone, password },
+            skipToken: true,
         })
         token.value = res.data.token
         userInfo.value = res.data.user
@@ -48,6 +49,7 @@ export const useUserStore = defineStore('user', () => {
             url: '/auth/user/login',
             method: 'POST',
             data: { phone, password },
+            skipToken: true,
         })
         token.value = res.data.token
         userInfo.value = res.data.user

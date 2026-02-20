@@ -280,27 +280,34 @@ function pushActivity(
   recentActivities.value = [{ ...item, time }, ...recentActivities.value].slice(0, 12)
 }
 
+const statusMap: Record<string, { label: string; color: string }> = {
+  pending: { label: '待处理', color: '#f59e0b' },
+  pending_payment: { label: '待支付', color: '#94a3b8' },
+  paid: { label: '已支付', color: '#3b82f6' },
+  dispatching: { label: '分拣中', color: '#6366f1' },
+  delivering: { label: '配送中', color: '#10b981' },
+  delivered: { label: '已送达', color: '#059669' },
+  cancelled: { label: '已取消', color: '#f43f5e' },
+}
+
 const chartData = computed(() => {
   const map = metrics.value?.orders_by_status ?? {}
-  return Object.entries(map).map(([name, value]) => ({
-    name,
-    value,
-    itemStyle: {
-      color: getStatusColor(name),
-    },
-  }))
+  return Object.entries(map).map(([name, value]) => {
+    const key = name.toLowerCase()
+    const info = statusMap[key] || { label: name, color: '#cbd5e1' }
+    return {
+      name: info.label,
+      value: numberOrZero(value as number),
+      itemStyle: {
+        color: info.color,
+      },
+    }
+  })
 })
 
 function getStatusColor(status: string) {
-  const colors: Record<string, string> = {
-    PENDING_PAYMENT: '#94a3b8',
-    PAID: '#3b82f6',
-    DISPATCHING: '#6366f1',
-    DELIVERING: '#10b981',
-    DELIVERED: '#059669',
-    CANCELLED: '#f43f5e',
-  }
-  return colors[status] || '#cbd5e1'
+  const key = status.toLowerCase()
+  return statusMap[key]?.color || '#cbd5e1'
 }
 
 async function refreshMetrics() {
@@ -595,35 +602,41 @@ onBeforeUnmount(() => {
 }
 
 .kpi-card {
-  background: var(--app-card-bg);
-  border-radius: 16px;
-  padding: 16px;
-  border: 1px solid var(--app-border);
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 20px;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
   position: relative;
   overflow: hidden;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   cursor: default;
 
   &::after {
     content: '';
     position: absolute;
-    bottom: -50px;
-    right: -50px;
-    width: 120px;
-    height: 120px;
+    bottom: -40px;
+    right: -40px;
+    width: 140px;
+    height: 140px;
     background: var(--color-glow);
-    filter: blur(60px);
+    filter: blur(50px);
     border-radius: 50%;
-    opacity: 0.3;
-    transition: opacity 0.3s ease;
+    opacity: 0.2;
+    transition: all 0.5s ease;
   }
 
   &:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--shadow-lg);
-    border-color: hsla(var(--primary-h), var(--primary-s), var(--primary-l), 0.2);
+    transform: translateY(-6px) scale(1.02);
+    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.1);
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgba(255, 255, 255, 0.8);
 
-    &::after { opacity: 0.6; }
+    &::after { 
+      opacity: 0.5;
+      transform: scale(1.2);
+    }
   }
 
   &__inner {

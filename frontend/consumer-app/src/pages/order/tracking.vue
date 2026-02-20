@@ -129,9 +129,11 @@ function formatTime(d: string) { return d ? d.substring(11, 16) : '' }
 
 .eta-badge {
   display: flex; flex-direction: column; align-items: center;
-  background: linear-gradient(135deg, #3b82f6, #6366f1); color: #fff;
-  padding: 12rpx 20rpx; border-radius: 16rpx;
-  box-shadow: 0 8rpx 20rpx rgba(59, 130, 246, 0.3);
+  background: rgba(59, 130, 246, 0.75); color: #fff;
+  padding: 12rpx 24rpx; border-radius: 40rpx;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.3);
+  box-shadow: 0 8rpx 20rpx rgba(59, 130, 246, 0.2);
 }
 .eta-value { font-size: 36rpx; font-weight: 700; line-height: 1; }
 .eta-label { font-size: 18rpx; margin-top: 4rpx; }

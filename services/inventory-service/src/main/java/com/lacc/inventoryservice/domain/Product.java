@@ -41,6 +41,12 @@ public class Product {
     @TableField("image_url")
     private String imageUrl;
 
+    @TableField("promotion_price")
+    private Double promotionPrice;
+
+    @TableField("is_promotion")
+    private Boolean isPromotion;
+
     @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 

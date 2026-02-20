@@ -1,6 +1,6 @@
 let BASE_URL = '/api/v1'
 // #ifdef MP-WEIXIN
-BASE_URL = 'http://10.184.241.86:8000/api/v1'
+BASE_URL = 'http://192.168.0.106:8000/api/v1'
 // #endif
 
 interface RequestOptions {
@@ -9,6 +9,7 @@ interface RequestOptions {
     data?: any
     header?: Record<string, string>
     showError?: boolean
+    skipToken?: boolean
 }
 
 export function getToken(): string {
@@ -24,9 +25,9 @@ export function clearToken() {
 }
 
 export function request<T = any>(options: RequestOptions): Promise<T> {
-    const { url, method = 'GET', data, header = {}, showError = true } = options
+    const { url, method = 'GET', data, header = {}, showError = true, skipToken = false } = options
     const token = getToken()
-    if (token) {
+    if (token && !skipToken) {
         header['Authorization'] = `Bearer ${token}`
     }
 

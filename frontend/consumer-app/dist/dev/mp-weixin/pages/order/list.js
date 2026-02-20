@@ -112,8 +112,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
     }
     return (_ctx, _cache) => {
       return common_vendor.e({
-        a: statusBarHeight.value + "px",
-        b: common_vendor.f(tabs, (tab, k0, i0) => {
+        a: common_vendor.f(tabs, (tab, k0, i0) => {
           return common_vendor.e({
             a: common_vendor.t(tab.label),
             b: currentStatus.value === tab.value
@@ -123,11 +122,11 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
             e: common_vendor.o(($event) => switchTab(tab.value), tab.value)
           });
         }),
-        c: !loading.value && !orders.value.length
+        b: !loading.value && !orders.value.length
       }, !loading.value && !orders.value.length ? {
-        d: common_vendor.o(goShopping, "11")
+        c: common_vendor.o(goShopping, "1c")
       } : {}, {
-        e: common_vendor.f(orders.value, (order, k0, i0) => {
+        d: common_vendor.f(orders.value, (order, k0, i0) => {
           return common_vendor.e({
             a: common_vendor.t(order.order_no.slice(-8)),
             b: common_vendor.t(statusText(order.status)),
@@ -164,13 +163,13 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
             q: common_vendor.o(($event) => goDetail(order.id), order.id)
           });
         }),
-        f: orders.value.length
+        e: orders.value.length
       }, orders.value.length ? {
-        g: common_vendor.t(noMore.value ? "— 所有的新鲜都在这里了 —" : "正在对接云端数据...")
+        f: common_vendor.t(noMore.value ? "— 所有的新鲜都在这里了 —" : "正在对接云端数据...")
       } : {}, {
-        h: common_vendor.o(loadMore, "e3"),
-        i: refreshing.value,
-        j: common_vendor.o(onRefresh, "86")
+        g: common_vendor.o(loadMore, "6d"),
+        h: refreshing.value,
+        i: common_vendor.o(onRefresh, "88")
       });
     };
   }

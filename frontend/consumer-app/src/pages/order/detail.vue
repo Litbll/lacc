@@ -530,16 +530,18 @@ function formatDate(d: string) { return d ? d.substring(0, 16).replace('T', ' ')
   position: fixed; bottom: 60rpx; left: 40rpx; right: 40rpx; z-index: 100;
 }
 .action-btn {
-  height: 100rpx; border-radius: 50rpx; display: flex; align-items: center; justify-content: center;
-  font-size: 30rpx; font-weight: 800; box-shadow: 0 20rpx 40rpx rgba(100,120,160,0.1);
-  position: relative; overflow: hidden; transition: all 0.2s;
+  height: 100rpx; border-radius: 100rpx !important; display: flex; align-items: center; justify-content: center;
+  font-size: 30rpx; font-weight: 800; box-shadow: 0 16rpx 32rpx rgba(100,120,160,0.12);
+  transition: all 0.3s var(--lg-bezier);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.4);
 }
-.action-btn:active { transform: scale(0.97); box-shadow: 0 0 40rpx rgba(120, 180, 255, 0.4); }
-.action-btn.primary { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #6366f1 100%); color: #fff; }
-.action-btn.success { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+.action-btn:active { transform: scale(0.97); }
+.action-btn.primary { background: rgba(59, 130, 246, 0.75); color: #fff; }
+.action-btn.success { background: rgba(16, 185, 129, 0.75); color: #fff; }
 .action-btn.outline {
-  background: rgba(255,255,255,0.55); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  color: #1e293b; border: 1px solid rgba(255,255,255,0.5);
+  background: rgba(255,255,255,0.45);
+  color: #1e293b;
 }
 
 .btn-shimmer {

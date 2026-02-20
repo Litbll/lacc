@@ -116,7 +116,12 @@ async def _complete_delivery(conn: AsyncConnection, order: dict, drone_id: int) 
     await conn.execute(
         update(orders)
         .where(orders.c.id == order["id"])
-        .values(status="delivered", eta_at=now, updated_at=now)
+        .values(
+            status="delivered",
+            proof_photo_url=f"https://mock-storage.lacc.com/proofs/order_{order['order_no']}_delivery.jpg",
+            eta_at=now,
+            updated_at=now
+        )
     )
     await conn.execute(
         update(drones)
@@ -131,7 +136,12 @@ async def _complete_delivery(conn: AsyncConnection, order: dict, drone_id: int) 
 
     await order_hub.broadcast(
         str(order["id"]),
-        {"type": "status_update", "order_id": order["id"], "status": "delivered"},
+        {
+            "type": "status_update",
+            "order_id": order["id"],
+            "status": "delivered",
+            "proof_photo_url": f"https://mock-storage.lacc.com/proofs/order_{order['order_no']}_delivery.jpg"
+        },
     )
     await order_hub.broadcast(
         "orders",

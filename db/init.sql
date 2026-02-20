@@ -218,7 +218,7 @@ CREATE TABLE `cart_items` (
   KEY `ix_cart_items_cart_id` (`cart_id`),
   KEY `ix_cart_items_product_id` (`product_id`),
   CONSTRAINT `fk_cart_items_cart_id` FOREIGN KEY (`cart_id`) REFERENCES `carts` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_cart_items_product_id` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE RESTRICT
+  CONSTRAINT `fk_cart_items_product_id` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `drone_telemetry`;
@@ -315,7 +315,7 @@ CREATE TABLE `delivery_point_inventory` (
   KEY `ix_delivery_point_inventory_delivery_point_id` (`delivery_point_id`),
   KEY `ix_delivery_point_inventory_product_id` (`product_id`),
   CONSTRAINT `fk_delivery_point_inventory_delivery_point_id` FOREIGN KEY (`delivery_point_id`) REFERENCES `delivery_points` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_delivery_point_inventory_product_id` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE RESTRICT
+  CONSTRAINT `fk_delivery_point_inventory_product_id` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `inventory_flows` (
@@ -334,7 +334,7 @@ CREATE TABLE `inventory_flows` (
   KEY `ix_inventory_flows_source_order_id` (`source_order_id`),
   KEY `ix_inventory_flows_created_at` (`created_at`),
   CONSTRAINT `fk_inventory_flows_delivery_point_id` FOREIGN KEY (`delivery_point_id`) REFERENCES `delivery_points` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_inventory_flows_product_id` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE RESTRICT
+  CONSTRAINT `fk_inventory_flows_product_id` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `feedback`;
@@ -388,7 +388,7 @@ CREATE TABLE `orders` (
 CREATE TABLE `order_items` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `order_id` INT NOT NULL,
-  `product_id` INT NOT NULL,
+  `product_id` INT NULL,
   `name` VARCHAR(128) NOT NULL,
   `quantity` INT NOT NULL,
   `unit_price` DOUBLE NOT NULL,
@@ -400,7 +400,7 @@ CREATE TABLE `order_items` (
   KEY `ix_order_items_order_id` (`order_id`),
   KEY `ix_order_items_product_id` (`product_id`),
   CONSTRAINT `fk_order_items_order_id` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_order_items_product_id` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE RESTRICT
+  CONSTRAINT `fk_order_items_product_id` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `payments`;
@@ -836,36 +836,34 @@ INSERT INTO `product_categories` (`code`, `name`, `description`, `is_active`, `s
 VALUES 
 ('vegetable', '蔬菜', '新鲜有机蔬菜', 1, 15),
 ('bakery', '烘焙', '蛋糕/面包/甜品', 1, 50),
-('medical', '医药冷链', '疫苗/血液制品/生物药品', 1, 60),
 ('beverage', '饮品', '果汁/冷萃/鲜榨', 1, 45)
 ON DUPLICATE KEY UPDATE `description` = VALUES(`description`), `sort_order` = VALUES(`sort_order`);
 
 -- Products (25+ SKU list)
 INSERT INTO `products` (`id`, `name`, `category`, `price`, `stock`, `cold_chain_type`, `rating`, `sales`, `sales_amount`, `description`)
 VALUES
-(1, '智利车厘子 2kg', 'fruit', 169.00, 320, 'cold', 4.8, 120, 20280.0, '5J级精选大果，果肉饱满，甜度超高'),
-(2, '草莓礼盒 1.5kg', 'fruit', 99.00, 260, 'cold', 4.5, 95, 9405.0, '颗粒饱满，香甜多汁'),
-(3, '海南金煌芒 5斤', 'fruit', 49.90, 400, 'normal', 4.6, 210, 10479.0, '树上熟果，浓郁果香'),
-(4, '阳光玫瑰青提 2斤', 'fruit', 79.00, 180, 'cold', 4.7, 130, 10270.0, '甜度18˚+，冰糖口感'),
-(5, '阳澄湖大闸蟹 8只装', 'seafood', 268.00, 120, 'cold', 4.7, 86, 23048.0, '鲜活保鲜，冷链直送'),
-(6, '三文鱼刺身 500g', 'seafood', 128.00, 210, 'cold', 4.6, 98, 12544.0, '深海原切，冷链锁鲜'),
-(7, '厄瓜多尔白虾 2kg', 'seafood', 138.00, 150, 'frozen', 4.5, 72, 9936.0, '急冻锁鲜，虾肉Q弹'),
-(8, '北海道扇贝柱 500g', 'seafood', 89.00, 100, 'frozen', 4.4, 55, 4895.0, '即食刺身级，甘甜鲜美'),
-(9, '安佳纯牛奶 12盒', 'dairy', 58.00, 500, 'normal', 4.5, 220, 12760.0, '日常家庭补给'),
-(10, '进口黄油 250g', 'dairy', 32.50, 260, 'cold', 4.4, 75, 2437.5, '烘焙常备'),
-(11, '明治鲜牛乳 950ml', 'dairy', 26.90, 180, 'cold', 4.6, 340, 9146.0, '低温巴氏杀菌，当日鲜'),
-(12, '卡士鲜酪乳 6杯装', 'dairy', 39.90, 180, 'cold', 4.7, 185, 7381.5, '浓稠丝滑，0添加蔗糖'),
-(13, '黑猪五花肉 1kg', 'meat', 68.00, 180, 'cold', 4.6, 140, 9520.0, '肉质细嫩，适合煎炒炖煮'),
-(14, '牛排组合 1kg', 'meat', 158.00, 140, 'frozen', 4.7, 112, 17696.0, '原切西冷+眼肉组合'),
+(1, '智利车厘子 2kg', 'fruit', 169.00, 300, 'cold', 4.8, 120, 20280.0, '5J级精选大果，果肉饱满，甜度超高'),
+(2, '草莓礼盒 1.5kg', 'fruit', 99.00, 300, 'cold', 4.5, 95, 9405.0, '颗粒饱满，香甜多汁'),
+(3, '海南金煌芒 5斤', 'fruit', 49.90, 300, 'normal', 4.6, 210, 10479.0, '树上熟果，浓郁果香'),
+(4, '阳光玫瑰青提 2斤', 'fruit', 79.00, 300, 'cold', 4.7, 130, 10270.0, '甜度18˚+，冰糖口感'),
+(5, '阳澄湖大闸蟹 8只装', 'seafood', 268.00, 300, 'cold', 4.7, 86, 23048.0, '鲜活保鲜，冷链直送'),
+(6, '三文鱼刺身 500g', 'seafood', 128.00, 300, 'cold', 4.6, 98, 12544.0, '深海原切，冷链锁鲜'),
+(7, '厄瓜多尔白虾 2kg', 'seafood', 138.00, 300, 'frozen', 4.5, 72, 9936.0, '急冻锁鲜，虾肉Q弹'),
+(8, '北海道扇贝柱 500g', 'seafood', 89.00, 300, 'frozen', 4.4, 55, 4895.0, '即食刺身级，甘甜鲜美'),
+(9, '安佳纯牛奶 12盒', 'dairy', 58.00, 300, 'normal', 4.5, 220, 12760.0, '日常家庭补给'),
+(10, '进口黄油 250g', 'dairy', 32.50, 300, 'cold', 4.4, 75, 2437.5, '烘焙常备'),
+(11, '明治鲜牛乳 950ml', 'dairy', 26.90, 300, 'cold', 4.6, 340, 9146.0, '低温巴氏杀菌，当日鲜'),
+(12, '卡士鲜酪乳 6杯装', 'dairy', 39.90, 300, 'cold', 4.7, 185, 7381.5, '浓稠丝滑，0添加蔗糖'),
+(13, '黑猪五花肉 1kg', 'meat', 68.00, 300, 'cold', 4.6, 140, 9520.0, '肉质细嫩，适合煎炒炖煮'),
+(14, '牛排组合 1kg', 'meat', 158.00, 300, 'frozen', 4.7, 112, 17696.0, '原切西冷+眼肉组合'),
 (15, '鸡胸肉 1kg', 'meat', 35.00, 300, 'cold', 4.4, 200, 7000.0, '高蛋白低脂，健身必备'),
-(16, '有机小番茄 500g', 'vegetable', 19.90, 350, 'cold', 4.5, 280, 5572.0, '酸甜可口，即食零食蔬'),
-(17, '西兰花 2颗装', 'vegetable', 12.80, 400, 'cold', 4.3, 165, 2112.0, '新鲜翠绿，焯水即食'),
-(18, '千层蛋糕 6寸', 'bakery', 88.00, 60, 'cold', 4.8, 110, 9680.0, '芒果千层，手工制作'),
-(19, '北海道吐司 2袋', 'bakery', 29.90, 200, 'normal', 4.4, 160, 4784.0, '松软拉丝，早餐首选'),
-(20, '胰岛素笔芯 (模拟)', 'medical', 220.00, 50, 'cold', 5.0, 30, 6600.0, '2-8℃冷链运输，专业温控'),
-(21, '益生菌制剂 30袋', 'medical', 128.00, 80, 'cold', 4.6, 45, 5760.0, '活性菌株，全程冷链保活'),
-(22, 'NFC鲜榨橙汁 1L', 'beverage', 22.90, 280, 'cold', 4.5, 190, 4351.0, '无添加，当天鲜榨'),
-(23, '椰子水 6瓶装', 'beverage', 45.00, 150, 'cold', 4.3, 120, 5400.0, '天然椰子水，0添加')
+(16, '有机小番茄 500g', 'vegetable', 19.90, 300, 'cold', 4.5, 280, 5572.0, '酸甜可口，即食零食蔬'),
+(17, '西兰花 2颗装', 'vegetable', 12.80, 300, 'cold', 4.3, 165, 2112.0, '新鲜翠绿，焯水即食'),
+(18, '千层蛋糕 6寸', 'bakery', 88.00, 300, 'cold', 4.8, 110, 9680.0, '芒果千层，手工制作'),
+(19, '北海道吐司 2袋', 'bakery', 29.90, 300, 'normal', 4.4, 160, 4784.0, '松软拉丝，早餐首选'),
+(22, 'NFC鲜榨橙汁 1L', 'beverage', 22.90, 300, 'cold', 4.5, 190, 4351.0, '无添加，当天鲜榨'),
+(23, '椰子水 6瓶装', 'beverage', 45.00, 300, 'cold', 4.3, 120, 5400.0, '天然椰子水，0添加')
+
 ON DUPLICATE KEY UPDATE `price` = VALUES(`price`), `stock` = VALUES(`stock`);
 
 -- Drones (Localized to Jinan Lixia/Licheng)
@@ -902,5 +900,16 @@ VALUES
 (1, '老王', '13812345678', '山东省', '济南市', '历城区', '华山街道御景台小区', 36.7210, 117.0720, 'Y', '家'),
 (2, '小李', '13987654321', '山东省', '济南市', '历下区', '泺源大街翡翠外滩', 36.6605, 117.0280, 'Y', '家')
 ON DUPLICATE KEY UPDATE `detail` = VALUES(`detail`);
+
+-- Sample Orders (For Visibility)
+INSERT INTO `orders` (`order_no`, `user_id`, `status`, `cold_chain_type`, `payment_method`, `delivery_fee`, `total_price`, `ship_name`, `ship_phone`, `ship_city`, `ship_district`, `ship_detail`, `ship_lat`, `ship_lng`, `created_at`)
+VALUES 
+('ORD202602190001', 1, 'delivered', 'cold', 'wechat', 15.00, 184.00, '老王', '13812345678', '济南市', '历城区', '华山街道御景台小区', 36.7210, 117.0720, DATE_SUB(NOW(), INTERVAL 2 HOUR)),
+('ORD202602190002', 2, 'pending', 'normal', 'alipay', 10.00, 109.00, '小李', '13987654321', '济南市', '历下区', '泺源大街翡翠外滩', 36.6605, 117.0280, NOW());
+
+INSERT INTO `order_items` (`order_id`, `product_id`, `name`, `quantity`, `unit_price`, `total_price`, `cold_chain_type`)
+VALUES 
+(1, 1, '智利车厘子 2kg', 1, 169.00, 169.00, 'cold'),
+(2, 2, '草莓礼盒 1.5kg', 1, 99.00, 99.00, 'cold');
 
 SET FOREIGN_KEY_CHECKS = 1;

@@ -11,7 +11,7 @@
     <!-- Immersive Nav Bar (Transparent) -->
     <view class="nav-bar lg-nav-bar" :style="{ paddingTop: statusBarHeight + 'px', opacity: navOpacity }">
       <view class="nav-content">
-        <text class="nav-brand">🚁 低空冷链</text>
+        <image src="/static/logo.png" mode="aspectFit" class="nav-logo" />
         <!-- Search Pill -->
         <view class="search-pill lg-input" @tap="goSearch">
           <text class="search-icon">🔍</text>
@@ -41,22 +41,6 @@
         <view class="banner-gradient"></view>
       </view>
 
-      <!-- 2. Greeting Bar (Floating Pill) -->
-      <view class="greeting-bar-wrap">
-        <view class="greeting-bar lg-card-vibrant lg-card">
-          <view class="greet-left">
-            <text class="greet-title">Hey, {{ userStore.isLoggedIn ? (userStore.userInfo?.name || '用户') : '欢迎体验低空配送' }}</text>
-            <text class="greet-sub" v-if="userStore.isLoggedIn">无人机随时待命 · 极速达 🚁</text>
-            <text class="greet-sub" v-else>享受科技带来的新鲜感</text>
-          </view>
-          <view class="greet-right">
-            <view class="login-btn-pill lg-btn lg-btn-sm lg-btn-primary" @tap="handleUserAction">
-              <text>{{ userStore.isLoggedIn ? '个人中心' : '立即登录' }}</text>
-            </view>
-          </view>
-        </view>
-      </view>
-
       <!-- 3. Fluid Service Island -->
       <view class="service-island-section">
         <view class="service-island">
@@ -79,12 +63,12 @@
                 <view class="island-icon-small">📡</view>
               </view>
             </view>
-            <!-- Right Bottom: Cold Chain Guarantee -->
-            <view class="island-item sub-island guarantee lg-card">
+            <!-- Right Bottom: Promotional Products -->
+            <view class="island-item sub-island promo lg-card" @tap="goCategory('promotion')">
               <view class="island-content">
-                <text class="island-title">冷链保障</text>
-                <text class="island-desc">全程温控监测</text>
-                <view class="island-icon-small">❄️</view>
+                <text class="island-title">促销商品</text>
+                <text class="island-desc">折扣好物 · 每日专享</text>
+                <view class="island-icon-small">🏷️</view>
               </view>
             </view>
           </view>
@@ -119,7 +103,7 @@
 
         <view class="product-gallery">
           <view class="gallery-item lg-card" v-for="p in allProducts" :key="p.id" @tap="goProduct(p.id)">
-            <view class="item-img-box">
+            <view class="item-img-box horizontal">
               <image :src="p.image_url || '/static/placeholder.png'" mode="aspectFill" class="item-img" />
               <view class="item-tag lg-tag lg-tag-blue" v-if="p.cold_chain_type">
                 {{ p.cold_chain_type === 'cold' ? '❄️ 冷藏' : '🧊 冷冻' }}
@@ -131,6 +115,9 @@
             </view>
             <view class="item-info">
               <text class="item-name">{{ p.name }}</text>
+              <view class="item-stats">
+                 <text class="item-sales">总销量 {{ p.sales || 0 }}</text>
+              </view>
               <view class="item-bottom">
                  <text class="item-price">¥ <text class="price-num">{{ p.price }}</text></text>
                  <view class="add-btn lg-add-btn" v-if="p.stock > 0" @tap.stop="quickAdd(p)">+</view>
@@ -196,10 +183,13 @@ async function loadData() {
     offset.value = allProducts.value.length
     noMore.value = allProducts.value.length < limit
 
-    // Mock campaigns for Drone Delivery context
+    // Use the 5 new promotional posters
     campaigns.value = [
-      { id: 1, name: '春季鲜果节', description: '产地直供 · 极速送达', image: '' },
-      { id: 2, name: '医疗冷链专线', description: '温控甚至 · 极速响应', image: '' }
+      { id: 1, image: '/static/banner1.png' },
+      { id: 2, image: '/static/banner2.png' },
+      { id: 3, image: '/static/banner3.png' },
+      { id: 4, image: '/static/banner4.png' },
+      { id: 5, image: '/static/banner5.png' }
     ]
 
     if (userStore.isLoggedIn) {
@@ -255,7 +245,11 @@ async function quickAdd(product: any) {
 
 function goSearch() { uni.navigateTo({ url: '/pages/search/search' }) }
 function goCategory(type: string) { 
-  uni.switchTab({ url: '/pages/category/category' }) 
+  if (type === 'promotion') {
+    uni.navigateTo({ url: '/pages/category/category?type=promotion' })
+  } else {
+    uni.switchTab({ url: '/pages/category/category' }) 
+  }
 }
 function goProduct(id: number) { uni.navigateTo({ url: `/pages/product/detail?id=${id}` }) }
 function goCoupons() {
@@ -300,8 +294,11 @@ onShow(loadData)
   display: flex; align-items: center; padding: 10rpx 24rpx; height: 44px;
 }
 .nav-brand {
-  font-size: 38rpx; font-weight: 900; color: #1e293b;
-  margin-right: 24rpx; letter-spacing: 2rpx;
+  display: none;
+}
+.nav-logo {
+  height: 60rpx; width: 140rpx;
+  margin-right: 20rpx;
 }
 .search-pill {
   flex: 1; height: 72rpx;
@@ -311,7 +308,7 @@ onShow(loadData)
 .search-text { font-size: 26rpx; color: #94a3b8; }
 
 /* 2. Banner Area */
-.banner-area { position: relative; height: 580rpx; z-index: 1; }
+.banner-area { position: relative; height: 620rpx; z-index: 1; overflow: hidden; }
 .main-swiper { height: 100%; width: 100%; }
 .banner-img { width: 100%; height: 100%; }
 .banner-gradient {
@@ -320,14 +317,9 @@ onShow(loadData)
   pointer-events: none;
 }
 
-/* 3. Greeting Bar (Floating Pill) */
-.greeting-bar-wrap {
-  position: relative; margin: -110rpx 32rpx 32rpx; z-index: 10;
-}
-.greeting-bar {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 40rpx;
-}
+/* 3. Greeting Bar (Floating Pill) - DELETED */
+.service-island-section { padding: 40rpx 32rpx 0; margin-top: 0rpx; position: relative; z-index: 10; }
+/* DELETED GREETING STYLES */
 .greet-title { font-size: 36rpx; font-weight: 800; color: #1e293b; display: block; }
 .greet-sub { font-size: 24rpx; color: #64748b; margin-top: 10rpx; display: block; }
 .login-btn-pill {
@@ -335,36 +327,48 @@ onShow(loadData)
 }
 
 /* 4. Fluid Service Island */
-.service-island-section { padding: 0 32rpx; }
 .service-island {
-  display: flex; height: 360rpx; gap: 24rpx; margin-bottom: 40rpx;
+  display: flex; height: 300rpx; gap: 24rpx; margin-bottom: 40rpx;
 }
 .island-item {
   position: relative; overflow: hidden;
-  padding: 32rpx;
+  padding: 24rpx;
   flex: 1;
+  border-radius: 48rpx !important;
+  transition: all 0.3s var(--lg-bezier);
 }
 .hero-island {
   flex: 1.3;
-  background: linear-gradient(135deg, rgba(219,234,254,0.4), rgba(191,219,254,0.25));
+  background: linear-gradient(135deg, rgba(59,130,246,0.15), rgba(59,130,246,0.05));
+  border: 1px solid rgba(59,130,246,0.2);
+  box-shadow: 0 12rpx 32rpx -8rpx rgba(59, 130, 246, 0.25);
 }
 .island-col-right {
   flex: 1; display: flex; flex-direction: column; gap: 24rpx;
 }
-.sub-island { flex: 1; display: flex; align-items: center; }
-.sub-island.tracking { background: rgba(255,247,237,0.3); }
-.sub-island.guarantee { background: rgba(250,245,255,0.3); }
+.sub-island { flex: 1; display: flex; align-items: center; border-radius: 40rpx !important; }
+.sub-island.tracking { 
+  background: rgba(16,185,129,0.08); 
+  border: 1px solid rgba(16,185,129,0.15);
+  box-shadow: 0 8rpx 24rpx -6rpx rgba(16, 185, 129, 0.15);
+}
+.sub-island.promo { 
+  background: rgba(245,158,11,0.08); 
+  border: 1px solid rgba(245,158,11,0.15);
+  box-shadow: 0 8rpx 24rpx -6rpx rgba(245, 158, 11, 0.15);
+}
 
-.island-title { font-size: 34rpx; font-weight: 900; color: #0f172a; display: block; }
-.hero-island .island-title { font-size: 40rpx; }
-.island-desc { font-size: 24rpx; color: #64748b; margin-top: 8rpx; display: block; }
+.island-title { font-size: 28rpx !important; font-weight: 900; color: #0f172a; display: block; }
+.hero-island .island-title { font-size: 36rpx !important; }
+.island-desc { font-size: 20rpx !important; color: #64748b; margin-top: 4rpx; display: block; }
 
 .island-icon-3d {
-  position: absolute; bottom: 24rpx; right: 24rpx; font-size: 96rpx;
-  filter: drop-shadow(0 12rpx 12px rgba(0,0,0,0.1));
+  position: absolute; bottom: 8rpx; right: 16rpx; font-size: 80rpx;
+  filter: drop-shadow(0 8rpx 8px rgba(0,0,0,0.1));
 }
 .island-icon-small {
-  position: absolute; bottom: 20rpx; right: 20rpx; font-size: 64rpx;
+  position: absolute; bottom: 10rpx; right: 10rpx; font-size: 38rpx;
+  opacity: 0.8;
 }
 
 /* 5. Promo Section (Organic Blend) */
@@ -405,24 +409,35 @@ onShow(loadData)
 }
 .gallery-item {
   width: calc(50% - 12rpx);
+  overflow: hidden;
 }
 .item-img-box { position: relative; height: 340rpx; background: rgba(248,250,252,0.3); }
-.item-img { width: 100%; height: 100%; }
+.item-img-box.horizontal {
+  height: 240rpx;
+}
+.item-img { width: 100%; height: 100%; display: block; }
 .item-tag {
   position: absolute; top: 16rpx; left: 16rpx;
   z-index: 5;
 }
-.item-info { padding: 24rpx; }
+.item-info { padding: 20rpx; }
 .item-name {
   font-size: 28rpx; color: #334155; font-weight: 700;
-  height: 80rpx; line-height: 1.4;
+  height: 40rpx; line-height: 1.4;
+  margin-bottom: 8rpx;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.item-stats {
   margin-bottom: 12rpx;
+}
+.item-sales {
+  font-size: 22rpx; color: #94a3b8; font-weight: 500;
 }
 .item-bottom {
   display: flex; justify-content: space-between; align-items: center;
 }
 .item-price { color: #ef4444; font-size: 26rpx; font-weight: 800; }
-.price-num { font-size: 36rpx; }
+.price-num { font-size: 34rpx; }
 
 .loading-more { text-align: center; padding: 40rpx; color: #94a3b8; font-size: 24rpx; font-weight: 500; }
 .safe-area-blank { height: 120rpx; }

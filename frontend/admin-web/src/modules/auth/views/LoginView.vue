@@ -25,9 +25,7 @@ async function onSubmit() {
     await auth.login({ username: form.username.trim(), password: form.password })
     ElMessage.success('登录成功')
 
-    // 优先使用 redirect 参数，否则跳转到首页（路由守卫会自动找到有权限的页面）
     let redirect = (route.query.redirect as string) || '/'
-    // 防止循环：如果 redirect 指向 login 自身
     if (redirect.startsWith('/login')) {
       redirect = '/'
     }
@@ -67,10 +65,14 @@ function initAnimation() {
   }
 
   function resize() {
+    const canvas = canvasRef.value
+    if (!canvas) return
     windowWidth = window.innerWidth
     windowHeight = window.innerHeight
-    canvas.width = windowWidth
-    canvas.height = windowHeight
+    if (canvas) {
+      canvas.width = windowWidth
+      canvas.height = windowHeight
+    }
   }
 
   window.addEventListener('resize', resize)
@@ -134,6 +136,8 @@ function initAnimation() {
 
   let time = 0
   function animate() {
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
     ctx.clearRect(0, 0, windowWidth, windowHeight)
     time += 1
     waves.forEach((wave) => wave.draw(ctx, time))
@@ -210,10 +214,9 @@ onBeforeUnmount(() => {
           <div class="brand-side">
             <div class="brand-content">
               <div class="logo-area">
-                <el-icon :size="48" class="logo-icon"><Icons.Promotion /></el-icon>
-                <h1 class="app-name">LACC ADMIN</h1>
+                <img src="/logo_white.png" alt="Logo" class="logo-image-main" />
               </div>
-              <p class="app-desc">低空冷链物流管理平台</p>
+              <p class="app-desc">低空冷链物流管理系统</p>
               
               <div class="feature-list">
                 <div class="feature-item">
@@ -346,52 +349,60 @@ onBeforeUnmount(() => {
 }
 
 .brand-side {
-  flex: 1;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  background: #ffffff;
   position: relative;
-  color: white;
+  color: #1e293b;
   padding: 40px;
+  padding-bottom: 20px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-end;
   overflow: hidden;
-  min-width: 320px;
+  min-width: 380px;
+  border-right: 1px solid #e2e8f0;
 }
 
 .brand-content {
   position: relative;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
 }
 
 .logo-area {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 16px;
-  margin-bottom: 12px;
+  margin-bottom: 24px;
+  width: 100%;
   
-  .logo-icon {
-    color: #10b981;
-    filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.4));
+  .logo-image-main {
+    height: 200px;
+    width: auto;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.05));
   }
 }
 
 .app-name {
-  font-size: 32px;
-  font-weight: 800;
-  letter-spacing: -0.5px;
-  margin: 0;
+  display: none;
 }
 
 .app-desc {
-  font-size: 16px;
-  color: #94a3b8;
-  margin: 0 0 40px 0;
+  font-size: 28px;
+  color: #000000;
+  margin: 0 0 48px 0;
+  font-weight: 900;
+  text-align: center;
+  letter-spacing: 1px;
 }
 
 .feature-list {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .feature-item {
@@ -399,19 +410,22 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 12px;
   font-size: 14px;
-  color: #e2e8f0;
-  background: rgba(255, 255, 255, 0.05);
+  color: #475569;
+  background: #f8fafc;
   padding: 12px 16px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  transition: background 0.2s;
+  border: 1px solid #e2e8f0;
+  transition: all 0.2s;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: #f1f5f9;
+    transform: translateX(4px);
+    border-color: #cbd5e1;
   }
 
   .el-icon {
-    color: #38bdf8;
+    color: #0ea5e9;
+    font-size: 18px;
   }
 }
 
@@ -421,20 +435,21 @@ onBeforeUnmount(() => {
   left: 0;
   font-family: monospace;
   font-size: 12px;
-  color: #475569;
+  color: #94a3b8;
 }
 
 .circle {
   position: absolute;
   border-radius: 50%;
-  filter: blur(60px);
+  filter: blur(80px); /* Increased blur */
   z-index: 1;
+  opacity: 0.6; /* Reduced opacity */
 }
 
 .c1 {
   width: 200px;
   height: 200px;
-  background: rgba(16, 185, 129, 0.2);
+  background: rgba(16, 185, 129, 0.15);
   top: -50px;
   right: -50px;
 }
@@ -442,7 +457,7 @@ onBeforeUnmount(() => {
 .c2 {
   width: 300px;
   height: 300px;
-  background: rgba(59, 130, 246, 0.15);
+  background: rgba(59, 130, 246, 0.1);
   bottom: -100px;
   left: -80px;
 }

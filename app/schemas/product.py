@@ -12,6 +12,7 @@ class ProductOut(BaseModel):
     sales: int
     description: str
     image_url: str | None = None
+    weight: float = 0.5
 
     class Config:
         from_attributes = True

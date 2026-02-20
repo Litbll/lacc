@@ -8,13 +8,13 @@
 .vip-card-glass.data-v-97d9768f {
   position: relative;
   height: 380rpx;
-  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  background: rgba(30, 41, 59, 0.82);
   border-radius: 44rpx;
   padding: 48rpx;
   overflow: hidden;
   box-shadow: 0 40rpx 80rpx rgba(30, 41, 59, 0.25);
   display: flex; flex-direction: column; justify-content: space-between;
-  border: 1px solid rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.08);
 }
 .card-bg-glow.data-v-97d9768f {
   position: absolute; top: -100rpx; right: -100rpx;
@@ -53,7 +53,7 @@
 }
 .progress-fill.data-v-97d9768f {
   height: 100%;
-  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+  background: #fbbf24;
   border-radius: 6rpx; position: relative;
   transition: width 0.8s ease-out;
   box-shadow: 0 0 12rpx rgba(251, 191, 36, 0.4);
@@ -83,7 +83,7 @@
 }
 .t-bar.data-v-97d9768f {
   width: 8rpx; height: 32rpx;
-  background: linear-gradient(180deg, #3b82f6, #6366f1);
+  background: rgba(59, 130, 246, 0.8);
   border-radius: 4rpx;
   box-shadow: 0 0 10rpx rgba(59, 130, 246, 0.3);
 }

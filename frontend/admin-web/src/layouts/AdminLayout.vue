@@ -47,8 +47,8 @@ function handleLogout() {
     
     <aside class="sider glass" :class="{ collapsed: isCollapsed }">
       <div class="brand">
-        <div class="brand__logo">
-          <el-icon :size="24" color="#10b981"><Icons.Promotion /></el-icon>
+        <div class="brand__logo-img">
+          <img src="/logo.png" alt="Logo" class="logo-image" />
         </div>
         <div class="brand__title" v-show="!isCollapsed">LACC ADMIN</div>
       </div>
@@ -176,14 +176,22 @@ function handleLogout() {
   gap: 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   
-  &__logo {
-    width: 32px;
-    height: 32px;
-    background: rgba(16, 185, 129, 0.1);
-    border-radius: 8px;
+  &__logo-img {
+    width: 48px;
+    height: 48px;
     display: grid;
     place-items: center;
-    border: 1px solid rgba(16, 185, 129, 0.2);
+    overflow: hidden;
+    margin-right: -4px;
+
+    .logo-image {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      /* Blend white background with the dark sidebar */
+      mix-blend-mode: screen; 
+      filter: brightness(1.2) contrast(1.1);
+    }
   }
 
   &__title {
@@ -192,6 +200,7 @@ function handleLogout() {
     letter-spacing: 1px;
     background: linear-gradient(90deg, #fff, #94a3b8);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
     white-space: nowrap;
   }

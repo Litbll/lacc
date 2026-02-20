@@ -28,7 +28,7 @@ from app.db.tables import (
     users,
 )
 from app.schemas.feedback import FeedbackCreate
-from app.schemas.order import OrderCreateRequest, OrderStatusUpdate, TrackingUpdateRequest
+from app.schemas.order import OrderCreateRequest, OrderStatusUpdate, TrackingUpdateRequest, OrderDeliveryProof
 from app.services.appointment_service import reserve_slot
 from app.services.cold_chain_service import check_temperature
 from app.services.drone_service import update_drone_status
@@ -395,6 +395,87 @@ async def update_status(
     await order_hub.broadcast(
         "orders",
         {"type": "order_event", "summary": f"Order {order['order_no']} status: {order['status']}"},
+    )
+    return {"ok": True, "data": jsonable_encoder(order)}
+
+
+@router.post("/{order_id}/proof")
+async def confirm_delivery_with_proof(
+    order_id: int,
+    payload: OrderDeliveryProof,
+    conn: AsyncConnection = Depends(get_db),
+) -> dict:
+    # Logic similar to _complete_delivery in simulation_service.py
+    # This endpoint is called by the drone or its agent.
+    order = await load_order(conn, order_id)
+    if order["status"] == "delivered":
+        return {"ok": True, "data": jsonable_encoder(order)}
+
+    now = datetime.utcnow()
+    items_result = await conn.execute(
+        select(order_items.c.product_id, order_items.c.quantity).where(order_items.c.order_id == order_id)
+    )
+    items = [dict(r) for r in items_result.mappings().all()]
+
+    origin_delivery_point_id = order.get("origin_delivery_point_id")
+    if origin_delivery_point_id is not None and items:
+        try:
+            await confirm_out_for_order(
+                conn,
+                delivery_point_id=int(origin_delivery_point_id),
+                order_id=order_id,
+                items=items,
+            )
+        except Exception:
+            pass
+
+        for it in items:
+            line_total = float(it["quantity"]) * float(
+                (await conn.execute(select(products.c.price).where(products.c.id == int(it["product_id"]))))
+                .scalar()
+                or 0
+            )
+            await conn.execute(
+                update(products)
+                .where(products.c.id == int(it["product_id"]))
+                .values(
+                    sales=products.c.sales + int(it["quantity"]),
+                    sales_amount=products.c.sales_amount + line_total,
+                )
+            )
+
+    await conn.execute(
+        update(orders)
+        .where(orders.c.id == order_id)
+        .values(
+            status="delivered",
+            proof_photo_url=payload.photo_url,
+            eta_at=now,
+            updated_at=now
+        )
+    )
+
+    if order.get("drone_id"):
+        await conn.execute(
+            update(drones)
+            .where(drones.c.id == int(order["drone_id"]))
+            .values(status="idle", last_seen_at=now)
+        )
+
+    await conn.execute(
+        update(routes)
+        .where(routes.c.order_id == order_id)
+        .values(status="completed", updated_at=now)
+    )
+
+    order = await load_order(conn, order_id)
+    await order_hub.broadcast(
+        str(order_id),
+        {"type": "status_update", "order_id": order_id, "status": "delivered", "proof_photo_url": payload.photo_url},
+    )
+    await order_hub.broadcast(
+        "orders",
+        {"type": "order_event", "summary": f"Order {order['order_no']} delivered with proof photo"},
     )
     return {"ok": True, "data": jsonable_encoder(order)}
 

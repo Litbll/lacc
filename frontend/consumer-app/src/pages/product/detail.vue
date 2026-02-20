@@ -9,7 +9,15 @@
 
     <!-- Hero Image Area -->
     <view class="hero-section">
-      <image :src="product.image_url || '/static/placeholder.png'" mode="aspectFill" class="hero-image" />
+      <view class="lg-parallax-wrap">
+        <image 
+          :src="product.image_url || '/static/placeholder.png'" 
+          mode="aspectFill" 
+          class="hero-image lg-parallax-img" 
+          :style="{ transform: `translateY(${parallaxOffset}px) scale(${1 + Math.abs(parallaxOffset)/1000})` }"
+        />
+        <view class="lg-glass-refraction"></view>
+      </view>
       <view class="hero-overlay"></view>
       <view class="water-glass-overlay"></view>
       
@@ -58,22 +66,25 @@
       <view class="glass-card journey-section">
         <view class="section-title">
           <text class="title-bar"></text>
-          <text>配送流程</text>
+          <text>配送流程同步</text>
         </view>
         <view class="journey-flow">
-          <view class="node active">
-            <view class="node-dot"></view>
-            <text class="node-label">仓库出发</text>
+          <view class="node" :class="{ active: activeStep >= 0 }">
+            <view class="node-dot-h"></view>
+            <text class="node-label">仓库分拣</text>
           </view>
-          <view class="node-line"></view>
-          <view class="node flying">
-            <text class="drone-animate">🚁</text>
-            <text class="node-label">空中加速</text>
+          <view class="node-line-h" :class="{ 'line-active': activeStep >= 1 }"></view>
+          <view class="node" :class="{ active: activeStep >= 1 }">
+            <view class="drone-box">
+              <text class="drone-icon">🚁</text>
+              <view class="drone-trail" v-if="activeStep === 1"></view>
+            </view>
+            <text class="node-label">空域飞行</text>
           </view>
-          <view class="node-line dash"></view>
-          <view class="node">
-            <view class="node-dot gray"></view>
-            <text class="node-label">交付签收</text>
+          <view class="node-line-h dash" :class="{ 'line-active': activeStep >= 2 }"></view>
+          <view class="node" :class="{ active: activeStep >= 2 }">
+            <view class="node-dot-h finish"></view>
+            <text class="node-label">极速交付</text>
           </view>
         </view>
       </view>
@@ -194,6 +205,8 @@ const product = ref<any>(null)
 const reviews = ref<any[]>([])
 const productId = ref(0)
 const statusBarHeight = ref(44)
+const parallaxOffset = ref(0)
+const activeStep = ref(0)
 const avatarColors = ['#E0F2FE', '#FFEDD5', '#DCFCE7', '#FEE2E2']
 
 const cartCount = computed(() => cartStore.totalCount)
@@ -202,6 +215,19 @@ onLoad((query: any) => {
   productId.value = Number(query?.id || 0)
   uni.getSystemInfo({ success: (i: any) => { statusBarHeight.value = i.statusBarHeight || 44 } })
   loadProduct()
+})
+
+import { onPageScroll } from '@dcloudio/uni-app'
+onPageScroll((e: any) => {
+  // Parallax factor: 0.3 means image moves at 30% speed of scroll
+  parallaxOffset.value = e.scrollTop * 0.3
+})
+
+onMounted(() => {
+  // Cycle the active delivery step for visual flair
+  setInterval(() => {
+    activeStep.value = (activeStep.value + 1) % 3
+  }, 3000)
 })
 
 async function loadProduct() {
@@ -373,19 +399,42 @@ function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
 .section-title text { font-size: 30rpx; font-weight: 800; color: #1e293b; }
 
 .journey-flow {
-  display: flex; align-items: center; justify-content: space-between; padding: 20rpx 40rpx;
+  display: flex; align-items: center; justify-content: space-between; padding: 40rpx 20rpx;
 }
-.node { display: flex; flex-direction: column; align-items: center; gap: 16rpx; }
-.node-dot { width: 24rpx; height: 24rpx; border-radius: 50%; background: #3b82f6; box-shadow: 0 0 15rpx rgba(59, 130, 246, 0.5); }
-.node-dot.gray { background: #cbd5e1; box-shadow: none; }
-.node-label { font-size: 22rpx; color: #64748b; font-weight: 600; }
-.node-line { flex: 1; height: 2rpx; background: #3b82f6; margin: 0 10rpx; margin-top: -40rpx; }
-.node-line.dash { background: transparent; border-top: 2rpx dashed #cbd5e1; }
-.drone-animate { font-size: 44rpx; animation: float 3s infinite ease-in-out; }
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-15rpx); }
+.node { display: flex; flex-direction: column; align-items: center; gap: 20rpx; position: relative; }
+.node-dot-h { 
+  width: 20rpx; height: 20rpx; border-radius: 50%; 
+  background: rgba(203, 213, 225, 0.5); 
+  transition: all 0.5s;
 }
+.node.active .node-dot-h { 
+  background: #3b82f6; 
+  box-shadow: 0 0 20rpx rgba(59, 130, 246, 0.6); 
+  transform: scale(1.2);
+}
+.node.active .node-dot-h.finish { background: #10b981; box-shadow: 0 0 20rpx rgba(16, 185, 129, 0.6); }
+
+.drone-box { position: relative; width: 60rpx; height: 60rpx; display: flex; align-items: center; justify-content: center; transition: all 0.5s; opacity: 0.4; filter: grayscale(1); }
+.node.active .drone-box { opacity: 1; filter: grayscale(0); transform: scale(1.3); }
+.drone-icon { font-size: 48rpx; animation: drone-hover 2s infinite ease-in-out; }
+.drone-trail {
+  position: absolute; width: 40rpx; height: 4rpx; background: linear-gradient(to right, rgba(59,130,246,0), rgba(59,130,246,0.6));
+  right: 100%; top: 50%; transform: translateY(-50%);
+  animation: trail-animate 1.5s infinite;
+}
+
+@keyframes drone-hover { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-10rpx) rotate(5deg); } }
+@keyframes trail-animate { 0% { opacity: 1; width: 0; } 100% { opacity: 0; width: 100rpx; } }
+
+.node-label { font-size: 22rpx; color: #94a3b8; font-weight: 600; transition: color 0.5s; }
+.node.active .node-label { color: #1e293b; font-weight: 800; }
+
+.node-line-h { flex: 1; height: 4rpx; background: rgba(203, 213, 225, 0.3); margin: 0 10rpx; margin-top: -40rpx; border-radius: 4rpx; position: relative; overflow: hidden; }
+.node-line-h.dash { background: transparent; border-top: 4rpx dashed rgba(203, 213, 225, 0.5); }
+.node-line-h.line-active::after {
+  content: ''; position: absolute; inset: 0; background: #3b82f6; width: 0; animation: line-glow 1s forwards;
+}
+@keyframes line-glow { to { width: 100%; } }
 
 /* Specs Grid */
 .specs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30rpx; }
@@ -445,17 +494,18 @@ function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
 
 .btn-group { flex: 1; display: flex; gap: 16rpx; padding-left: 20rpx; }
 .btn-item {
-  flex: 1; height: 84rpx; border-radius: 42rpx;
+  flex: 1; height: 96rpx; border-radius: 100rpx !important;
   display: flex; align-items: center; justify-content: center;
-  font-size: 26rpx; font-weight: 700; color: #fff;
-  transition: all 0.2s; position: relative; overflow: hidden;
+  font-size: 26rpx; font-weight: 800; color: #fff;
+  transition: all 0.3s var(--lg-bezier);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.4);
 }
 .btn-item:active {
   transform: scale(0.96);
-  box-shadow: 0 0 30rpx rgba(120, 180, 255, 0.4);
 }
-.add-cart { background: linear-gradient(135deg, #334155, #1e293b); }
-.buy-now { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #6366f1 100%); }
+.add-cart { background: rgba(30, 41, 59, 0.75); }
+.buy-now { background: rgba(59, 130, 246, 0.75); }
 .btn-item.disabled {
   background: rgba(226,232,240,0.6);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);

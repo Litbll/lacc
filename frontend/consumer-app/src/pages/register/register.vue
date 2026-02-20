@@ -20,14 +20,14 @@
     </view>
 
     <!-- Main Auth Card -->
-    <view class="auth-card-vibrant lg-card-vibrant lg-card">
+    <view class="register-form-container" style="background: transparent !important; box-shadow: none !important; border: none !important;">
       <view class="card-title-row">
-        <text class="c-title">新用户注册</text>
+        <text class="c-title">加入我们</text>
         <view class="c-dot"></view>
       </view>
 
       <view class="input-stack">
-        <view class="input-wrap lg-input" :class="{ focus: focusField === 'name' }">
+        <view class="input-wrap" :class="{ focus: focusField === 'name' }">
           <text class="i-icon">👤</text>
           <input
             v-model="name"
@@ -40,7 +40,7 @@
           />
         </view>
 
-        <view class="input-wrap lg-input mt-24" :class="{ focus: focusField === 'phone' }">
+        <view class="input-wrap" :class="{ focus: focusField === 'phone' }">
           <text class="i-icon">📱</text>
           <input
             v-model="phone"
@@ -54,7 +54,7 @@
           />
         </view>
 
-        <view class="input-wrap lg-input mt-24" :class="{ focus: focusField === 'password' }">
+        <view class="input-wrap" :class="{ focus: focusField === 'password' }">
           <text class="i-icon">🔒</text>
           <input
             v-model="password"
@@ -68,7 +68,7 @@
           />
         </view>
 
-        <view class="input-wrap lg-input mt-24" :class="{ focus: focusField === 'confirm' }">
+        <view class="input-wrap" :class="{ focus: focusField === 'confirm' }">
           <text class="i-icon">🔒</text>
           <input
             v-model="confirmPassword"
@@ -161,8 +161,9 @@ function goLogin() {
   padding: 0 48rpx 80rpx;
 }
 
+
 .brand-sect {
-  padding-top: 60rpx; text-align: center; margin-bottom: 60rpx; position: relative; z-index: 2;
+  padding-top: 60rpx; text-align: center; margin-bottom: 40rpx; position: relative; z-index: 2;
 }
 .logo-box-luxe {
   width: 140rpx; height: 140rpx;
@@ -173,13 +174,16 @@ function goLogin() {
 .brand-name { font-size: 44rpx; font-weight: 900; color: #1e293b; display: block; letter-spacing: 2rpx; }
 .brand-desc { font-size: 24rpx; color: #64748b; margin-top: 10rpx; display: block; font-weight: 700; opacity: 0.8; }
 
-/* Auth Card */
-.auth-card-vibrant {
-  padding: 64rpx 48rpx;
+/* Auth Card - Removing Big Card Style */
+.register-form-container {
+  padding: 0 12rpx;
   position: relative; z-index: 2;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
 }
 
-.card-title-row { display: flex; align-items: center; gap: 16rpx; margin-bottom: 50rpx; }
+.card-title-row { display: flex; align-items: center; gap: 16rpx; margin-bottom: 40rpx; padding-left: 12rpx;}
 .c-title { font-size: 34rpx; font-weight: 900; color: #334155; }
 .c-dot {
   width: 12rpx; height: 12rpx; background: #2dd4bf; border-radius: 50%;
@@ -191,19 +195,43 @@ function goLogin() {
   50% { transform: scale(1.5); opacity: 1; }
 }
 
-.input-wrap {
-  display: flex; align-items: center; height: 100rpx;
-  padding: 0 28rpx;
+.input-stack {
+  display: flex; flex-direction: column; gap: 32rpx;
 }
-.i-icon { font-size: 32rpx; margin-right: 20rpx; opacity: 0.7; }
+
+/* Individual Card Styling for Inputs */
+.input-wrap {
+  display: flex; align-items: center; height: 110rpx;
+  padding: 0 32rpx;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(12px);
+  border-radius: 32rpx;
+  box-shadow: 0 8rpx 20rpx -6rpx rgba(148, 163, 184, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  transition: all 0.3s ease;
+}
+
+.input-wrap.focus {
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 12rpx 30rpx -8rpx rgba(45, 212, 191, 0.25);
+  transform: translateY(-2rpx);
+  border-color: rgba(45, 212, 191, 0.3);
+}
+
+.i-icon { font-size: 36rpx; margin-right: 24rpx; opacity: 0.8; }
 .real-input { flex: 1; height: 100%; color: #1e293b; font-size: 30rpx; font-weight: 600; }
 .p-class { color: #94a3b8; font-size: 28rpx; font-weight: 500; }
 
 .action-row { margin-top: 64rpx; }
 .login-btn {
   width: 100%;
+  height: 100rpx;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 40rpx !important; /* Matches input radius */
+  font-size: 32rpx; font-weight: 700;
+  box-shadow: 0 12rpx 24rpx -6rpx rgba(45, 212, 191, 0.3);
 }
-.login-btn.disabled { opacity: 0.45; filter: grayscale(0.5); pointer-events: none; }
+.login-btn.disabled { opacity: 0.6; filter: grayscale(0.4); pointer-events: none; box-shadow: none; }
 
 .auth-footer { display: flex; justify-content: center; align-items: center; gap: 12rpx; margin-top: 56rpx; }
 .f-text { font-size: 28rpx; color: #64748b; font-weight: 600; }
@@ -215,6 +243,4 @@ function goLogin() {
 
 .bottom-legal { text-align: center; margin-top: 60rpx; position: relative; z-index: 2; }
 .bottom-legal text { font-size: 22rpx; color: #94a3b8; font-family: monospace; letter-spacing: 2rpx; font-weight: 700; opacity: 0.6; }
-
-.mt-24 { margin-top: 24rpx; }
 </style>

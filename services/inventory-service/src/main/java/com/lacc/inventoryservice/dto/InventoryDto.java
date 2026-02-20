@@ -70,7 +70,7 @@ public class InventoryDto {
     public static class AdjustRequest {
         private Integer deliveryPointId;
         private Long productId;
-        private Integer adjustQuantity; 
+        private Integer adjustQuantity;
         private String remarks;
         private Long operatorId;
     }
@@ -112,8 +112,10 @@ public class InventoryDto {
         private String name;
         private String category;
         private Double price;
-        private Integer stock; 
+        private Integer stock;
         private String coldChainType;
+        private Double promotionPrice;
+        private Boolean isPromotion;
     }
 
     @Data

@@ -1,5 +1,6 @@
 "use strict";
 const common_vendor = require("../../common/vendor.js");
+const common_assets = require("../../common/assets.js");
 const utils_request = require("../../utils/request.js");
 const stores_cart = require("../../stores/cart.js");
 const stores_user = require("../../stores/user.js");
@@ -42,8 +43,11 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         offset.value = allProducts.value.length;
         noMore.value = allProducts.value.length < limit;
         campaigns.value = [
-          { id: 1, name: "春季鲜果节", description: "产地直供 · 极速送达", image: "" },
-          { id: 2, name: "医疗冷链专线", description: "温控甚至 · 极速响应", image: "" }
+          { id: 1, image: "/static/banner1.png" },
+          { id: 2, image: "/static/banner2.png" },
+          { id: 3, image: "/static/banner3.png" },
+          { id: 4, image: "/static/banner4.png" },
+          { id: 5, image: "/static/banner5.png" }
         ];
         if (userStore.isLoggedIn) {
           try {
@@ -100,7 +104,11 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       common_vendor.index.navigateTo({ url: "/pages/search/search" });
     }
     function goCategory(type) {
-      common_vendor.index.switchTab({ url: "/pages/category/category" });
+      if (type === "promotion") {
+        common_vendor.index.navigateTo({ url: "/pages/category/category?type=promotion" });
+      } else {
+        common_vendor.index.switchTab({ url: "/pages/category/category" });
+      }
     }
     function goProduct(id) {
       common_vendor.index.navigateTo({ url: `/pages/product/detail?id=${id}` });
@@ -115,39 +123,28 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         return;
       common_vendor.index.switchTab({ url: "/pages/order/list" });
     }
-    function handleUserAction() {
-      if (userStore.isLoggedIn) {
-        common_vendor.index.switchTab({ url: "/pages/user/user" });
-      } else {
-        common_vendor.index.navigateTo({ url: "/pages/login/login" });
-      }
-    }
     common_vendor.onMounted(loadData);
     common_vendor.onShow(loadData);
     return (_ctx, _cache) => {
-      var _a;
       return common_vendor.e({
-        a: common_vendor.o(goSearch, "ea"),
-        b: statusBarHeight.value + "px",
-        c: navOpacity.value,
-        d: common_vendor.f(campaigns.value, (item, index, i0) => {
+        a: common_assets._imports_0,
+        b: common_vendor.o(goSearch, "27"),
+        c: statusBarHeight.value + "px",
+        d: navOpacity.value,
+        e: common_vendor.f(campaigns.value, (item, index, i0) => {
           return {
             a: item.image || "/static/placeholder.png",
             b: index
           };
         }),
-        e: common_vendor.t(common_vendor.unref(userStore).isLoggedIn ? ((_a = common_vendor.unref(userStore).userInfo) == null ? void 0 : _a.name) || "用户" : "欢迎体验低空配送"),
-        f: common_vendor.unref(userStore).isLoggedIn
-      }, common_vendor.unref(userStore).isLoggedIn ? {} : {}, {
-        g: common_vendor.t(common_vendor.unref(userStore).isLoggedIn ? "个人中心" : "立即登录"),
-        h: common_vendor.o(handleUserAction, "09"),
-        i: common_vendor.o(($event) => goCategory(), "59"),
-        j: common_vendor.o(goOrders, "4a"),
-        k: !common_vendor.unref(userStore).isLoggedIn || hasCoupons.value
+        f: common_vendor.o(($event) => goCategory(""), "1f"),
+        g: common_vendor.o(goOrders, "71"),
+        h: common_vendor.o(($event) => goCategory("promotion"), "83"),
+        i: !common_vendor.unref(userStore).isLoggedIn || hasCoupons.value
       }, !common_vendor.unref(userStore).isLoggedIn || hasCoupons.value ? {
-        l: common_vendor.o(goCoupons, "29")
+        j: common_vendor.o(goCoupons, "73")
       } : {}, {
-        m: common_vendor.f(allProducts.value, (p, k0, i0) => {
+        k: common_vendor.f(allProducts.value, (p, k0, i0) => {
           return common_vendor.e({
             a: p.image_url || "/static/placeholder.png",
             b: p.cold_chain_type
@@ -157,21 +154,22 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
             d: p.stock <= 0
           }, p.stock <= 0 ? {} : {}, {
             e: common_vendor.t(p.name),
-            f: common_vendor.t(p.price),
-            g: p.stock > 0
+            f: common_vendor.t(p.sales || 0),
+            g: common_vendor.t(p.price),
+            h: p.stock > 0
           }, p.stock > 0 ? {
-            h: common_vendor.o(($event) => quickAdd(p), p.id)
+            i: common_vendor.o(($event) => quickAdd(p), p.id)
           } : {}, {
-            i: p.id,
-            j: common_vendor.o(($event) => goProduct(p.id), p.id)
+            j: p.id,
+            k: common_vendor.o(($event) => goProduct(p.id), p.id)
           });
         }),
-        n: loading.value
+        l: loading.value
       }, loading.value ? {} : {}, {
-        o: common_vendor.o(onScroll, "d6"),
-        p: common_vendor.o(loadMore, "33"),
-        q: refreshing.value,
-        r: common_vendor.o(onRefresh, "82")
+        m: common_vendor.o(onScroll, "25"),
+        n: common_vendor.o(loadMore, "d5"),
+        o: refreshing.value,
+        p: common_vendor.o(onRefresh, "1e")
       });
     };
   }

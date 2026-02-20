@@ -78,6 +78,22 @@ navigator {
     box-shadow: var(--shadow-sm);
     padding: var(--spacing-lg);
     margin-bottom: var(--spacing-md);
+    position: relative;
+    overflow: hidden;
+}
+
+/* Glass Refraction Flare */
+.card::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.1) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 1;
+    transform: rotate(30deg);
 }
 
 /* Flex Helpers */
@@ -164,6 +180,7 @@ navigator {
     text-overflow: ellipsis;
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
 }
 
@@ -237,16 +254,22 @@ navigator {
     border: none;
 }
 .btn:active {
-    transform: scale(0.96);
-    opacity: 0.9;
+    transform: scale(0.94) translateY(2rpx);
+    filter: brightness(0.9);
 }
 .btn-primary {
-    background: linear-gradient(135deg, #2C3E50 0%, #3D5166 100%);
+    background: rgba(44, 62, 80, 0.75);
     color: #FFFFFF;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
 }
 .btn-accent {
-    background: linear-gradient(135deg, #C8A165 0%, #D4B47A 100%);
+    background: rgba(200, 161, 101, 0.75);
     color: #FFFFFF;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
 }
 .btn-outline {
     background: transparent;
@@ -254,8 +277,11 @@ navigator {
     border: 2rpx solid var(--color-primary);
 }
 .btn-danger {
-    background: linear-gradient(135deg, #FF4D4F 0%, #FF7875 100%);
+    background: rgba(255, 77, 79, 0.75);
     color: #FFFFFF;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
 }
 .btn-block {
     width: 100%;
@@ -365,7 +391,41 @@ to {
 }
 }
 .pulse {
-    animation: pulse 1s ease infinite;
+    animation: pulse 1.5s ease infinite;
+}
+@keyframes float-tag {
+0%,
+    100% {
+        transform: translateY(0);
+}
+50% {
+        transform: translateY(-10rpx);
+}
+}
+.lg-float-tag {
+    animation: float-tag 4s ease-in-out infinite;
+}
+@keyframes refraction-glimmer {
+0% {
+        transform: translateX(-100%) rotate(35deg);
+}
+100% {
+        transform: translateX(100%) rotate(35deg);
+}
+}
+.lg-glimmer {
+    position: relative;
+    overflow: hidden;
+}
+.lg-glimmer::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent);
+    animation: refraction-glimmer 3s infinite;
 }
 
 /* Sold-out overlay */
@@ -525,9 +585,13 @@ to {
     --lg-glass-vibrant: rgba(255, 255, 255, 0.45);
 
     --lg-shadow-glass:
-        0 12rpx 48rpx rgba(100, 120, 160, 0.12),
-        inset 0 1rpx 0 rgba(255, 255, 255, 0.8),
-        inset 0 -1rpx 0 rgba(100, 120, 180, 0.1);
+        0 8rpx 32rpx rgba(31, 38, 135, 0.07),
+        inset 0 1rpx 0 rgba(255, 255, 255, 0.82),
+        inset 0 -1rpx 0 rgba(0, 0, 0, 0.05);
+
+    --lg-shadow-glow:
+        0 0 30rpx 2rpx rgba(255, 255, 255, 0.45),
+        0 12rpx 48rpx rgba(100, 120, 160, 0.12);
 
     --lg-shadow-elevated:
         0 24rpx 64rpx rgba(80, 100, 140, 0.18),
@@ -537,10 +601,10 @@ to {
     --lg-refract-2: rgba(180, 160, 255, 0.18);
     --lg-refract-3: rgba(255, 210, 180, 0.18);
 
-    --lg-blur: blur(32px) saturate(160%);
-    --lg-blur-heavy: blur(50px) saturate(180%);
+    --lg-blur: blur(28px) saturate(160%);
+    --lg-blur-heavy: blur(48px) saturate(200%);
     --lg-radius-card: 48rpx;
-    --lg-radius-btn: 32rpx;
+    --lg-radius-btn: 100rpx;
     --lg-radius-input: 28rpx;
     --lg-bezier: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -642,16 +706,28 @@ to {
     background: var(--lg-glass-bg-heavy);
     backdrop-filter: var(--lg-blur);
     -webkit-backdrop-filter: var(--lg-blur);
-    border-radius: var(--lg-radius-card);
-    border: 1px solid rgba(255, 255, 255, 0.5);
-    box-shadow: var(--lg-shadow-glass);
-    overflow: hidden;
+    border-radius: var(--lg-radius-card) !important;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    box-shadow: var(--lg-shadow-glow);
+    padding: 32rpx;
+    /* Default card padding */
+    overflow: hidden !important;
     transition: all 0.4s var(--lg-bezier);
 }
 .lg-card-vibrant {
     background: var(--lg-glass-vibrant);
     backdrop-filter: var(--lg-blur-heavy);
     -webkit-backdrop-filter: var(--lg-blur-heavy);
+    border-color: rgba(255, 255, 255, 0.7);
+}
+.lg-card-acrylic {
+    background: rgba(255, 255, 255, 0.82) !important;
+    backdrop-filter: blur(60px) saturate(210%) !important;
+    -webkit-backdrop-filter: blur(60px) saturate(210%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow:
+        0 20rpx 50rpx rgba(0, 0, 0, 0.08),
+        0 0 40rpx rgba(255, 255, 255, 0.5);
 }
 .lg-card::before {
     content: '';
@@ -678,19 +754,46 @@ to {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 110rpx;
-    padding: 0 56rpx;
+    height: 100rpx;
+    padding: 0 52rpx;
     border-radius: var(--lg-radius-btn);
-    font-size: 32rpx;
-    font-weight: 800;
-    border: none;
-    overflow: hidden;
+    font-size: 28rpx;
+    font-weight: 700;
     transition: all 0.4s var(--lg-bezier);
+    overflow: hidden;
+    color: #1e293b;
+    background: rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.05);
 }
 .lg-btn-primary {
-    background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+    background: rgba(59, 130, 246, 0.75);
     color: #fff;
-    box-shadow: 0 16rpx 48rpx rgba(59, 130, 246, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 12rpx 32rpx rgba(59, 130, 246, 0.25);
+}
+.lg-btn-accent {
+    background: rgba(99, 102, 241, 0.75);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 12rpx 32rpx rgba(99, 102, 241, 0.25);
+}
+.lg-btn-danger {
+    background: rgba(244, 63, 94, 0.75);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 12rpx 32rpx rgba(244, 63, 94, 0.25);
+}
+.lg-btn:active {
+    transform: scale(0.96);
+    filter: brightness(0.95);
+}
+.lg-btn-sm {
+    height: 72rpx;
+    padding: 0 36rpx;
+    font-size: 24rpx;
 }
 .lg-btn-primary:active {
     transform: scale(0.92);
@@ -711,18 +814,20 @@ to {
         inset 0 1rpx 0 rgba(255, 255, 255, 0.8);
 }
 .lg-btn-accent {
-    background: linear-gradient(135deg, #C8A165 0%, #D4B47A 50%, #E8CC8C 100%);
+    background: rgba(200, 161, 101, 0.75);
     color: #fff;
-    box-shadow: 0 8rpx 30rpx rgba(200, 161, 101, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 12rpx 32rpx rgba(200, 161, 101, 0.25);
 }
 .lg-btn-accent:active {
     animation: lg-btn-glow-accent 0.6s ease forwards;
     transform: scale(0.96);
 }
 .lg-btn-danger {
-    background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+    background: rgba(244, 63, 94, 0.75);
     color: #fff;
-    box-shadow: 0 8rpx 30rpx rgba(244, 63, 94, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 12rpx 32rpx rgba(244, 63, 94, 0.25);
 }
 .lg-btn-danger:active {
     animation: lg-btn-glow-danger 0.6s ease forwards;
@@ -880,7 +985,7 @@ to {
     width: 52rpx;
     height: 52rpx;
     border-radius: 50%;
-    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    background: rgba(59, 130, 246, 0.85);
     color: #fff;
     font-size: 32rpx;
     font-weight: 700;
@@ -916,5 +1021,27 @@ to {
 .lg-content {
     position: relative;
     z-index: 1;
+}
+
+/* Immersive Parallax Effects */
+.lg-parallax-wrap {
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+    width: 100%;
+}
+.lg-parallax-img {
+    height: 115%;
+    /* Extra height for travel */
+    width: 100%;
+    transition: transform 0.1s linear;
+    will-change: transform;
+}
+.lg-glass-refraction {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, transparent 50%, rgba(255, 255, 255, 0.05) 100%);
+    pointer-events: none;
+    z-index: 2;
 }
 page{--status-bar-height:25px;--top-window-height:0px;--window-top:0px;--window-bottom:0px;--window-left:0px;--window-right:0px;--window-magin:0px}[data-c-h="true"]{display: none !important;}

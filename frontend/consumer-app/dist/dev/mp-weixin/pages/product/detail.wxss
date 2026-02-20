@@ -137,26 +137,58 @@
 .section-title text.data-v-8216645a { font-size: 30rpx; font-weight: 800; color: #1e293b;
 }
 .journey-flow.data-v-8216645a {
-  display: flex; align-items: center; justify-content: space-between; padding: 20rpx 40rpx;
+  display: flex; align-items: center; justify-content: space-between; padding: 40rpx 20rpx;
 }
-.node.data-v-8216645a { display: flex; flex-direction: column; align-items: center; gap: 16rpx;
+.node.data-v-8216645a { display: flex; flex-direction: column; align-items: center; gap: 20rpx; position: relative;
 }
-.node-dot.data-v-8216645a { width: 24rpx; height: 24rpx; border-radius: 50%; background: #3b82f6; box-shadow: 0 0 15rpx rgba(59, 130, 246, 0.5);
+.node-dot-h.data-v-8216645a { 
+  width: 20rpx; height: 20rpx; border-radius: 50%; 
+  background: rgba(203, 213, 225, 0.5); 
+  transition: all 0.5s;
 }
-.node-dot.gray.data-v-8216645a { background: #cbd5e1; box-shadow: none;
+.node.active .node-dot-h.data-v-8216645a { 
+  background: #3b82f6; 
+  box-shadow: 0 0 20rpx rgba(59, 130, 246, 0.6); 
+  transform: scale(1.2);
 }
-.node-label.data-v-8216645a { font-size: 22rpx; color: #64748b; font-weight: 600;
+.node.active .node-dot-h.finish.data-v-8216645a { background: #10b981; box-shadow: 0 0 20rpx rgba(16, 185, 129, 0.6);
 }
-.node-line.data-v-8216645a { flex: 1; height: 2rpx; background: #3b82f6; margin: 0 10rpx; margin-top: -40rpx;
+.drone-box.data-v-8216645a { position: relative; width: 60rpx; height: 60rpx; display: flex; align-items: center; justify-content: center; transition: all 0.5s; opacity: 0.4; filter: grayscale(1);
 }
-.node-line.dash.data-v-8216645a { background: transparent; border-top: 2rpx dashed #cbd5e1;
+.node.active .drone-box.data-v-8216645a { opacity: 1; filter: grayscale(0); transform: scale(1.3);
 }
-.drone-animate.data-v-8216645a { font-size: 44rpx; animation: float-8216645a 3s infinite ease-in-out;
+.drone-icon.data-v-8216645a { font-size: 48rpx; animation: drone-hover-8216645a 2s infinite ease-in-out;
 }
-@keyframes float-8216645a {
-0%, 100% { transform: translateY(0);
+.drone-trail.data-v-8216645a {
+  position: absolute; width: 40rpx; height: 4rpx; background: linear-gradient(to right, rgba(59,130,246,0), rgba(59,130,246,0.6));
+  right: 100%; top: 50%; transform: translateY(-50%);
+  animation: trail-animate-8216645a 1.5s infinite;
 }
-50% { transform: translateY(-15rpx);
+@keyframes drone-hover-8216645a {
+0%, 100% { transform: translateY(0) rotate(0);
+}
+50% { transform: translateY(-10rpx) rotate(5deg);
+}
+}
+@keyframes trail-animate-8216645a {
+0% { opacity: 1; width: 0;
+}
+100% { opacity: 0; width: 100rpx;
+}
+}
+.node-label.data-v-8216645a { font-size: 22rpx; color: #94a3b8; font-weight: 600; transition: color 0.5s;
+}
+.node.active .node-label.data-v-8216645a { color: #1e293b; font-weight: 800;
+}
+.node-line-h.data-v-8216645a { flex: 1; height: 4rpx; background: rgba(203, 213, 225, 0.3); margin: 0 10rpx; margin-top: -40rpx; border-radius: 4rpx; position: relative; overflow: hidden;
+}
+.node-line-h.dash.data-v-8216645a { background: transparent; border-top: 4rpx dashed rgba(203, 213, 225, 0.5);
+}
+.node-line-h.line-active.data-v-8216645a::after {
+  content: ''; position: absolute; inset: 0; background: #3b82f6; width: 0; animation: line-glow-8216645a 1s forwards;
+}
+@keyframes line-glow-8216645a {
+to { width: 100%;
 }
 }
 
@@ -238,18 +270,19 @@
 .btn-group.data-v-8216645a { flex: 1; display: flex; gap: 16rpx; padding-left: 20rpx;
 }
 .btn-item.data-v-8216645a {
-  flex: 1; height: 84rpx; border-radius: 42rpx;
+  flex: 1; height: 96rpx; border-radius: 100rpx !important;
   display: flex; align-items: center; justify-content: center;
-  font-size: 26rpx; font-weight: 700; color: #fff;
-  transition: all 0.2s; position: relative; overflow: hidden;
+  font-size: 26rpx; font-weight: 800; color: #fff;
+  transition: all 0.3s var(--lg-bezier);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.4);
 }
 .btn-item.data-v-8216645a:active {
   transform: scale(0.96);
-  box-shadow: 0 0 30rpx rgba(120, 180, 255, 0.4);
 }
-.add-cart.data-v-8216645a { background: linear-gradient(135deg, #334155, #1e293b);
+.add-cart.data-v-8216645a { background: rgba(30, 41, 59, 0.75);
 }
-.buy-now.data-v-8216645a { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #6366f1 100%);
+.buy-now.data-v-8216645a { background: rgba(59, 130, 246, 0.75);
 }
 .btn-item.disabled.data-v-8216645a {
   background: rgba(226,232,240,0.6);

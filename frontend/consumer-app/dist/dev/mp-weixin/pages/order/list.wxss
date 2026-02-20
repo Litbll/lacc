@@ -137,18 +137,25 @@
 }
 .card-actions.data-v-80f8e5f8 { display: flex; justify-content: flex-end; gap: 16rpx; margin-top: 32rpx;
 }
-.act-btn.data-v-80f8e5f8 { padding: 12rpx 32rpx; border-radius: 30rpx; font-size: 22rpx; font-weight: 800;
+.act-btn.data-v-80f8e5f8 {
+  display: flex; align-items: center; justify-content: center;
+  height: 64rpx; padding: 0 32rpx; 
+  border-radius: 100rpx !important;
+  font-size: 22rpx; font-weight: 800;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.4);
 }
 .act-btn.primary.data-v-80f8e5f8 {
-  background: linear-gradient(135deg, #3b82f6, #6366f1); color: #fff;
-  box-shadow: 0 4rpx 15rpx rgba(59, 130, 246, 0.3);
-  transition: all 0.2s; position: relative; overflow: hidden;
+  background: rgba(59, 130, 246, 0.75); color: #fff;
+  box-shadow: 0 8rpx 20rpx rgba(59, 130, 246, 0.2);
 }
-.act-btn.primary.data-v-80f8e5f8:active { box-shadow: 0 0 24rpx rgba(120, 180, 255, 0.5);
+.act-btn.outline.data-v-80f8e5f8 {
+  background: rgba(255, 255, 255, 0.3);
+  color: #3b82f6;
 }
-.act-btn.outline.data-v-80f8e5f8 { border: 1px solid rgba(59,130,246,0.5); color: #3b82f6; backdrop-filter: blur(8px);
-}
-.act-btn.secondary.data-v-80f8e5f8 { background: #f1f5f9; color: #64748b;
+.act-btn.secondary.data-v-80f8e5f8 {
+  background: rgba(241, 245, 249, 0.6);
+  color: #64748b;
 }
 .load-more-sect.data-v-80f8e5f8 { text-align: center; padding: 40rpx 0;
 }

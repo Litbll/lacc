@@ -20,6 +20,8 @@ let amapLib: any = null
 let mapInstance: any = null
 let droneMarker: any = null
 let trackPath: any = null
+let startMarker: any = null
+let endMarker: any = null
 
 const droneId = computed(() => Number(route.params.id))
 
@@ -46,11 +48,15 @@ function onMapReady({ AMap, map }: { AMap: any; map: any }) {
   updateMapData()
 }
 
-function statusTagType(status: string) {
-  if (status === 'in_flight') return 'success'
-  if (status === 'maintenance') return 'warning'
-  if (status === 'offline') return 'info'
-  return 'info'
+const statusMap: Record<string, { label: string; type: string }> = {
+  idle: { label: '空闲', type: 'info' },
+  in_flight: { label: '飞行中', type: 'success' },
+  maintenance: { label: '维修中', type: 'warning' },
+  offline: { label: '离线', type: 'info' },
+}
+
+function statusTag(status: string) {
+  return statusMap[status] || { label: status, type: 'info' }
 }
 
 function updateMapData() {
@@ -58,36 +64,117 @@ function updateMapData() {
 
   const position = [drone.value.lng, drone.value.lat]
 
+  // Drone Marker
   if (!droneMarker) {
     droneMarker = new amapLib.Marker({
       position,
-      icon: new amapLib.Icon({
-        size: new amapLib.Size(40, 40),
-        image: 'https://a.amap.com/jsapi_demos/static/demo-center/icons/dir-marker.png',
-        imageSize: new amapLib.Size(40, 40),
-      }),
+      content: `
+        <div class="drone-marker-custom ${drone.value.status}">
+          <div class="marker-glow"></div>
+          <div class="minimalist-drone">
+            <svg viewBox="0 0 100 100" class="drone-svg">
+              <circle cx="50" cy="50" r="15" class="drone-hub" />
+              <line x1="20" y1="20" x2="80" y2="80" class="drone-arm" />
+              <line x1="80" y1="20" x2="20" y2="80" class="drone-arm" />
+              <circle cx="20" cy="20" r="8" class="drone-rotor" />
+              <circle cx="80" cy="20" r="8" class="drone-rotor" />
+              <circle cx="20" cy="80" r="8" class="drone-rotor" />
+              <circle cx="80" cy="80" r="8" class="drone-rotor" />
+            </svg>
+          </div>
+        </div>
+      `,
       offset: new amapLib.Pixel(-20, -20),
+      title: drone.value.drone_code,
     })
     mapInstance.add(droneMarker)
   } else {
     droneMarker.setPosition(position)
+    // Update content class for status color change
+    droneMarker.setContent(`
+      <div class="drone-marker-custom ${drone.value.status}">
+        <div class="marker-glow"></div>
+        <div class="minimalist-drone">
+          <svg viewBox="0 0 100 100" class="drone-svg">
+            <circle cx="50" cy="50" r="15" class="drone-hub" />
+            <line x1="20" y1="20" x2="80" y2="80" class="drone-arm" />
+            <line x1="80" y1="20" x2="20" y2="80" class="drone-arm" />
+            <circle cx="20" cy="20" r="8" class="drone-rotor" />
+            <circle cx="80" cy="20" r="8" class="drone-rotor" />
+            <circle cx="20" cy="80" r="8" class="drone-rotor" />
+            <circle cx="80" cy="80" r="8" class="drone-rotor" />
+          </svg>
+        </div>
+      </div>
+    `)
   }
 
-  const path = telemetry.value
-    .filter((t) => t.lng && t.lat)
-    .map((t) => [t.lng, t.lat])
+  // Tracking Path (Navigation style)
+  // Simplified path to reduce arrows
+  const sortedTelemetry = [...telemetry.value]
+    .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime())
+    .filter((t) => t.lng != null && t.lat != null)
 
-  if (path.length > 0) {
+  const simplifiedPath: any[] = []
+  if (sortedTelemetry.length > 0) {
+    simplifiedPath.push([sortedTelemetry[0].lng, sortedTelemetry[0].lat])
+    let lastPoint = sortedTelemetry[0]
+    // Only add points if they are significantly different to reduce arrow clutter
+    for (let i = 1; i < sortedTelemetry.length; i++) {
+      const curr = sortedTelemetry[i]
+      if (curr.lng != null && curr.lat != null && lastPoint.lng != null && lastPoint.lat != null) {
+        const dist = Math.sqrt(Math.pow(curr.lng - lastPoint.lng, 2) + Math.pow(curr.lat - lastPoint.lat, 2))
+        if (dist > 0.0005 || i === sortedTelemetry.length - 1) { // threshold for simplification
+          simplifiedPath.push([curr.lng, curr.lat])
+          lastPoint = curr
+        }
+      }
+    }
+  }
+
+  if (simplifiedPath.length > 0) {
     if (!trackPath) {
       trackPath = new amapLib.Polyline({
-        path,
-        strokeColor: '#3366FF',
-        strokeWeight: 5,
+        path: simplifiedPath,
+        showDir: true,
+        strokeColor: '#3b82f6',
+        strokeOpacity: 0.8,
+        strokeWeight: 6,
         strokeStyle: 'solid',
+        lineJoin: 'round',
+        lineCap: 'round',
       })
       mapInstance.add(trackPath)
     } else {
-      trackPath.setPath(path)
+      trackPath.setPath(simplifiedPath)
+    }
+
+    // Start & End points for navigation feel
+    const startPoint = simplifiedPath[0]
+    const endPoint = simplifiedPath[simplifiedPath.length - 1]
+
+    if (!startMarker) {
+      startMarker = new amapLib.Marker({
+        position: startPoint,
+        content: '<div style="width:12px; height:12px; background:#10b981; border:2px solid #fff; border-radius:50%; box-shadow:0 0 10px rgba(16,185,129,0.5);"></div>',
+        offset: new amapLib.Pixel(-6, -6),
+        title: '起点',
+      })
+      mapInstance.add(startMarker)
+    } else {
+      startMarker.setPosition(startPoint)
+    }
+
+    if (!endMarker) {
+      endMarker = new amapLib.Marker({
+        position: endPoint,
+        content: '<div style="width:12px; height:12px; background:#f43f5e; border:2px solid #fff; border-radius:50%; box-shadow:0 0 10px rgba(244,63,94,0.5);"></div>',
+        offset: new amapLib.Pixel(-6, -6),
+        title: '当前定位',
+      })
+      mapInstance.add(endMarker)
+    } else {
+      endMarker.setPosition(endPoint)
     }
   }
 
@@ -115,7 +202,7 @@ onMounted(load)
           <el-descriptions-item label="编号">{{ drone.drone_code }}</el-descriptions-item>
           <el-descriptions-item label="S/N 码">{{ drone.sn_code }}</el-descriptions-item>
           <el-descriptions-item label="状态">
-            <el-tag :type="statusTagType(drone.status)" effect="light">{{ drone.status }}</el-tag>
+            <el-tag :type="statusTag(drone.status).type" effect="light">{{ statusTag(drone.status).label }}</el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="当前电量">
             <el-progress
@@ -194,5 +281,81 @@ onMounted(load)
 }
 .sub-title {
   font-weight: 600;
+}
+
+:deep(.drone-marker-custom) {
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+  
+  .marker-glow {
+    position: absolute; inset: 0;
+    background: rgba(56, 189, 248, 0.3);
+    border-radius: 50%;
+    filter: blur(6px);
+    animation: marker-pulse 2s infinite;
+  }
+  
+  .minimalist-drone {
+    width: 100%; height: 100%;
+    z-index: 2;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .drone-svg {
+    width: 32px; height: 32px;
+    stroke: #38bdf8;
+    stroke-width: 6;
+    fill: none;
+    filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.8));
+    
+    .drone-hub { fill: #38bdf8; stroke: none; }
+    .drone-rotor { fill: rgba(15, 23, 42, 0.9); stroke-width: 4; }
+  }
+
+  /* White - Preparing/Idle */
+  &.idle, &.ready { 
+    .marker-glow { background: rgba(255, 255, 255, 0.4); } 
+    .drone-svg { 
+      stroke: #ffffff; 
+      filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.8));
+      .drone-hub { fill: #ffffff; }
+    }
+  }
+
+  /* Green - Task Execution */
+  &.in_flight, &.executing { 
+    .marker-glow { background: rgba(16, 185, 129, 0.4); } 
+    .drone-svg { 
+      stroke: #10b981; 
+      filter: drop-shadow(0 0 5px rgba(16, 185, 129, 0.8));
+      .drone-hub { fill: #10b981; }
+    }
+  }
+
+  /* Red - Fault/Error */
+  &.offline, &.fault, &.low_battery { 
+    .marker-glow { background: rgba(239, 68, 68, 0.4); } 
+    .drone-svg { 
+      stroke: #ef4444; 
+      filter: drop-shadow(0 0 5px rgba(239, 68, 68, 0.8));
+      .drone-hub { fill: #ef4444; }
+    }
+  }
+
+  /* Grey - Maintenance (No Glow) */
+  &.maintenance {
+    .marker-glow { display: none; }
+    .drone-svg {
+      stroke: #94a3b8;
+      filter: none;
+      .drone-hub { fill: #94a3b8; }
+    }
+  }
+}
+
+@keyframes marker-pulse {
+  0% { transform: scale(0.8); opacity: 0.6; }
+  100% { transform: scale(1.8); opacity: 0; }
 }
 </style>

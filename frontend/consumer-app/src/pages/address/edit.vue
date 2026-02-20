@@ -389,16 +389,17 @@ function goBack() { uni.navigateBack() }
 .action-section { padding: 80rpx 20rpx 0; }
 .save-btn {
   height: 100rpx;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #6366f1 100%);
-  border-radius: 50rpx; display: flex; align-items: center; justify-content: center;
+  background: rgba(59, 130, 246, 0.85);
+  border-radius: 100rpx !important; display: flex; align-items: center; justify-content: center;
   color: #fff; font-size: 30rpx; font-weight: 800;
-  box-shadow: 0 16rpx 32rpx rgba(59, 130, 246, 0.3);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.3);
+  box-shadow: 0 12rpx 32rpx rgba(59, 130, 246, 0.25);
   position: relative; overflow: hidden;
   transition: all 0.2s;
 }
 .save-btn:active {
   transform: scale(0.97);
-  box-shadow: 0 0 48rpx rgba(120, 180, 255, 0.5);
 }
 .save-btn.loading { opacity: 0.8; }
 

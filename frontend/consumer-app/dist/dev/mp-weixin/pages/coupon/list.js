@@ -109,7 +109,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
           }, mineStatus.value !== "unused" ? common_vendor.e({
             e: mineStatus.value === "used"
           }, mineStatus.value === "used" ? {
-            f: common_assets._imports_0
+            f: common_assets._imports_0$1
           } : {}, {
             g: common_vendor.t(mineStatus.value === "used" ? "已使用" : "已过期")
           }) : {}, {
