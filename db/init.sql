@@ -1099,6 +1099,17 @@ CREATE TABLE `user_profiles` (
 
 
 
+DROP TABLE IF EXISTS `route_orders`;
+CREATE TABLE `route_orders` (
+  `route_id` int NOT NULL,
+  `order_id` int NOT NULL,
+  `seq` int NOT NULL DEFAULT '1',
+  PRIMARY KEY (`route_id`,`order_id`),
+  CONSTRAINT `fk_route_orders_route_id` FOREIGN KEY (`route_id`) REFERENCES `routes` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_route_orders_order_id` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
 DROP TABLE IF EXISTS `geofences`;
 CREATE TABLE `geofences` (
   `id` int NOT NULL AUTO_INCREMENT,

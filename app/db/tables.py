@@ -51,6 +51,7 @@ delivery_point_inventory = Table(
     Column("product_id", Integer, nullable=False),
     Column("on_hand", Integer, nullable=False),
     Column("reserved", Integer, nullable=False),
+    Column("version", Integer, nullable=False, default=0),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
@@ -63,6 +64,7 @@ inventory_flows = Table(
     Column("flow_type", String(16), nullable=False),
     Column("quantity", Integer, nullable=False),
     Column("source_order_id", Integer, nullable=True),
+    Column("operator_id", Integer, nullable=True),
     Column("remarks", String(255), nullable=True),
     Column("created_at", DateTime, nullable=False),
 )
@@ -316,7 +318,7 @@ route_orders = Table(
     metadata,
     Column("route_id", Integer, primary_key=True),
     Column("order_id", Integer, primary_key=True),
-    Column("seq", Integer, nullable=False, default=1),  
+    Column("seq", Integer, nullable=False, default=1),  # 顺序
 )
 payments = Table(
     "payments",

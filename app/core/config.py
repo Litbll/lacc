@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     dji_app_key: str = "ca83708de5a6aa41251f54b614c9811"
     dji_api_license: str = "KlAKplPxIIydEpZuy38OGTdpMUc6zMe9B1C2QgyNjAsXVKc2fqrYHtOryJynNW27A4EiQfgdbSrQfGVCYa5u+6Daop3Ny0kIi0dWfZO5PopOBnS0vNwh0fARJL6UQcgRnFSRy4yGSE0x+8DLCLeNTOBTCXPLNHfGW4QHXGueSR8="
     dji_api_endpoint: str = "https://uav-api.dji.com"
+    amap_key: str = "66bb08e87324b18d2ee73528ac479815"
     @field_validator("database_url")
     @classmethod
     def _ensure_mysql_charset(cls, value: str) -> str:

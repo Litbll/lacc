@@ -70,6 +70,9 @@
             </scroll-view>
           </view>
         </view>
+        <view class="coords-info" v-if="form.lat && form.lng">
+          <text class="coords-text">坐标: {{ form.lng.toFixed(6) }}, {{ form.lat.toFixed(6) }}</text>
+        </view>
         <view class="form-item tag-item">
           <text class="label">快捷标签</text>
           <view class="tag-group">
@@ -216,14 +219,23 @@ async function fetchSuggestions(keyword: string) {
 function selectPOI(poi: any) {
   form.detail = poi.name
   if (poi.location) {
-    const [lng, lat] = poi.location.split(',')
-    form.lng = parseFloat(lng)
-    form.lat = parseFloat(lat)
-  }
-  if (!form.district && poi.district) {
-    if (typeof poi.district === 'string') {
-        form.district = poi.district
+    if (typeof poi.location === 'string') {
+      const [lng, lat] = poi.location.split(',')
+      form.lng = parseFloat(lng)
+      form.lat = parseFloat(lat)
+    } else if (typeof poi.location === 'object') {
+      form.lng = poi.location.lng || poi.location.longitude
+      form.lat = poi.location.lat || poi.location.latitude
     }
+  }
+  // 自动填充省市区 (v3 inputtips 的 district 通常包含省市区信息)
+  if (poi.district && typeof poi.district === 'string') {
+    const d = poi.district
+    // 简单解析，实际中可能需要更复杂的逻辑或调用逆地理编码
+    if (d.includes('省')) form.province = d.split('省')[0] + '省'
+    if (d.includes('市')) form.city = d.split('市')[0].split('省').pop() + '市'
+    if (d.includes('区')) form.district = d.split('区')[0].split('市').pop() + '区'
+    else if (d.includes('县')) form.district = d.split('县')[0].split('市').pop() + '县'
   }
   suggestions.value = []
 }
@@ -375,6 +387,15 @@ function goBack() { uni.navigateBack() }
 @keyframes shimmer {
   0% { transform: translateX(-150%) skewX(-20deg); }
   100% { transform: translateX(150%) skewX(-20deg); }
+}
+.coords-info {
+  padding: 10rpx 40rpx;
+  margin-top: -20rpx;
+}
+.coords-text {
+  font-size: 20rpx;
+  color: #94a3b8;
+  font-family: monospace;
 }
 .del-btn {
   margin-top: 40rpx; text-align: center; padding: 20rpx;

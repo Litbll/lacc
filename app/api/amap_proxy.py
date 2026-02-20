@@ -4,8 +4,8 @@ The consumer‑app calls our backend, which relays to restapi.amap.com.
 """
 from fastapi import APIRouter, Query
 import httpx
+from app.core.config import settings
 router = APIRouter(prefix="/amap", tags=["AMap Proxy"])
-AMAP_KEY = "66bb08e87324b18d2ee73528ac479815"
 @router.get("/inputtips")
 async def input_tips(
     keywords: str = Query(..., min_length=1),
@@ -13,7 +13,7 @@ async def input_tips(
 ):
     """POI 联想输入 (InputTips) – relays to AMap v3 API."""
     params = {
-        "key": AMAP_KEY,
+        "key": settings.amap_key,
         "keywords": keywords,
         "city": city,
         "datatype": "all",

@@ -1,7 +1,6 @@
 "use strict";
 const common_vendor = require("../common/vendor.js");
 let BASE_URL = "/api/v1";
-BASE_URL = "http://192.168.0.106:8000/api/v1";
 function getToken() {
   return common_vendor.index.getStorageSync("token") || "";
 }

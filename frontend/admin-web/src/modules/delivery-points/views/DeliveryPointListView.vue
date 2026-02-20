@@ -162,8 +162,9 @@ async function initAutocomplete() {
     auto.on('select', (e: any) => {
       const { poi } = e
       if (poi && poi.location) {
-        form.lat = poi.location.lat
-        form.lng = poi.location.lng
+        // AMap 2.0 LngLat object has getLng() and getLat()
+        form.lng = typeof poi.location.getLng === 'function' ? poi.location.getLng() : poi.location.lng
+        form.lat = typeof poi.location.getLat === 'function' ? poi.location.getLat() : poi.location.lat
         form.address = poi.name || poi.address || form.address
       }
     })
@@ -297,5 +298,11 @@ onMounted(async () => {
   margin-left: 90px;
   color: var(--text-muted);
   font-size: 12px;
+}
+</style>
+<style>
+/* Global style to fix AMap Autocomplete dropdown z-index in dialog */
+.amap-sug-result {
+  z-index: 9999 !important;
 }
 </style>

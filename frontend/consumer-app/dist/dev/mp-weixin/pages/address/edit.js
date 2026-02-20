@@ -116,14 +116,25 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
     function selectPOI(poi) {
       form.detail = poi.name;
       if (poi.location) {
-        const [lng, lat] = poi.location.split(",");
-        form.lng = parseFloat(lng);
-        form.lat = parseFloat(lat);
-      }
-      if (!form.district && poi.district) {
-        if (typeof poi.district === "string") {
-          form.district = poi.district;
+        if (typeof poi.location === "string") {
+          const [lng, lat] = poi.location.split(",");
+          form.lng = parseFloat(lng);
+          form.lat = parseFloat(lat);
+        } else if (typeof poi.location === "object") {
+          form.lng = poi.location.lng || poi.location.longitude;
+          form.lat = poi.location.lat || poi.location.latitude;
         }
+      }
+      if (poi.district && typeof poi.district === "string") {
+        const d = poi.district;
+        if (d.includes("省"))
+          form.province = d.split("省")[0] + "省";
+        if (d.includes("市"))
+          form.city = d.split("市")[0].split("省").pop() + "市";
+        if (d.includes("区"))
+          form.district = d.split("区")[0].split("市").pop() + "区";
+        else if (d.includes("县"))
+          form.district = d.split("县")[0].split("市").pop() + "县";
       }
       suggestions.value = [];
     }
@@ -212,7 +223,12 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         })
       } : {}, {
         y: focusField.value === "detail" ? 1 : "",
-        z: common_vendor.f(tagOptions, (t, k0, i0) => {
+        z: form.lat && form.lng
+      }, form.lat && form.lng ? {
+        A: common_vendor.t(form.lng.toFixed(6)),
+        B: common_vendor.t(form.lat.toFixed(6))
+      } : {}, {
+        C: common_vendor.f(tagOptions, (t, k0, i0) => {
           return {
             a: common_vendor.t(t.icon),
             b: common_vendor.t(t.label),
@@ -221,17 +237,17 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
             e: common_vendor.o(($event) => form.tag = form.tag === t.label ? "" : t.label, t.label)
           };
         }),
-        A: form.is_default === "Y",
-        B: common_vendor.o(onDefaultChange, "0c"),
-        C: !saving.value
+        D: form.is_default === "Y",
+        E: common_vendor.o(onDefaultChange, "4a"),
+        F: !saving.value
       }, !saving.value ? {} : {}, {
-        D: !saving.value
+        G: !saving.value
       }, !saving.value ? {} : {}, {
-        E: saving.value ? 1 : "",
-        F: common_vendor.o(saveAddress, "c2"),
-        G: isEdit.value
+        H: saving.value ? 1 : "",
+        I: common_vendor.o(saveAddress, "9d"),
+        J: isEdit.value
       }, isEdit.value ? {
-        H: common_vendor.o(handleDelete, "30")
+        K: common_vendor.o(handleDelete, "07")
       } : {});
     };
   }
