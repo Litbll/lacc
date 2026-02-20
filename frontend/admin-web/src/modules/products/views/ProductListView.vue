@@ -328,7 +328,7 @@ onMounted(async () => {
       <el-table-column prop="name" label="名称" min-width="180" />
       <el-table-column prop="category" label="分类" width="120">
         <template #default="{ row }">
-          {{ categoryLabelMap[row.category] || row.category || '—' }}
+          {{ row.category_name || categoryLabelMap[row.category] || row.category || '—' }}
         </template>
       </el-table-column>
       <el-table-column prop="cold_chain_type" label="冷链类型" width="120">

@@ -35,23 +35,23 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
     return (_ctx, _cache) => {
       return common_vendor.e({
         a: statusBarHeight.value + "px",
-        b: common_vendor.o(($event) => focusField.value = "phone", "a2"),
-        c: common_vendor.o(($event) => focusField.value = "", "e3"),
+        b: common_vendor.o(($event) => focusField.value = "phone", "01"),
+        c: common_vendor.o(($event) => focusField.value = "", "6b"),
         d: phone.value,
-        e: common_vendor.o(($event) => phone.value = $event.detail.value, "de"),
+        e: common_vendor.o(($event) => phone.value = $event.detail.value, "25"),
         f: focusField.value === "phone" ? 1 : "",
-        g: common_vendor.o(($event) => focusField.value = "password", "f3"),
-        h: common_vendor.o(($event) => focusField.value = "", "97"),
-        i: common_vendor.o(handleLogin, "d9"),
+        g: common_vendor.o(($event) => focusField.value = "password", "53"),
+        h: common_vendor.o(($event) => focusField.value = "", "96"),
+        i: common_vendor.o(handleLogin, "ae"),
         j: password.value,
-        k: common_vendor.o(($event) => password.value = $event.detail.value, "98"),
+        k: common_vendor.o(($event) => password.value = $event.detail.value, "8c"),
         l: focusField.value === "password" ? 1 : "",
         m: !submitting.value
       }, !submitting.value ? {} : {}, {
         n: !canSubmit.value ? 1 : "",
         o: submitting.value ? 1 : "",
-        p: common_vendor.o(handleLogin, "3c"),
-        q: common_vendor.o(goRegister, "05")
+        p: common_vendor.o(handleLogin, "40"),
+        q: common_vendor.o(goRegister, "4a")
       });
     };
   }

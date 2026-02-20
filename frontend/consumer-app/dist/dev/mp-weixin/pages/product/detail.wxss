@@ -4,8 +4,6 @@
   background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%);
   position: relative;
 }
-
-/* Floating Nav */
 .floating-nav.data-v-8216645a {
   position: fixed;
   top: 0; left: 0; right: 0;
@@ -27,8 +25,6 @@
 }
 .icon-back.data-v-8216645a { color: #fff; font-size: 50rpx; margin-top: -6rpx;
 }
-
-/* Hero Section */
 .hero-section.data-v-8216645a {
   position: relative;
   width: 100%;
@@ -60,8 +56,6 @@
   border-radius: 40rpx; font-size: 24rpx; font-weight: 700;
   border: 1px solid rgba(255,255,255,0.1);
 }
-
-/* Content Flow */
 .content-flow.data-v-8216645a {
   position: relative;
   margin-top: -100rpx;
@@ -83,8 +77,6 @@
   position: absolute; top: 0; left: 0; right: 0; height: 2rpx;
   background: linear-gradient(90deg, transparent 5%, rgba(255,255,255,0.9) 50%, transparent 95%);
 }
-
-/* Info Card */
 .main-info .price-row.data-v-8216645a {
   display: flex; justify-content: space-between; align-items: flex-end;
 }
@@ -127,8 +119,6 @@
 }
 .dh-divider.data-v-8216645a { width: 1px; height: 30rpx; background: rgba(59, 130, 246, 0.15);
 }
-
-/* Journey Section */
 .section-title.data-v-8216645a {
   display: flex; align-items: center; gap: 12rpx; margin-bottom: 30rpx;
 }
@@ -191,8 +181,6 @@
 to { width: 100%;
 }
 }
-
-/* Specs Grid */
 .specs-grid.data-v-8216645a { display: grid; grid-template-columns: 1fr 1fr; gap: 30rpx;
 }
 .spec-item.data-v-8216645a { display: flex; flex-direction: column; gap: 6rpx;
@@ -201,12 +189,8 @@ to { width: 100%;
 }
 .spec-val.data-v-8216645a { font-size: 26rpx; color: #334155; font-weight: 700;
 }
-
-/* Description */
 .desc-content.data-v-8216645a { font-size: 28rpx; color: #64748b; line-height: 1.8;
 }
-
-/* Reviews */
 .section-header.data-v-8216645a { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24rpx;
 }
 .more-link.data-v-8216645a { font-size: 22rpx; color: #94a3b8;
@@ -231,8 +215,6 @@ to { width: 100%;
 }
 .review-text.data-v-8216645a { font-size: 26rpx; color: #64748b; line-height: 1.6; padding-left: 84rpx;
 }
-
-/* Action Bar (Glass) */
 .action-bar-wrap.data-v-8216645a {
   position: fixed; bottom: 40rpx; left: 30rpx; right: 30rpx; z-index: 1000;
 }
@@ -289,8 +271,6 @@ to { width: 100%;
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   color: #94a3b8;
 }
-
-/* Skeletons */
 .loading-state.data-v-8216645a { padding: 40rpx;
 }
 .skeleton-hero.data-v-8216645a { width: 100%; height: 600rpx; background: rgba(226,232,240,0.5); border-radius: 40rpx; margin-bottom: 40rpx;

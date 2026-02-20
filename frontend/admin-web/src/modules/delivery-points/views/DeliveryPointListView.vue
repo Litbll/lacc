@@ -1,11 +1,12 @@
 ﻿<script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, nextTick, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import { dictsApi } from '@/api/modules/dicts'
 import { deliveryPointsApi, type DeliveryPointCreate, type DeliveryPointUpdate } from '@/api/modules/deliveryPoints'
 import type { DeliveryPoint, DictOption } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
+import { loadAMap } from '@/utils/amap'
 const loading = ref(false)
 const rows = ref<DeliveryPoint[]>([])
 const { can } = usePermissions()
@@ -88,6 +89,7 @@ function openCreate() {
   editingId.value = null
   dialogTitle.value = '新建配送点'
   dialogOpen.value = true
+  nextTick(() => initAutocomplete())
 }
 function openEdit(row: DeliveryPoint) {
   if (!canManage.value) {
@@ -105,6 +107,7 @@ function openEdit(row: DeliveryPoint) {
   form.temperature_max = row.temperature_max
   form.status = row.status
   dialogOpen.value = true
+  nextTick(() => initAutocomplete())
 }
 async function submit() {
   if (!canManage.value) {
@@ -143,6 +146,36 @@ async function submit() {
     ElMessage.error(e?.response?.data?.detail || '提交失败')
   }
 }
+const autocompleteRef = ref<any>(null)
+async function initAutocomplete() {
+  try {
+    const AMap = await loadAMap()
+    const inputId = 'delivery-point-address-input'
+    if (autocompleteRef.value) {
+      autocompleteRef.value.off('select')
+    }
+    const autoOptions = {
+      input: inputId,
+    }
+    const auto = new AMap.AutoComplete(autoOptions)
+    autocompleteRef.value = auto
+    auto.on('select', (e: any) => {
+      const { poi } = e
+      if (poi && poi.location) {
+        form.lat = poi.location.lat
+        form.lng = poi.location.lng
+        form.address = poi.name || poi.address || form.address
+      }
+    })
+  } catch (e) {
+    console.error('AMap autocomplete init failed', e)
+  }
+}
+onUnmounted(() => {
+  if (autocompleteRef.value) {
+    autocompleteRef.value.off('select')
+  }
+})
 onMounted(async () => {
   await loadDicts()
   await load()
@@ -196,7 +229,7 @@ onMounted(async () => {
           <el-input v-model="form.name" placeholder="例如：浦东冷链仓" />
         </el-form-item>
         <el-form-item label="地址">
-          <el-input v-model="form.address" placeholder="详细地址" />
+          <el-input id="delivery-point-address-input" v-model="form.address" placeholder="输入地址并从建议列表中选择" />
         </el-form-item>
         <el-form-item label="坐标">
           <div class="grid-2">

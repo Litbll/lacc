@@ -63,6 +63,7 @@ export type Product = {
   id: number
   name: string
   category: string
+  category_name?: string
   price: number
   stock: number
   cold_chain_type: string
@@ -205,6 +206,7 @@ export type DeliveryPointInventoryRow = {
   reserved: number
   product_name: string
   product_category: string
+  product_category_name?: string
 }
 export type InventoryFlow = {
   id: number

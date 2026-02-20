@@ -41,8 +41,6 @@
 }
 .temp-text.data-v-14610628 { display: block; margin-top: 6rpx;
 }
-
-/* Timeline */
 .timeline-item.data-v-14610628 { display: flex; position: relative; padding-left: 40rpx; margin-bottom: 24rpx;
 }
 .timeline-item.data-v-14610628:last-child { margin-bottom: 0;

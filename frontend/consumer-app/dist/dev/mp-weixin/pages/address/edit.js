@@ -1,7 +1,6 @@
 "use strict";
 const common_vendor = require("../../common/vendor.js");
 const utils_request = require("../../utils/request.js");
-const AMAP_KEY = "66bb08e87324b18d2ee73528ac479815";
 const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
   __name: "edit",
   setup(__props) {
@@ -36,18 +35,30 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         isEdit.value = true;
         addressId.value = Number(query.id);
         loadDetails();
+        locateUser();
       }
     });
+    function locateUser() {
+      common_vendor.index.getLocation({
+        type: "gcj02",
+        success: (res) => {
+          form.lat = res.latitude;
+          form.lng = res.longitude;
+        },
+        fail: () => {
+          console.log("Location failed");
+        }
+      });
+    }
     async function loadDetails() {
       try {
         const res = await utils_request.request({ url: "/addresses" });
-        const addr = ((res == null ? void 0 : res.data) || []).find((a) => a.id == addressId.value);
+        const addr = (res || []).find((a) => a.id == addressId.value);
         if (addr) {
           Object.assign(form, {
             name: addr.name,
             phone: addr.phone,
             province: addr.province || "",
-            // Backend might need adjustment for province
             city: addr.city,
             district: addr.district,
             detail: addr.detail,
@@ -81,20 +92,26 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         fetchSuggestions(code);
       }, 400);
     }
-    function fetchSuggestions(keyword) {
+    async function fetchSuggestions(keyword) {
       const city = form.city || "";
-      common_vendor.index.request({
-        url: `/amap-api/v3/assistant/inputtips?key=${AMAP_KEY}&keywords=${encodeURIComponent(keyword)}&city=${encodeURIComponent(city)}`,
-        success: (res) => {
-          var _a;
-          if ((_a = res.data) == null ? void 0 : _a.tips) {
-            suggestions.value = res.data.tips.filter((t) => typeof t.location === "string" && t.location.length > 0);
-          }
-        },
-        fail: () => {
+      try {
+        const res = await utils_request.request({
+          url: "/amap/inputtips",
+          method: "GET",
+          data: {
+            keywords: keyword,
+            city
+          },
+          showError: false
+        });
+        if (res == null ? void 0 : res.tips) {
+          suggestions.value = res.tips.filter((t) => typeof t.location === "string" && t.location.length > 0);
+        } else {
           suggestions.value = [];
         }
-      });
+      } catch (e) {
+        suggestions.value = [];
+      }
     }
     function selectPOI(poi) {
       form.detail = poi.name;
@@ -103,8 +120,11 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         form.lng = parseFloat(lng);
         form.lat = parseFloat(lat);
       }
-      if (!form.district && poi.district)
-        ;
+      if (!form.district && poi.district) {
+        if (typeof poi.district === "string") {
+          form.district = poi.district;
+        }
+      }
       suggestions.value = [];
     }
     function onDetailBlur() {
@@ -160,24 +180,24 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       return common_vendor.e({
         a: statusBarHeight.value + "px",
         b: common_vendor.t(isEdit.value ? "编辑收货地址" : "新增收货地址"),
-        c: common_vendor.o(($event) => focusField.value = "name", "7b"),
-        d: common_vendor.o(($event) => focusField.value = "", "1a"),
+        c: common_vendor.o(($event) => focusField.value = "name", "3e"),
+        d: common_vendor.o(($event) => focusField.value = "", "02"),
         e: form.name,
-        f: common_vendor.o(($event) => form.name = $event.detail.value, "84"),
+        f: common_vendor.o(($event) => form.name = $event.detail.value, "fc"),
         g: focusField.value === "name" ? 1 : "",
-        h: common_vendor.o(($event) => focusField.value = "phone", "34"),
-        i: common_vendor.o(($event) => focusField.value = "", "e2"),
+        h: common_vendor.o(($event) => focusField.value = "phone", "4f"),
+        i: common_vendor.o(($event) => focusField.value = "", "8e"),
         j: form.phone,
-        k: common_vendor.o(($event) => form.phone = $event.detail.value, "32"),
+        k: common_vendor.o(($event) => form.phone = $event.detail.value, "94"),
         l: focusField.value === "phone" ? 1 : "",
         m: common_vendor.t(form.city ? `${form.province} ${form.city} ${form.district}` : "点击选择省/市/区"),
         n: !form.city ? 1 : "",
         o: focusField.value === "region" ? 1 : "",
-        p: common_vendor.o(onRegionChange, "4d"),
+        p: common_vendor.o(onRegionChange, "48"),
         q: [form.province, form.city, form.district],
         r: common_vendor.o([($event) => form.detail = $event.detail.value, onDetailInput], "0e"),
-        s: common_vendor.o(($event) => focusField.value = "detail", "ab"),
-        t: common_vendor.o(onDetailBlur, "37"),
+        s: common_vendor.o(($event) => focusField.value = "detail", "2b"),
+        t: common_vendor.o(onDetailBlur, "e3"),
         v: form.detail,
         w: suggestions.value.length > 0
       }, suggestions.value.length > 0 ? {
@@ -202,16 +222,16 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
           };
         }),
         A: form.is_default === "Y",
-        B: common_vendor.o(onDefaultChange, "fd"),
+        B: common_vendor.o(onDefaultChange, "0c"),
         C: !saving.value
       }, !saving.value ? {} : {}, {
         D: !saving.value
       }, !saving.value ? {} : {}, {
         E: saving.value ? 1 : "",
-        F: common_vendor.o(saveAddress, "93"),
+        F: common_vendor.o(saveAddress, "c2"),
         G: isEdit.value
       }, isEdit.value ? {
-        H: common_vendor.o(handleDelete, "7d")
+        H: common_vendor.o(handleDelete, "30")
       } : {});
     };
   }

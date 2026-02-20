@@ -124,7 +124,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         }),
         b: !loading.value && !orders.value.length
       }, !loading.value && !orders.value.length ? {
-        c: common_vendor.o(goShopping, "1c")
+        c: common_vendor.o(goShopping, "15")
       } : {}, {
         d: common_vendor.f(orders.value, (order, k0, i0) => {
           return common_vendor.e({
@@ -167,9 +167,9 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       }, orders.value.length ? {
         f: common_vendor.t(noMore.value ? "— 所有的新鲜都在这里了 —" : "正在对接云端数据...")
       } : {}, {
-        g: common_vendor.o(loadMore, "6d"),
+        g: common_vendor.o(loadMore, "16"),
         h: refreshing.value,
-        i: common_vendor.o(onRefresh, "88")
+        i: common_vendor.o(onRefresh, "10")
       });
     };
   }

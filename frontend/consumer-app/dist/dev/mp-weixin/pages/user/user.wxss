@@ -4,8 +4,6 @@
 }
 .page-scroll.data-v-99b0ba47 { height: 100vh;
 }
-
-/* ====== Header Block ====== */
 .header-block.data-v-99b0ba47 {
   position: relative;
   padding-bottom: 80rpx;
@@ -59,8 +57,6 @@
 }
 .time-greeting.data-v-99b0ba47 { font-size: 24rpx; color: #94a3b8; margin-top: 6rpx; display: block; font-weight: 500;
 }
-
-/* Stats Plate */
 .stats-plate-glass.data-v-99b0ba47 {
   margin: 48rpx 32rpx 0;
   padding: 40rpx 0;
@@ -79,8 +75,6 @@
 }
 .v-line.data-v-99b0ba47 { width: 1px; height: 48rpx; background: rgba(100,120,160,0.1);
 }
-
-/* ====== Cards Area ====== */
 .cards-area.data-v-99b0ba47 {
   margin-top: -32rpx;
   padding: 40rpx 32rpx;
@@ -90,7 +84,6 @@
   padding: 40rpx;
   margin-bottom: 32rpx;
 }
-/* Disable card click effect for this section */
 .section-card.data-v-99b0ba47:active {
   transform: none !important;
 }
@@ -140,8 +133,6 @@
 }
 .nav-dot.shine.data-v-99b0ba47 { background: #3b82f6; animation: lg-pulse 2s infinite;
 }
-
-/* Menu List */
 .menu-area.data-v-99b0ba47 { padding: 8rpx 0;
 }
 .menu-btn-card.data-v-99b0ba47 {
@@ -162,8 +153,6 @@
 }
 .m-suffix.data-v-99b0ba47 { font-size: 32rpx; color: #cbd5e1;
 }
-
-/* Logout */
 .logout-sect.data-v-99b0ba47 { padding: 24rpx 0 64rpx;
 }
 .logout-btn-red.data-v-99b0ba47 {

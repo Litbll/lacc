@@ -280,8 +280,13 @@ async def list_alerts(
             procurement_alerts,
             products.c.name.label("product_name"),
             products.c.category.label("product_category"),
+            product_categories.c.name.label("product_category_name"),
         )
-        .select_from(procurement_alerts.join(products, products.c.id == procurement_alerts.c.product_id))
+        .select_from(
+            procurement_alerts.join(products, products.c.id == procurement_alerts.c.product_id).outerjoin(
+                product_categories, products.c.category == product_categories.c.code
+            )
+        )
         .order_by(procurement_alerts.c.created_at.desc())
     )
     if status:
@@ -418,7 +423,13 @@ async def list_requests(
     _ctx=Depends(require_permissions(["procurement:request:create"])),
     conn: AsyncConnection = Depends(get_db),
 ) -> dict:
-    query = select(procurement_requests).order_by(procurement_requests.c.created_at.desc())
+    query = (
+        select(procurement_requests, product_categories.c.name.label("category_name"))
+        .select_from(
+            procurement_requests.outerjoin(product_categories, procurement_requests.c.category_code == product_categories.c.code)
+        )
+        .order_by(procurement_requests.c.created_at.desc())
+    )
     if status:
         query = query.where(procurement_requests.c.status == status)
     if not _is_super(_ctx):
@@ -553,7 +564,13 @@ async def list_orders(
     _ctx=Depends(require_permissions(["procurement:order:manage"])),
     conn: AsyncConnection = Depends(get_db),
 ) -> dict:
-    query = select(procurement_orders).order_by(procurement_orders.c.created_at.desc())
+    query = (
+        select(procurement_orders, product_categories.c.name.label("category_name"))
+        .select_from(
+            procurement_orders.outerjoin(product_categories, procurement_orders.c.category_code == product_categories.c.code)
+        )
+        .order_by(procurement_orders.c.created_at.desc())
+    )
     if status:
         query = query.where(procurement_orders.c.status == status)
     if not _is_super(_ctx):
@@ -578,8 +595,13 @@ async def list_receipts(
             procurement_receipts,
             procurement_orders.c.order_no,
             procurement_orders.c.category_code,
+            product_categories.c.name.label("category_name"),
         )
-        .select_from(procurement_receipts.join(procurement_orders, procurement_orders.c.id == procurement_receipts.c.order_id))
+        .select_from(
+            procurement_receipts.join(procurement_orders, procurement_orders.c.id == procurement_receipts.c.order_id).outerjoin(
+                product_categories, procurement_orders.c.category_code == product_categories.c.code
+            )
+        )
         .order_by(procurement_receipts.c.created_at.desc())
     )
     if status:

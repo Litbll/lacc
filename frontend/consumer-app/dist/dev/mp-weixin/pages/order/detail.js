@@ -125,7 +125,6 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
           latitude: t.drone.lat,
           longitude: t.drone.lng,
           iconPath: "/static/tab/cart-active.png",
-          // Using cart as drone placeholder
           width: 32,
           height: 32,
           anchor: { x: 0.5, y: 0.5 },
@@ -257,16 +256,16 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       }, hasActions.value ? common_vendor.e({
         H: order.value.status === "created"
       }, order.value.status === "created" ? {
-        I: common_vendor.o(payOrder, "8d"),
+        I: common_vendor.o(payOrder, "89"),
         J: paying.value
       } : {}, {
         K: order.value.status === "dispatched"
       }, order.value.status === "dispatched" ? {
-        L: common_vendor.o(goTracking, "57")
+        L: common_vendor.o(goTracking, "3f")
       } : {}, {
         M: order.value.status === "delivered"
       }, order.value.status === "delivered" ? {
-        N: common_vendor.o(confirmReceipt, "1f")
+        N: common_vendor.o(confirmReceipt, "52")
       } : {}) : {}) : {});
     };
   }

@@ -114,18 +114,17 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
     }
     return (_ctx, _cache) => {
       return common_vendor.e({
-        a: statusBarHeight.value + "px",
-        b: address.value
+        a: address.value
       }, address.value ? {
-        c: common_vendor.t(address.value.name),
-        d: common_vendor.t(address.value.phone),
-        e: common_vendor.t(address.value.province),
-        f: common_vendor.t(address.value.city),
-        g: common_vendor.t(address.value.district),
-        h: common_vendor.t(address.value.detail)
+        b: common_vendor.t(address.value.name),
+        c: common_vendor.t(address.value.phone),
+        d: common_vendor.t(address.value.province),
+        e: common_vendor.t(address.value.city),
+        f: common_vendor.t(address.value.district),
+        g: common_vendor.t(address.value.detail)
       } : {}, {
-        i: common_vendor.o(chooseAddress, "7b"),
-        j: common_vendor.f(slots.value, (slot, k0, i0) => {
+        h: common_vendor.o(chooseAddress, "62"),
+        i: common_vendor.f(slots.value, (slot, k0, i0) => {
           return common_vendor.e({
             a: common_vendor.t(formatSlotTime(slot)),
             b: slot.remaining > 0
@@ -138,8 +137,8 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
             g: common_vendor.o(($event) => slot.remaining > 0 && (selectedSlot.value = slot.id), slot.id)
           });
         }),
-        k: common_vendor.t(totalQty.value),
-        l: common_vendor.f(items.value, (item, k0, i0) => {
+        j: common_vendor.t(totalQty.value),
+        k: common_vendor.f(items.value, (item, k0, i0) => {
           return {
             a: item.image_url || "/static/placeholder.png",
             b: common_vendor.t(item.name),
@@ -148,18 +147,18 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
             e: item.product_id
           };
         }),
-        m: common_vendor.t(itemsTotal.value.toFixed(2)),
-        n: common_vendor.t(deliveryFee.value.toFixed(2)),
-        o: notes.value,
-        p: common_vendor.o(($event) => notes.value = $event.detail.value, "e0"),
+        l: common_vendor.t(itemsTotal.value.toFixed(2)),
+        m: common_vendor.t(deliveryFee.value.toFixed(2)),
+        n: notes.value,
+        o: common_vendor.o(($event) => notes.value = $event.detail.value, "81"),
+        p: common_vendor.t(finalTotal.value.toFixed(2)),
         q: common_vendor.t(finalTotal.value.toFixed(2)),
-        r: common_vendor.t(finalTotal.value.toFixed(2)),
+        r: !submitting.value
+      }, !submitting.value ? {} : {}, {
         s: !submitting.value
       }, !submitting.value ? {} : {}, {
-        t: !submitting.value
-      }, !submitting.value ? {} : {}, {
-        v: submitting.value ? 1 : "",
-        w: common_vendor.o(submitOrder, "73")
+        t: submitting.value ? 1 : "",
+        v: common_vendor.o(submitOrder, "e8")
       });
     };
   }

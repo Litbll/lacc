@@ -16,26 +16,25 @@ async def list_public_feedback(
     offset: int = 0,
     conn: AsyncConnection = Depends(get_db),
 ) -> dict:
-    query = (
-        select(
-            feedback.c.id,
-            feedback.c.order_id,
-            feedback.c.user_id,
-            feedback.c.rating,
-            feedback.c.comment,
-            feedback.c.photos_json,
-            feedback.c.created_at,
-            users.c.name.label("user_name"),
-        )
-        .select_from(feedback.join(users, users.c.id == feedback.c.user_id))
-        .where(feedback.c.is_public.is_(True))
-        .order_by(desc(feedback.c.created_at))
-    )
+    query = select(
+        feedback.c.id,
+        feedback.c.order_id,
+        feedback.c.user_id,
+        feedback.c.rating,
+        feedback.c.comment,
+        feedback.c.photos_json,
+        feedback.c.created_at,
+        users.c.name.label("user_name"),
+    ).select_from(feedback.join(users, users.c.id == feedback.c.user_id))
+
     if product_id is not None:
-        query = query.select_from(
-            feedback.join(order_items, order_items.c.order_id == feedback.c.order_id)
-            .join(users, users.c.id == feedback.c.user_id)
+        query = query.join(
+            order_items, order_items.c.order_id == feedback.c.order_id
         ).where(order_items.c.product_id == product_id)
+
+    query = query.where(feedback.c.is_public.is_(True)).order_by(
+        desc(feedback.c.created_at)
+    )
     rows = (await conn.execute(query.offset(offset).limit(limit))).mappings().all()
     data = []
     for r in rows:

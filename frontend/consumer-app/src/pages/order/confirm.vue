@@ -1,6 +1,5 @@
 <template>
   <view class="confirm-page">
-    <view class="nav-space" :style="{ height: statusBarHeight + 'px' }"></view>
     <view class="content-wrap">
       <view class="page-title-sect">
         <text class="p-title">确认您的订单</text>
@@ -85,7 +84,6 @@
           </view>
         </view>
       </view>
-      <view class="safe-area-bottom"></view>
     </view>
     <view class="bottom-action-glass">
       <view class="price-info">
@@ -208,9 +206,9 @@ async function submitOrder() {
 .confirm-page {
   min-height: 100vh;
   background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%);
-  padding: 0 32rpx 240rpx;
+  padding: 0 32rpx 180rpx;
 }
-.page-title-sect { padding: 40rpx 0 50rpx; }
+.page-title-sect { padding: 20rpx 0 30rpx; }
 .p-title { font-size: 44rpx; font-weight: 800; color: #1e293b; display: block; }
 .delivery-hint {
   margin-top: 16rpx; display: flex; align-items: center; gap: 10rpx;
@@ -285,7 +283,11 @@ async function submitOrder() {
 .total-val .symbol { font-size: 24rpx; color: #1e293b; font-weight: 800; }
 .total-val .num { font-size: 44rpx; color: #1e293b; font-weight: 900; }
 .bottom-action-glass {
-  position: fixed; bottom: 40rpx; left: 32rpx; right: 32rpx;
+  position: fixed; 
+  bottom: 60rpx; 
+  left: 50%;
+  transform: translateX(-50%);
+  width: 686rpx;
   height: 120rpx;
   background: rgba(30, 41, 59, 0.85);
   backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
@@ -293,7 +295,7 @@ async function submitOrder() {
   padding: 0 10rpx 0 50rpx; z-index: 100;
   box-shadow: 0 20rpx 40rpx rgba(15, 23, 42, 0.25);
   border: 1px solid rgba(255,255,255,0.08);
-  position: relative; overflow: hidden;
+  overflow: hidden;
 }
 .bottom-action-glass::before {
   content: '';

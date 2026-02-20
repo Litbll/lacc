@@ -3,8 +3,6 @@
   min-height: 100vh;
   background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%);
 }
-
-/* Header (Glass) */
 .header-glass.data-v-80f8e5f8 {
   background: rgba(255,255,255,0.5);
   backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
@@ -39,8 +37,6 @@
 }
 .list-container.data-v-80f8e5f8 { padding: 24rpx 32rpx;
 }
-
-/* Empty */
 .empty-glass.data-v-80f8e5f8 {
   padding-top: 200rpx; display: flex; flex-direction: column; align-items: center;
 }
@@ -60,8 +56,6 @@
 .e-btn.data-v-80f8e5f8:active {
   box-shadow: 0 0 24rpx rgba(59, 130, 246, 0.3);
 }
-
-/* Order Card */
 .glass-card.data-v-80f8e5f8 {
   background: rgba(255,255,255,0.55);
   backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);

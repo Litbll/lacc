@@ -48,6 +48,7 @@ async def list_products(
         products.c.id,
         products.c.name,
         products.c.category,
+        product_categories.c.name.label("category_name"),
         products.c.price,
         func.coalesce(stock_subquery.c.real_stock, 0).label("stock"),
         products.c.cold_chain_type,
@@ -58,7 +59,11 @@ async def list_products(
         products.c.image_url,
         products.c.created_at,
         products.c.updated_at
-    ).outerjoin(stock_subquery, products.c.id == stock_subquery.c.product_id)
+    ).outerjoin(
+        stock_subquery, products.c.id == stock_subquery.c.product_id
+    ).outerjoin(
+        product_categories, products.c.category == product_categories.c.code
+    )
     if category:
         query = query.where(products.c.category == category)
     if search:
@@ -116,6 +121,7 @@ async def get_product(product_id: int, conn: AsyncConnection = Depends(get_db)) 
         products.c.id,
         products.c.name,
         products.c.category,
+        product_categories.c.name.label("category_name"),
         products.c.price,
         func.coalesce(stock_subquery.c.real_stock, 0).label("stock"),
         products.c.cold_chain_type,
@@ -126,7 +132,11 @@ async def get_product(product_id: int, conn: AsyncConnection = Depends(get_db)) 
         products.c.image_url,
         products.c.created_at,
         products.c.updated_at
-    ).outerjoin(stock_subquery, products.c.id == stock_subquery.c.product_id).where(products.c.id == product_id)
+    ).outerjoin(
+        stock_subquery, products.c.id == stock_subquery.c.product_id
+    ).outerjoin(
+        product_categories, products.c.category == product_categories.c.code
+    ).where(products.c.id == product_id)
     result = await conn.execute(query)
     product = result.mappings().first()
     if not product:

@@ -267,8 +267,6 @@ dispatch_service_patch.py  —— dispatch_service.py 需要新增的函数
   - advanced_route_planner.parse_no_fly_zones, Point
 """
 
-from __future__ import annotations
-
 import math
 from datetime import datetime, timedelta
 

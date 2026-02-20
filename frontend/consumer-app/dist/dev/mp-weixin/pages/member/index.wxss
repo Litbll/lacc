@@ -75,8 +75,6 @@
 }
 .next-val.data-v-97d9768f { font-size: 22rpx; color: rgba(255,255,255,0.4); font-weight: 500;
 }
-
-/* Sections */
 .section-wrap.data-v-97d9768f { padding: 40rpx 32rpx 0;
 }
 .section-title.data-v-97d9768f { display: flex; align-items: center; gap: 16rpx; margin-bottom: 30rpx;
@@ -131,8 +129,6 @@
 }
 .t-foot.data-v-97d9768f { margin-top: 30rpx; font-size: 20rpx; color: #94a3b8; font-weight: 700;
 }
-
-/* Missions */
 .mission-card-list.data-v-97d9768f { padding-bottom: 40rpx;
 }
 .mission-item-glass.data-v-97d9768f {

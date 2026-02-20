@@ -109,36 +109,36 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         i: common_vendor.t(((_b = common_vendor.unref(userStore).userInfo) == null ? void 0 : _b.id) || "888"),
         j: common_vendor.t(greetingText.value)
       } : {
-        k: common_vendor.o(goLogin, "55")
+        k: common_vendor.o(goLogin, "d1")
       }, {
         l: common_vendor.unref(userStore).isLoggedIn
       }, common_vendor.unref(userStore).isLoggedIn ? {
         m: common_vendor.t(summary.value.total_orders || 0),
-        n: common_vendor.o(($event) => goOrders(""), "bf"),
+        n: common_vendor.o(($event) => goOrders(""), "80"),
         o: common_vendor.t(summary.value.coupons || 0),
-        p: common_vendor.o(goCoupons, "f4"),
+        p: common_vendor.o(goCoupons, "e2"),
         q: common_vendor.t(summary.value.points || 0),
-        r: common_vendor.o(goMember, "a9"),
+        r: common_vendor.o(goMember, "27"),
         s: common_vendor.t((summary.value.balance || 0).toFixed(1))
       } : {}, {
         t: statusBarHeight.value + 10 + "px",
-        v: common_vendor.o(($event) => goOrders(""), "ed"),
+        v: common_vendor.o(($event) => goOrders(""), "06"),
         w: summary.value.pending_payment
       }, summary.value.pending_payment ? {} : {}, {
-        x: common_vendor.o(($event) => goOrders("pending_payment"), "49"),
+        x: common_vendor.o(($event) => goOrders("pending_payment"), "c2"),
         y: summary.value.pending_shipment
       }, summary.value.pending_shipment ? {} : {}, {
-        z: common_vendor.o(($event) => goOrders("pending_shipment"), "d1"),
+        z: common_vendor.o(($event) => goOrders("pending_shipment"), "e3"),
         A: summary.value.in_delivery
       }, summary.value.in_delivery ? {} : {}, {
-        B: common_vendor.o(($event) => goOrders("in_delivery"), "01"),
-        C: common_vendor.o(($event) => goOrders("completed"), "b9"),
-        D: common_vendor.o(goAddress, "de"),
-        E: common_vendor.o(goCoupons, "f0"),
-        F: common_vendor.o(goMember, "01"),
+        B: common_vendor.o(($event) => goOrders("in_delivery"), "6c"),
+        C: common_vendor.o(($event) => goOrders("completed"), "4a"),
+        D: common_vendor.o(goAddress, "7a"),
+        E: common_vendor.o(goCoupons, "ce"),
+        F: common_vendor.o(goMember, "00"),
         G: common_vendor.unref(userStore).isLoggedIn
       }, common_vendor.unref(userStore).isLoggedIn ? {
-        H: common_vendor.o(handleLogout, "de")
+        H: common_vendor.o(handleLogout, "71")
       } : {});
     };
   }

@@ -197,7 +197,11 @@ onMounted(async () => {
       <el-table :data="inventory" stripe v-loading="loadingInventory" class="table">
         <el-table-column prop="product_id" label="商品ID" width="90" />
         <el-table-column prop="product_name" label="商品" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="product_category" label="分类" width="140" show-overflow-tooltip />
+        <el-table-column prop="product_category" label="分类" width="140" show-overflow-tooltip>
+          <template #default="{ row }">
+            {{ row.product_category_name || row.product_category || '—' }}
+          </template>
+        </el-table-column>
         <el-table-column prop="on_hand" label="现有" width="100" />
         <el-table-column prop="reserved" label="预占" width="100" />
         <el-table-column label="可用" width="110">

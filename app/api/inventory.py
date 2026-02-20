@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from app.core.rbac import require_permissions
 from app.core.security import get_current_admin
 from app.db.session import get_db
-from app.db.tables import delivery_point_inventory, delivery_points, inventory_flows, products
+from app.db.tables import delivery_point_inventory, delivery_points, inventory_flows, products, product_categories
 from app.services.inventory_service import InventoryDelta, apply_inventory_delta
 router = APIRouter(prefix="/inventory", tags=["inventory"])
 class InventoryAdjustRequest(BaseModel):
@@ -32,9 +32,12 @@ async def list_point_inventory(
             delivery_point_inventory.c.reserved,
             products.c.name.label("product_name"),
             products.c.category.label("product_category"),
+            product_categories.c.name.label("product_category_name"),
         )
         .select_from(
-            delivery_point_inventory.join(products, delivery_point_inventory.c.product_id == products.c.id)
+            delivery_point_inventory.join(products, delivery_point_inventory.c.product_id == products.c.id).outerjoin(
+                product_categories, products.c.category == product_categories.c.code
+            )
         )
         .where(delivery_point_inventory.c.delivery_point_id == delivery_point_id)
         .order_by(products.c.id)

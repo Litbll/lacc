@@ -7,6 +7,7 @@ import { productsApi } from '@/api/modules/products'
 import type {
   DeliveryPointOption,
   DictOption,
+  Employee,
   EmployeeOption,
   ProcurementAlert,
   ProcurementCategoryOption,
@@ -406,7 +407,11 @@ watch(
           </div>
           <el-table :data="alerts" v-loading="loading.alerts" stripe>
             <el-table-column prop="product_name" label="商品" min-width="180" />
-            <el-table-column prop="product_category" label="分类" width="120" />
+            <el-table-column prop="product_category" label="分类" width="120">
+              <template #default="{ row }">
+                {{ row.product_category_name || row.product_category || '—' }}
+              </template>
+            </el-table-column>
             <el-table-column prop="current_stock" label="当前库存" width="120" />
             <el-table-column prop="threshold" label="阈值" width="120" />
             <el-table-column prop="status" label="状态" width="120">
@@ -438,7 +443,11 @@ watch(
           </div>
           <el-table :data="requests" v-loading="loading.requests" stripe>
             <el-table-column prop="request_no" label="申请单号" min-width="160" />
-            <el-table-column prop="category_code" label="门类" width="120" />
+            <el-table-column prop="category_code" label="门类" width="120">
+              <template #default="{ row }">
+                {{ row.category_name || row.category_code || '—' }}
+              </template>
+            </el-table-column>
             <el-table-column prop="status" label="状态" width="120">
               <template #default="{ row }">
                 {{ (requestStatusOptions.find((o) => o.value === row.status) || {}).label || row.status }}
@@ -474,7 +483,11 @@ watch(
           </div>
           <el-table :data="orders" v-loading="loading.orders" stripe>
             <el-table-column prop="order_no" label="采购单号" min-width="160" />
-            <el-table-column prop="category_code" label="门类" width="120" />
+            <el-table-column prop="category_code" label="门类" width="120">
+              <template #default="{ row }">
+                {{ row.category_name || row.category_code || '—' }}
+              </template>
+            </el-table-column>
             <el-table-column prop="status" label="状态" width="120">
               <template #default="{ row }">
                 {{ (orderStatusOptions.find((o) => o.value === row.status) || {}).label || row.status }}
@@ -517,7 +530,11 @@ watch(
           </div>
           <el-table :data="receipts" v-loading="loading.receipts" stripe>
             <el-table-column prop="order_no" label="采购单号" min-width="160" />
-            <el-table-column prop="category_code" label="门类" width="120" />
+            <el-table-column prop="category_code" label="门类" width="120">
+              <template #default="{ row }">
+                {{ row.category_name || row.category_code || '—' }}
+              </template>
+            </el-table-column>
             <el-table-column prop="status" label="状态" width="120">
               <template #default="{ row }">
                 {{ (receiptStatusOptions.find((o) => o.value === row.status) || {}).label || row.status }}

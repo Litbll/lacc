@@ -1,8 +1,6 @@
 
 .detail-page.data-v-5511cfa9 { min-height: 100vh; background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%);
 }
-
-/* MAP HERO */
 .map-hero.data-v-5511cfa9 {
   position: relative;
   height: 600rpx;
@@ -63,8 +61,6 @@
 100% { opacity: 1; transform: scale(1);
 }
 }
-
-/* Status Hero (Fallback) */
 .status-hero.data-v-5511cfa9 {
   position: relative; padding: 0 48rpx 100rpx;
   background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
@@ -90,8 +86,6 @@
 }
 .c-lab.data-v-5511cfa9 { font-size: 24rpx; color: #fbbf24; font-weight: 700;
 }
-
-/* Flight Nodes */
 .flight-node-wrap.data-v-5511cfa9 {
   position: relative; margin-top: 80rpx; height: 60rpx;
   display: flex; justify-content: space-between; align-items: center; padding: 0 60rpx;
@@ -118,8 +112,6 @@
 50% { transform: translateY(-10rpx);
 }
 }
-
-/* Content Area */
 .content-cards.data-v-5511cfa9 {
   margin-top: -60rpx; position: relative; z-index: 10;
   padding: 0 32rpx 200rpx;
@@ -196,8 +188,6 @@
 }
 .order-notice text.data-v-5511cfa9 { font-size: 20rpx; color: #64748b; font-weight: 600;
 }
-
-/* Bottom Action */
 .bottom-floating-actions.data-v-5511cfa9 {
   position: fixed; bottom: 60rpx; left: 40rpx; right: 40rpx; z-index: 100;
 }
@@ -229,8 +219,6 @@
 100% { transform: translateX(150%) skewX(-20deg);
 }
 }
-
-/* Skeleton */
 .skeleton-page.data-v-5511cfa9 { padding: 40rpx 32rpx; background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%); height: 100vh;
 }
 .sk-head.data-v-5511cfa9 { height: 400rpx; background: rgba(226,232,240,0.5); border-radius: 40rpx; margin-bottom: 40rpx;

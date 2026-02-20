@@ -128,7 +128,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
     return (_ctx, _cache) => {
       return common_vendor.e({
         a: common_assets._imports_0,
-        b: common_vendor.o(goSearch, "27"),
+        b: common_vendor.o(goSearch, "95"),
         c: statusBarHeight.value + "px",
         d: navOpacity.value,
         e: common_vendor.f(campaigns.value, (item, index, i0) => {
@@ -137,12 +137,12 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
             b: index
           };
         }),
-        f: common_vendor.o(($event) => goCategory(""), "1f"),
-        g: common_vendor.o(goOrders, "71"),
-        h: common_vendor.o(($event) => goCategory("promotion"), "83"),
+        f: common_vendor.o(($event) => goCategory(""), "f4"),
+        g: common_vendor.o(goOrders, "3a"),
+        h: common_vendor.o(($event) => goCategory("promotion"), "d6"),
         i: !common_vendor.unref(userStore).isLoggedIn || hasCoupons.value
       }, !common_vendor.unref(userStore).isLoggedIn || hasCoupons.value ? {
-        j: common_vendor.o(goCoupons, "73")
+        j: common_vendor.o(goCoupons, "2d")
       } : {}, {
         k: common_vendor.f(allProducts.value, (p, k0, i0) => {
           return common_vendor.e({
@@ -166,10 +166,10 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         }),
         l: loading.value
       }, loading.value ? {} : {}, {
-        m: common_vendor.o(onScroll, "25"),
-        n: common_vendor.o(loadMore, "d5"),
+        m: common_vendor.o(onScroll, "c6"),
+        n: common_vendor.o(loadMore, "0a"),
         o: refreshing.value,
-        p: common_vendor.o(onRefresh, "1e")
+        p: common_vendor.o(onRefresh, "7f")
       });
     };
   }

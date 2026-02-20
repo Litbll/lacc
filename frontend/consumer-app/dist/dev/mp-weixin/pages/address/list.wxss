@@ -78,8 +78,6 @@
 }
 .dh-text.data-v-b9746c2a { font-size: 22rpx; color: #3b82f6; font-weight: 700;
 }
-
-/* Empty State */
 .empty-state.data-v-b9746c2a {
   display: flex; flex-direction: column; align-items: center; padding-top: 200rpx;
 }
@@ -94,8 +92,6 @@
 }
 .empty-text.data-v-b9746c2a { font-size: 26rpx; color: #94a3b8; font-weight: 600;
 }
-
-/* FAB */
 .fab-container.data-v-b9746c2a {
   position: fixed; bottom: 60rpx; left: 40rpx; right: 40rpx; z-index: 100;
 }

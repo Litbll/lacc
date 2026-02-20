@@ -3,8 +3,6 @@
   min-height: 100vh;
   position: relative;
 }
-
-/* 1. Navbar Glass */
 .nav-bar.data-v-83a5a03c {
   position: fixed; top: 0; left: 0; right: 0;
   z-index: 200;
@@ -29,8 +27,6 @@
 }
 .search-text.data-v-83a5a03c { font-size: 26rpx; color: #94a3b8;
 }
-
-/* 2. Banner Area */
 .banner-area.data-v-83a5a03c { position: relative; height: 620rpx; z-index: 1; overflow: hidden;
 }
 .main-swiper.data-v-83a5a03c { height: 100%; width: 100%;
@@ -42,11 +38,8 @@
   background: linear-gradient(to bottom, transparent, #f0f4f9);
   pointer-events: none;
 }
-
-/* 3. Greeting Bar (Floating Pill) - DELETED */
 .service-island-section.data-v-83a5a03c { padding: 40rpx 32rpx 0; margin-top: 0rpx; position: relative; z-index: 10;
 }
-/* DELETED GREETING STYLES */
 .greet-title.data-v-83a5a03c { font-size: 36rpx; font-weight: 800; color: #1e293b; display: block;
 }
 .greet-sub.data-v-83a5a03c { font-size: 24rpx; color: #64748b; margin-top: 10rpx; display: block;
@@ -54,8 +47,6 @@
 .login-btn-pill.data-v-83a5a03c {
   padding: 16rpx 36rpx; border-radius: 40rpx;
 }
-
-/* 4. Fluid Service Island */
 .service-island.data-v-83a5a03c {
   display: flex; height: 300rpx; gap: 24rpx; margin-bottom: 40rpx;
 }
@@ -101,8 +92,6 @@
   position: absolute; bottom: 10rpx; right: 10rpx; font-size: 38rpx;
   opacity: 0.8;
 }
-
-/* 5. Promo Section (Organic Blend) */
 .promo-section.data-v-83a5a03c { padding: 0 32rpx 48rpx;
 }
 .promo-pill.data-v-83a5a03c {
@@ -121,8 +110,6 @@
 }
 .p-sub.data-v-83a5a03c { font-size: 22rpx; color: #64748b; margin-top: 6rpx;
 }
-
-/* 6. Product Gallery (Soft Glass) */
 .gallery-section.data-v-83a5a03c {
   background: rgba(255,255,255,0.2);
   backdrop-filter: blur(24px);
@@ -188,8 +175,6 @@
 }
 .safe-area-blank.data-v-83a5a03c { height: 120rpx;
 }
-
-/* Sold Out Glass */
 .item-soldout.data-v-83a5a03c {
   position: absolute; inset: 0;
   background: rgba(255,255,255,0.6);

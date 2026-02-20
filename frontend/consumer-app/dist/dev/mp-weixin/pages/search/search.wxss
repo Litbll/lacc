@@ -4,8 +4,6 @@
   position: relative;
   overflow: hidden;
 }
-
-/* Header */
 .search-header-glass.data-v-cdfa925e {
   position: sticky; top: 0; z-index: 100;
   padding: 30rpx 32rpx;
@@ -40,8 +38,6 @@
 }
 .search-body.data-v-cdfa925e { position: relative; z-index: 5;
 }
-
-/* Pre-Search Sections */
 .pre-search-sect.data-v-cdfa925e { padding: 40rpx 32rpx;
 }
 .section-box.data-v-cdfa925e { margin-bottom: 60rpx;
@@ -73,8 +69,6 @@
 }
 .h-spark.data-v-cdfa925e { font-size: 24rpx; margin-right: 8rpx;
 }
-
-/* Filter Pill Bar */
 .filter-pill-bar.data-v-cdfa925e {
   display: flex; gap: 24rpx; padding: 24rpx 32rpx;
   background: rgba(255,255,255,0.2);
@@ -94,8 +88,6 @@
 }
 .filter-pill.active text.data-v-cdfa925e { color: #fff;
 }
-
-/* Product Acrylic Cards */
 .gallery-layout.data-v-cdfa925e { padding: 32rpx; display: flex; flex-wrap: wrap; gap: 24rpx;
 }
 .product-acrylic-card.data-v-cdfa925e {
@@ -143,8 +135,6 @@
 }
 .sales.data-v-cdfa925e { font-size: 20rpx; color: #94a3b8; font-weight: 700; margin-bottom: 4rpx;
 }
-
-/* Empty Acrylic State */
 .empty-acrylic-sect.data-v-cdfa925e { padding-top: 180rpx; text-align: center;
 }
 .empty-glass-circle.data-v-cdfa925e {

@@ -66,7 +66,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
           });
         })
       }, {
-        d: common_vendor.o(goAdd, "5a")
+        d: common_vendor.o(goAdd, "82")
       });
     };
   }

@@ -1,6 +1,3 @@
-/* ===== 低空冷链 Design System ===== */
-
-/* --- CSS Variables (Design Tokens) --- */
 :root {
     --color-primary: #2C3E50;
     --color-accent: #C8A165;
@@ -14,33 +11,26 @@
     --color-text-light: #CCCCCC;
     --color-border: #EBEDF0;
     --color-divider: #F0F0F0;
-
     --radius-sm: 8rpx;
     --radius-md: 16rpx;
     --radius-lg: 24rpx;
     --radius-full: 999rpx;
-
     --shadow-sm: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
     --shadow-md: 0 4rpx 24rpx rgba(0, 0, 0, 0.06);
     --shadow-lg: 0 8rpx 40rpx rgba(0, 0, 0, 0.08);
-
     --spacing-xs: 8rpx;
     --spacing-sm: 16rpx;
     --spacing-md: 24rpx;
     --spacing-lg: 32rpx;
     --spacing-xl: 48rpx;
-
     --font-xs: 20rpx;
     --font-sm: 24rpx;
     --font-md: 28rpx;
     --font-lg: 32rpx;
     --font-xl: 36rpx;
     --font-xxl: 40rpx;
-
     --safe-bottom: env(safe-area-inset-bottom);
 }
-
-/* --- Page Defaults (Liquid Glass) --- */
 page {
     background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%);
     color: var(--color-text);
@@ -49,8 +39,6 @@ page {
     line-height: 1.6;
     box-sizing: border-box;
 }
-
-/* Wildcard selector removed for MP compatibility */
 view,
 text,
 image,
@@ -63,15 +51,11 @@ label,
 navigator {
     box-sizing: border-box;
 }
-
-/* --- Utility Classes --- */
 .page-container {
     padding: var(--spacing-md);
     padding-bottom: calc(var(--spacing-xl) + var(--safe-bottom));
     min-height: 100vh;
 }
-
-/* Cards */
 .card {
     background: var(--color-card);
     border-radius: var(--radius-md);
@@ -81,8 +65,6 @@ navigator {
     position: relative;
     overflow: hidden;
 }
-
-/* Glass Refraction Flare */
 .card::after {
     content: '';
     position: absolute;
@@ -95,8 +77,6 @@ navigator {
     z-index: 1;
     transform: rotate(30deg);
 }
-
-/* Flex Helpers */
 .flex {
     display: flex;
 }
@@ -129,8 +109,6 @@ navigator {
 .justify-center {
     justify-content: center;
 }
-
-/* Text */
 .text-primary {
     color: var(--color-primary);
 }
@@ -183,8 +161,6 @@ navigator {
     line-clamp: 2;
     -webkit-box-orient: vertical;
 }
-
-/* Spacing */
 .mt-sm {
     margin-top: var(--spacing-sm);
 }
@@ -215,8 +191,6 @@ navigator {
 .p-md {
     padding: var(--spacing-md);
 }
-
-/* Price */
 .price {
     color: var(--color-accent);
     font-weight: 700;
@@ -236,8 +210,6 @@ navigator {
     content: '¥';
     font-size: 0.75em;
 }
-
-/* Buttons */
 .btn {
     display: inline-flex;
     align-items: center;
@@ -296,8 +268,6 @@ navigator {
     opacity: 0.5;
     pointer-events: none;
 }
-
-/* Tags / Badges */
 .tag {
     display: inline-flex;
     align-items: center;
@@ -332,15 +302,11 @@ navigator {
     font-size: var(--font-xs);
     text-align: center;
 }
-
-/* Divider */
 .divider {
     height: 1rpx;
     background: var(--color-divider);
     margin: var(--spacing-md) 0;
 }
-
-/* Skeleton */
 .skeleton {
     background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
     background-size: 200% 100%;
@@ -355,8 +321,6 @@ navigator {
         background-position: -200% 0;
 }
 }
-
-/* Animations */
 @keyframes fadeIn {
 from {
         opacity: 0;
@@ -427,8 +391,6 @@ to {
     background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent);
     animation: refraction-glimmer 3s infinite;
 }
-
-/* Sold-out overlay */
 .soldout-overlay {
     position: absolute;
     top: 0;
@@ -450,8 +412,6 @@ to {
     font-size: var(--font-sm);
     font-weight: 600;
 }
-
-/* Empty state */
 .empty-state {
     display: flex;
     flex-direction: column;
@@ -470,18 +430,12 @@ to {
     font-size: var(--font-md);
     margin-bottom: var(--spacing-lg);
 }
-
-/* Safe area bottom spacer */
 .safe-bottom {
     padding-bottom: var(--safe-bottom);
 }
-
-/* Status bar placeholder */
 .status-bar {
     width: 100%;
 }
-
-/* Bottom action bar */
 .bottom-bar {
     position: fixed;
     bottom: 0;
@@ -583,24 +537,19 @@ to {
     --lg-glass-bg: rgba(255, 255, 255, 0.42);
     --lg-glass-bg-heavy: rgba(255, 255, 255, 0.68);
     --lg-glass-vibrant: rgba(255, 255, 255, 0.45);
-
     --lg-shadow-glass:
         0 8rpx 32rpx rgba(31, 38, 135, 0.07),
         inset 0 1rpx 0 rgba(255, 255, 255, 0.82),
         inset 0 -1rpx 0 rgba(0, 0, 0, 0.05);
-
     --lg-shadow-glow:
         0 0 30rpx 2rpx rgba(255, 255, 255, 0.45),
         0 12rpx 48rpx rgba(100, 120, 160, 0.12);
-
     --lg-shadow-elevated:
         0 24rpx 64rpx rgba(80, 100, 140, 0.18),
         inset 0 1rpx 2rpx rgba(255, 255, 255, 0.85);
-
     --lg-refract-1: rgba(140, 200, 255, 0.25);
     --lg-refract-2: rgba(180, 160, 255, 0.18);
     --lg-refract-3: rgba(255, 210, 180, 0.18);
-
     --lg-blur: blur(28px) saturate(160%);
     --lg-blur-heavy: blur(48px) saturate(200%);
     --lg-radius-card: 48rpx;
@@ -710,7 +659,6 @@ to {
     border: 1px solid rgba(255, 255, 255, 0.55);
     box-shadow: var(--lg-shadow-glow);
     padding: 32rpx;
-    /* Default card padding */
     overflow: hidden !important;
     transition: all 0.4s var(--lg-bezier);
 }
@@ -1022,8 +970,6 @@ to {
     position: relative;
     z-index: 1;
 }
-
-/* Immersive Parallax Effects */
 .lg-parallax-wrap {
     position: relative;
     overflow: hidden;
@@ -1032,7 +978,6 @@ to {
 }
 .lg-parallax-img {
     height: 115%;
-    /* Extra height for travel */
     width: 100%;
     transition: transform 0.1s linear;
     will-change: transform;

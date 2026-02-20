@@ -19,8 +19,6 @@
 }
 .brand-desc.data-v-97bb96ad { font-size: 24rpx; color: #64748b; margin-top: 10rpx; display: block; font-weight: 700; opacity: 0.8;
 }
-
-/* Auth Card - Removing Big Card Style */
 .register-form-container.data-v-97bb96ad {
   padding: 0 12rpx;
   position: relative; z-index: 2;
@@ -45,8 +43,6 @@
 .input-stack.data-v-97bb96ad {
   display: flex; flex-direction: column; gap: 32rpx;
 }
-
-/* Individual Card Styling for Inputs */
 .input-wrap.data-v-97bb96ad {
   display: flex; align-items: center; height: 110rpx;
   padding: 0 32rpx;
@@ -75,7 +71,7 @@
   width: 100%;
   height: 100rpx;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 40rpx !important; /* Matches input radius */
+  border-radius: 40rpx !important; 
   font-size: 32rpx; font-weight: 700;
   box-shadow: 0 12rpx 24rpx -6rpx rgba(45, 212, 191, 0.3);
 }

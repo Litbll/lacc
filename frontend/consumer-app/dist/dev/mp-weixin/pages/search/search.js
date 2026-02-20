@@ -107,22 +107,22 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
     return (_ctx, _cache) => {
       return common_vendor.e({
         a: statusBarHeight.value + "px",
-        b: common_vendor.o(($event) => isFocused.value = true, "ee"),
-        c: common_vendor.o(($event) => isFocused.value = false, "fc"),
-        d: common_vendor.o(doSearch, "30"),
+        b: common_vendor.o(($event) => isFocused.value = true, "28"),
+        c: common_vendor.o(($event) => isFocused.value = false, "03"),
+        d: common_vendor.o(doSearch, "f9"),
         e: keyword.value,
-        f: common_vendor.o(($event) => keyword.value = $event.detail.value, "6d"),
+        f: common_vendor.o(($event) => keyword.value = $event.detail.value, "d9"),
         g: keyword.value
       }, keyword.value ? {
-        h: common_vendor.o(($event) => keyword.value = "", "3f")
+        h: common_vendor.o(($event) => keyword.value = "", "c9")
       } : {}, {
         i: isFocused.value ? 1 : "",
-        j: common_vendor.o(goBack, "1b"),
+        j: common_vendor.o(goBack, "5a"),
         k: !searched.value
       }, !searched.value ? common_vendor.e({
         l: history.value.length
       }, history.value.length ? {
-        m: common_vendor.o(clearHistory, "9c"),
+        m: common_vendor.o(clearHistory, "fa"),
         n: common_vendor.f(history.value, (h, i, i0) => {
           return {
             a: common_vendor.t(h),
@@ -174,7 +174,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       }, results.value.length ? {
         v: common_vendor.t(noMore.value ? "— 搜索已封顶 —" : "正在解析深层数据...")
       } : {}, {
-        w: common_vendor.o(loadMore, "2b")
+        w: common_vendor.o(loadMore, "4e")
       }));
     };
   }

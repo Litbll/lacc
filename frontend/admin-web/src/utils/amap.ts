@@ -23,13 +23,15 @@ function amapConfig(): AMapConfig {
       'AMap.MarkerCluster',
       'AMap.MoveAnimation',
       'AMap.HeatMap',
+      'AMap.AutoComplete',
+      'AMap.PlaceSearch',
     ],
   }
 }
 export async function loadAMap() {
   const config = amapConfig()
   if (typeof window !== 'undefined') {
-    ;(window as any)._AMapSecurityConfig = {
+    ; (window as any)._AMapSecurityConfig = {
       securityJsCode: config.securityJsCode,
     }
   }
