@@ -1,6 +1,5 @@
 import { http } from '@/api/http'
 import type { ApiEnvelope, Payment } from '@/api/types'
-
 export const paymentsApi = {
   async getByOrder(orderId: number): Promise<Payment | null> {
     const resp = await http.get<ApiEnvelope<Payment | null>>(`/api/v1/payments/order/${orderId}`)

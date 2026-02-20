@@ -2,7 +2,6 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as Icons from '@element-plus/icons-vue'
-
 import { dictsApi } from '@/api/modules/dicts'
 import { productCategoriesApi } from '@/api/modules/productCategories'
 import { filesApi } from '@/api/modules/files'
@@ -11,36 +10,29 @@ import type { DictOption, Product, ProductCategory } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
 import { parseCsv, toCsv } from '@/utils/csv'
 import { downloadText } from '@/utils/download'
-
 const loading = ref(false)
 const rows = ref<Product[]>([])
-
 const filters = reactive({
   search: '',
   category: '',
   sort: '',
 })
-
 const categories = ref<ProductCategory[]>([])
 const categoryFilterOptions = computed(() => [
   { label: '全部', value: '' },
   ...categories.value.filter((c) => c.is_active).map((c) => ({ label: c.name, value: c.code })),
 ])
 const categoryOptions = computed(() => categories.value.filter((c) => c.is_active))
-
 const coldChainOptions = ref<DictOption[]>([])
 const sortOptions = ref<DictOption[]>([])
-
 const filtered = computed(() => rows.value)
 const categoryLabelMap = computed(() => Object.fromEntries(categories.value.map((c) => [c.code, c.name])))
 const coldChainLabelMap = computed(() =>
   Object.fromEntries(coldChainOptions.value.map((c) => [c.value, c.label])),
 )
-
 const dialogOpen = ref(false)
 const dialogTitle = ref('新建商品')
 const editingId = ref<number | null>(null)
-
 const form = reactive<ProductCreate>({
   name: '',
   category: '',
@@ -50,22 +42,18 @@ const form = reactive<ProductCreate>({
   description: '',
   image_url: null,
 })
-
 const editingProduct = computed(() =>
   editingId.value == null ? null : rows.value.find((r) => r.id === editingId.value) || null,
 )
 const currentSales = computed(() => editingProduct.value?.sales ?? 0)
 const currentRating = computed(() => editingProduct.value?.rating ?? 0)
-
 const imageInputRef = ref<HTMLInputElement | null>(null)
 const uploadingImage = ref(false)
-
 const { can } = usePermissions()
 const canCreate = computed(() => can('product:create'))
 const canUpdate = computed(() => can('product:update'))
 const canDelete = computed(() => can('product:delete'))
 const canImport = computed(() => can('product:import'))
-
 function resetForm() {
   form.name = ''
   form.category = ''
@@ -77,7 +65,6 @@ function resetForm() {
   editingId.value = null
   dialogTitle.value = '新建商品'
 }
-
 function openCreate() {
   if (!canCreate.value) {
     ElMessage.warning('当前账号没有新建权限')
@@ -86,7 +73,6 @@ function openCreate() {
   resetForm()
   dialogOpen.value = true
 }
-
 function openEdit(p: Product) {
   if (!canUpdate.value) {
     ElMessage.warning('当前账号没有编辑权限')
@@ -103,11 +89,9 @@ function openEdit(p: Product) {
   form.image_url = p.image_url ?? null
   dialogOpen.value = true
 }
-
 function triggerImagePick() {
   imageInputRef.value?.click()
 }
-
 async function onPickImageFile(evt: Event) {
   const input = evt.target as HTMLInputElement
   const file = input.files?.[0]
@@ -134,7 +118,6 @@ async function onPickImageFile(evt: Event) {
   }
   input.value = ''
 }
-
 async function submit() {
   if (editingId.value == null && !canCreate.value) {
     ElMessage.warning('当前账号没有新建权限')
@@ -167,7 +150,6 @@ async function submit() {
     ElMessage.error(e?.response?.data?.detail || '提交失败')
   }
 }
-
 async function removeRow(p: Product) {
   if (!canDelete.value) {
     ElMessage.warning('当前账号没有删除权限')
@@ -187,12 +169,10 @@ async function removeRow(p: Product) {
     ElMessage.error(e?.response?.data?.detail || '删除失败')
   }
 }
-
 const importOpen = ref(false)
 const importFileName = ref('')
 const importItems = ref<ProductCreate[]>([])
 const importErrors = ref<string[]>([])
-
 function openImport() {
   if (!canImport.value) {
     ElMessage.warning('当前账号没有导入权限')
@@ -203,7 +183,6 @@ function openImport() {
   importItems.value = []
   importErrors.value = []
 }
-
 function downloadTemplate() {
   const sampleCategory = categories.value.find((c) => c.is_active)?.code || 'fruit'
   const headers = ['name', 'category', 'price', 'stock', 'cold_chain_type', 'description', 'image_url']
@@ -220,24 +199,19 @@ function downloadTemplate() {
   ]
   downloadText('products.template.csv', toCsv(headers, example), 'text/csv;charset=utf-8')
 }
-
 async function onPickImportFile(evt: Event) {
   const input = evt.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
-
   importFileName.value = file.name
   importItems.value = []
   importErrors.value = []
-
   const text = await file.text()
   const { headers, rows: records } = parseCsv(text)
-
   if (headers.length === 0) {
     importErrors.value = ['CSV 为空或无表头']
     return
   }
-
   const normalizedHeaders = new Set(headers.map((h) => h.trim()))
   for (const required of ['name', 'category', 'price', 'stock', 'cold_chain_type']) {
     if (!normalizedHeaders.has(required)) {
@@ -245,10 +219,8 @@ async function onPickImportFile(evt: Event) {
       return
     }
   }
-
   const errors: string[] = []
   const items: ProductCreate[] = []
-
   for (const [i, record] of records.entries()) {
     const r = record ?? {}
     const rowNo = i + 2
@@ -257,14 +229,12 @@ async function onPickImportFile(evt: Event) {
     const price = Number((r.price || '').trim())
     const stock = Number((r.stock || '').trim())
     const coldChainType = (r.cold_chain_type || '').trim() || 'normal'
-
     if (!name) errors.push(`第 ${rowNo} 行：name 不能为空`)
     if (!category) errors.push(`第 ${rowNo} 行：category 不能为空`)
     if (Number.isNaN(price) || price < 0) errors.push(`第 ${rowNo} 行：price 不是有效数字`)
     if (!Number.isFinite(stock) || Number.isNaN(stock) || stock < 0) {
       errors.push(`第 ${rowNo} 行：stock 不是有效数字`)
     }
-
     items.push({
       name,
       category,
@@ -275,11 +245,9 @@ async function onPickImportFile(evt: Event) {
       image_url: (r.image_url || '').trim() || null,
     })
   }
-
   importErrors.value = errors
   importItems.value = errors.length ? [] : items
 }
-
 async function confirmImport() {
   if (!importItems.value.length) {
     ElMessage.warning('请先选择并解析 CSV 文件')
@@ -294,14 +262,12 @@ async function confirmImport() {
     ElMessage.error(e?.response?.data?.detail || '导入失败')
   }
 }
-
 function exportCurrent() {
   const data = filtered.value
   const headers = ['id', 'name', 'category', 'price', 'stock', 'cold_chain_type', 'sales', 'rating', 'description', 'image_url']
   const content = toCsv(headers, data)
   downloadText(`products.export.${new Date().toISOString().slice(0, 10)}.csv`, content, 'text/csv;charset=utf-8')
 }
-
 async function loadDicts() {
   try {
     const dicts = await dictsApi.admin()
@@ -311,7 +277,6 @@ async function loadDicts() {
     ElMessage.error(e?.response?.data?.detail || '加载字典失败')
   }
 }
-
 async function load() {
   loading.value = true
   try {
@@ -333,13 +298,11 @@ async function load() {
     loading.value = false
   }
 }
-
 onMounted(async () => {
   await loadDicts()
   await load()
 })
 </script>
-
 <template>
   <el-card class="card">
     <template #header>
@@ -360,7 +323,6 @@ onMounted(async () => {
         </div>
       </div>
     </template>
-
     <el-table :data="filtered" v-loading="loading" stripe height="calc(100vh - 220px)">
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="name" label="名称" min-width="180" />
@@ -397,7 +359,6 @@ onMounted(async () => {
       </el-table-column>
     </el-table>
   </el-card>
-
   <el-dialog v-model="dialogOpen" :title="dialogTitle" width="720px" @closed="resetForm" append-to-body align-center>
     <el-form label-width="100px">
       <el-form-item label="名称">
@@ -453,13 +414,11 @@ onMounted(async () => {
         <el-input v-model="form.description" type="textarea" :rows="4" placeholder="可选" />
       </el-form-item>
     </el-form>
-
     <template #footer>
       <el-button @click="dialogOpen = false">取消</el-button>
       <el-button type="primary" @click="submit">提交</el-button>
     </template>
   </el-dialog>
-
   <el-dialog v-model="importOpen" title="导入商品（CSV）" width="720px" append-to-body align-center>
     <div class="import-box">
       <div class="import-actions">
@@ -470,14 +429,12 @@ onMounted(async () => {
         </label>
         <span v-if="importFileName" class="file-name">{{ importFileName }}</span>
       </div>
-
       <el-alert v-if="importErrors.length" type="error" title="解析失败" :closable="false" show-icon>
         <div class="error-list">
           <div v-for="(e, i) in importErrors.slice(0, 8)" :key="i">{{ e }}</div>
           <div v-if="importErrors.length > 8">…共 {{ importErrors.length }} 条错误</div>
         </div>
       </el-alert>
-
       <el-alert
         v-else-if="importItems.length"
         type="success"
@@ -485,7 +442,6 @@ onMounted(async () => {
         :closable="false"
         show-icon
       />
-
       <el-table v-if="importItems.length" :data="importItems.slice(0, 20)" size="small" height="280">
         <el-table-column prop="name" label="名称" min-width="160" />
         <el-table-column prop="category" label="分类" width="120">
@@ -503,14 +459,12 @@ onMounted(async () => {
       </el-table>
       <div v-if="importItems.length > 20" class="hint">仅预览前 20 条，实际会导入全部。</div>
     </div>
-
     <template #footer>
       <el-button @click="importOpen = false">取消</el-button>
       <el-button type="primary" :disabled="!importItems.length" @click="confirmImport">开始导入</el-button>
     </template>
   </el-dialog>
 </template>
-
 <style scoped lang="scss">
 .card {
   border-radius: 14px;
@@ -594,4 +548,3 @@ onMounted(async () => {
   gap: 6px;
 }
 </style>
-

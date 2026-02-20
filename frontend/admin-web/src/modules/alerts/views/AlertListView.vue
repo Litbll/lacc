@@ -1,20 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-
 import { alertsApi } from '@/api/modules/alerts'
 import type { ColdChainAlert } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
-
 const loading = ref(false)
 const rows = ref<ColdChainAlert[]>([])
 const { can } = usePermissions()
 const canRead = computed(() => can('alert:read'))
-
 const filters = reactive({
   acknowledged: false,
 })
-
 async function load() {
   if (!canRead.value) {
     rows.value = []
@@ -29,7 +25,6 @@ async function load() {
     loading.value = false
   }
 }
-
 async function ack(row: ColdChainAlert) {
   if (!canRead.value) {
     ElMessage.warning('当前账号没有告警处理权限')
@@ -43,10 +38,8 @@ async function ack(row: ColdChainAlert) {
     ElMessage.error(e?.response?.data?.detail || '确认失败')
   }
 }
-
 onMounted(load)
 </script>
-
 <template>
   <el-card class="card">
     <template #header>
@@ -58,7 +51,6 @@ onMounted(load)
         </div>
       </div>
     </template>
-
     <el-table :data="rows" v-loading="loading" stripe height="calc(100vh - 220px)">
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="order_id" label="订单" width="120" />
@@ -82,7 +74,6 @@ onMounted(load)
     </el-table>
   </el-card>
 </template>
-
 <style scoped lang="scss">
 .card {
   border-radius: 14px;

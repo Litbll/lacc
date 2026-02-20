@@ -1,12 +1,9 @@
 import axios from 'axios'
-
 import { useAuthStore } from '@/stores/auth'
-
 export const http = axios.create({
   baseURL: import.meta.env.VITE_API_BASE || '',
   timeout: 20_000,
 })
-
 http.interceptors.request.use((config) => {
   const auth = useAuthStore()
   if (auth.token) {
@@ -15,7 +12,6 @@ http.interceptors.request.use((config) => {
   }
   return config
 })
-
 http.interceptors.response.use(
   (resp) => resp,
   (error) => {
@@ -28,4 +24,3 @@ http.interceptors.response.use(
     return Promise.reject(error)
   },
 )
-

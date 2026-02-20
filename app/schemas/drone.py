@@ -1,8 +1,5 @@
 from datetime import datetime
-
 from pydantic import BaseModel, Field
-
-
 class DroneOut(BaseModel):
     id: int
     drone_code: str
@@ -15,11 +12,8 @@ class DroneOut(BaseModel):
     altitude_m: float | None
     speed_mps: float | None
     last_seen_at: datetime | None
-
     class Config:
         from_attributes = True
-
-
 class DroneUpdate(BaseModel):
     status: str | None = None
     battery_pct: int | None = Field(default=None, ge=0, le=100)
@@ -27,8 +21,6 @@ class DroneUpdate(BaseModel):
     lng: float | None = None
     altitude_m: float | None = None
     speed_mps: float | None = None
-
-
 class DroneCreate(BaseModel):
     drone_code: str = Field(..., min_length=1, max_length=32)
     sn_code: str = Field(..., min_length=1, max_length=64)
@@ -39,8 +31,6 @@ class DroneCreate(BaseModel):
     lng: float | None = None
     altitude_m: float | None = None
     speed_mps: float | None = None
-
-
 class TelemetryCreate(BaseModel):
     order_id: int | None = None
     lat: float
@@ -51,8 +41,6 @@ class TelemetryCreate(BaseModel):
     temperature_c: float
     humidity_pct: int = Field(..., ge=0, le=100)
     recorded_at: datetime
-
-
 class TelemetryOut(BaseModel):
     id: int
     drone_id: int
@@ -65,11 +53,8 @@ class TelemetryOut(BaseModel):
     temperature_c: float
     humidity_pct: int
     recorded_at: datetime
-
     class Config:
         from_attributes = True
-
-
 class ManualDispatch(BaseModel):
     lat: float
     lng: float

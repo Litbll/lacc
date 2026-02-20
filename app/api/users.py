@@ -3,20 +3,14 @@ from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
 from sqlalchemy import func, insert, select
 from sqlalchemy.ext.asyncio import AsyncConnection
-
 from app.core.security import get_current_user
 from app.db.session import get_db
 from app.db.tables import coupon_issues, memberships, orders, users
-
 router = APIRouter(prefix="/users")
-
-
 class UserCreate(BaseModel):
     name: str
     phone: str
     email: str | None = None
-
-
 @router.post("")
 async def create_user(payload: UserCreate, conn: AsyncConnection = Depends(get_db)) -> dict:
     result = await conn.execute(select(users.c.id).where(users.c.phone == payload.phone))
@@ -35,8 +29,6 @@ async def create_user(payload: UserCreate, conn: AsyncConnection = Depends(get_d
     result = await conn.execute(select(users).where(users.c.id == user_id))
     user = result.mappings().first()
     return {"ok": True, "data": jsonable_encoder(user)}
-
-
 @router.get("/{user_id}")
 async def get_user(user_id: int, conn: AsyncConnection = Depends(get_db)) -> dict:
     result = await conn.execute(select(users).where(users.c.id == user_id))
@@ -44,8 +36,6 @@ async def get_user(user_id: int, conn: AsyncConnection = Depends(get_db)) -> dic
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     return {"ok": True, "data": jsonable_encoder(user)}
-
-
 @router.get("/me/summary")
 async def get_my_summary(
     current_user: dict = Depends(get_current_user),
@@ -56,7 +46,6 @@ async def get_my_summary(
     )
     membership = membership_result.mappings().first()
     points = int(membership["points"]) if membership else 0
-
     counts: dict[str, int] = {}
     counts_result = await conn.execute(
         select(orders.c.status, func.count().label("cnt"))
@@ -65,7 +54,6 @@ async def get_my_summary(
     )
     for row in counts_result.mappings().all():
         counts[str(row["status"])] = int(row["cnt"])
-
     coupon_count = int(
         (
             await conn.execute(
@@ -77,7 +65,6 @@ async def get_my_summary(
         ).scalar()
         or 0
     )
-
     summary = {
         "balance": 0.0,
         "coupons": coupon_count,

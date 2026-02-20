@@ -1,6 +1,5 @@
 import { http } from '@/api/http'
 import type { ApiEnvelope, FeedbackItem } from '@/api/types'
-
 export const feedbacksApi = {
   async list(params?: {
     product_id?: number

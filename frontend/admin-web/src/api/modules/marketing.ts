@@ -1,6 +1,5 @@
 import { http } from '@/api/http'
 import type { ApiEnvelope, CouponIssue, CouponTemplate, MarketingCampaign, MembershipTier } from '@/api/types'
-
 export type CampaignCreate = {
   name: string
   description?: string | null
@@ -8,9 +7,7 @@ export type CampaignCreate = {
   start_at?: string | null
   end_at?: string | null
 }
-
 export type CampaignUpdate = CampaignCreate
-
 export type CouponTemplateCreate = {
   code: string
   name: string
@@ -24,23 +21,18 @@ export type CouponTemplateCreate = {
   end_at?: string | null
   status?: string
 }
-
 export type CouponTemplateUpdate = Omit<CouponTemplateCreate, 'code'>
-
 export type CouponIssueCreate = {
   user_id: number
   expires_at?: string | null
 }
-
 export type MembershipTierCreate = {
   code: string
   name: string
   level: number
   quarter_spend_threshold: number
 }
-
 export type MembershipTierUpdate = Omit<MembershipTierCreate, 'code'>
-
 export const marketingApi = {
   async listCampaigns(): Promise<MarketingCampaign[]> {
     const resp = await http.get<ApiEnvelope<MarketingCampaign[]>>('/api/v1/admin/marketing/campaigns')

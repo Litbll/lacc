@@ -6,12 +6,8 @@
       <view class="lg-mesh-blob blob-3"></view>
       <view class="lg-mesh-blob blob-4"></view>
     </view>
-
     <scroll-view scroll-y class="page-scroll" show-scrollbar="false">
-      <!-- ===== Header Block (Refined Luxe) ===== -->
       <view class="header-block" :style="{ paddingTop: (statusBarHeight + 10) + 'px' }">
-        
-        <!-- Profile Row -->
         <view class="profile-row">
           <view class="avatar-wrap">
             <view class="avatar-glass">
@@ -24,7 +20,6 @@
               <text>{{ memberLevel.icon }}</text>
             </view>
           </view>
-          
           <view class="profile-content" v-if="userStore.isLoggedIn">
             <view class="name-box">
               <text class="user-nickname">{{ userStore.userInfo?.name || '终端用户' }}</text>
@@ -35,14 +30,11 @@
             <text class="user-id">ID: 100{{ userStore.userInfo?.id || '888' }}</text>
             <text class="time-greeting">{{ greetingText }}，探索今日新鲜</text>
           </view>
-          
           <view class="profile-content" v-else @tap="goLogin">
             <text class="user-nickname">未登录</text>
             <text class="time-greeting">点击此处开启极速冷链之旅</text>
           </view>
         </view>
-
-        <!-- Micro-Stats Plate -->
         <view class="stats-plate-glass" v-if="userStore.isLoggedIn">
           <view class="stat-unit" @tap="goOrders('')">
             <text class="val">{{ summary.total_orders || 0 }}</text>
@@ -65,10 +57,7 @@
           </view>
         </view>
       </view>
-
-      <!-- ===== Content Cards Area ===== -->
       <view class="cards-area">
-        <!-- Order Tracking Card -->
         <view class="lg-card section-card">
           <view class="section-head">
             <view class="h-left">
@@ -77,7 +66,6 @@
             </view>
             <text class="h-link" @tap="goOrders('')">全部订单 ›</text>
           </view>
-          
           <view class="order-nav">
             <view class="nav-item" @tap="goOrders('pending_payment')">
               <view class="nav-icon"><text>💰</text></view>
@@ -100,67 +88,53 @@
             </view>
           </view>
         </view>
-
-        <!-- Service Menu Area -->
         <view class="menu-area">
           <view class="menu-btn-card" @tap="goAddress">
             <view class="m-prefix"><text>📍</text></view>
             <text class="m-label">收货地址管理</text>
             <text class="m-suffix">›</text>
           </view>
-          
           <view class="menu-btn-card" @tap="goCoupons">
             <view class="m-prefix"><text>🎫</text></view>
             <text class="m-label">领券中心</text>
             <text class="m-suffix">›</text>
           </view>
-          
           <view class="menu-btn-card" @tap="goMember">
             <view class="m-prefix"><text>💎</text></view>
             <text class="m-label">超级会员权益</text>
             <text class="m-suffix">›</text>
           </view>
-          
           <view class="menu-btn-card">
             <view class="m-prefix"><text>💬</text></view>
             <text class="m-label">在线智能客服</text>
             <text class="m-suffix">›</text>
           </view>
         </view>
-
-        <!-- Logout with Red Glow -->
         <view class="logout-sect" v-if="userStore.isLoggedIn">
           <view class="logout-btn-red" @tap="handleLogout">
             <text>退出登录</text>
           </view>
         </view>
-
         <view class="version-info">
           <text>Version 2.5.0 (Vibrant Glass)</text>
         </view>
-
         <view class="list-bottom-spacer"></view>
       </view>
     </scroll-view>
   </view>
 </template>
-
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useUserStore } from '../../stores/user'
-
 const userStore = useUserStore()
 const statusBarHeight = ref(44)
 uni.getSystemInfo({ success: (i: any) => { statusBarHeight.value = i.statusBarHeight || 44 } })
-
 const summary = ref<any>({})
-
 const avatarLetter = computed(() => {
   const n = userStore.userInfo?.name || ''
   return n ? n[0].toUpperCase() : 'U'
 })
-
 const greetingText = computed(() => {
   const h = new Date().getHours()
   if (h >= 3 && h < 8) return '早上好'
@@ -168,7 +142,6 @@ const greetingText = computed(() => {
   if (h >= 12 && h < 17) return '下午好'
   return '晚上好'
 })
-
 const memberLevel = computed(() => {
   const p = summary.value.points || 0
   if (p >= 10000) return { label: '钻石', style: 'lvl-diamond', icon: '💎' }
@@ -176,7 +149,6 @@ const memberLevel = computed(() => {
   if (p >= 1000) return { label: '黄金', style: 'lvl-silver', icon: '🥈' }
   return { label: '白银', style: 'lvl-bronze', icon: '🥉' }
 })
-
 async function loadSummary() {
   if (!userStore.isLoggedIn) return
   try {
@@ -191,7 +163,6 @@ async function loadSummary() {
     }
   } catch {}
 }
-
 function goLogin() { uni.navigateTo({ url: '/pages/login/login' }) }
 function goOrders(s: string) {
   if (!userStore.requireLogin()) return
@@ -221,17 +192,13 @@ function handleLogout() {
     },
   })
 }
-
 onShow(loadSummary)
 </script>
-
 <style scoped>
 .user-page {
   min-height: 100vh;
 }
 .page-scroll { height: 100vh; }
-
-/* ====== Header Block ====== */
 .header-block {
   position: relative;
   padding-bottom: 80rpx;
@@ -244,13 +211,11 @@ onShow(loadSummary)
 .brand-logo {
   height: 80rpx; width: 200rpx; opacity: 0.9;
 }
-
 .profile-row {
   display: flex; align-items: center;
   padding: 40rpx 48rpx 0;
   position: relative; z-index: 10;
 }
-
 .avatar-wrap { position: relative; margin-right: 32rpx; }
 .avatar-glass {
   width: 136rpx; height: 136rpx;
@@ -266,7 +231,6 @@ onShow(loadSummary)
   border-radius: 50%; display: flex; align-items: center; justify-content: center;
 }
 .avatar-letter { color: #fff; font-size: 52rpx; font-weight: 800; }
-
 .level-indicator {
   position: absolute; bottom: 0; right: 0;
   width: 44rpx; height: 44rpx;
@@ -274,16 +238,12 @@ onShow(loadSummary)
   border-radius: 50%; display: flex; align-items: center; justify-content: center;
   font-size: 24rpx; border: 2rpx solid rgba(255,255,255,0.8);
 }
-
 .profile-content { flex: 1; }
 .name-box { display: flex; align-items: center; gap: 16rpx; }
 .user-nickname { font-size: 44rpx; font-weight: 900; color: #1e293b; letter-spacing: 1rpx; }
 .tier-pill { padding: 4rpx 20rpx; }
-
 .user-id { font-size: 24rpx; color: #64748b; margin-top: 10rpx; display: block; font-family: monospace; font-weight: 600; }
 .time-greeting { font-size: 24rpx; color: #94a3b8; margin-top: 6rpx; display: block; font-weight: 500; }
-
-/* Stats Plate */
 .stats-plate-glass {
   margin: 48rpx 32rpx 0;
   padding: 40rpx 0;
@@ -297,23 +257,18 @@ onShow(loadSummary)
 .stat-unit .val { font-size: 36rpx; font-weight: 900; color: #1e293b; }
 .stat-unit .lab { font-size: 22rpx; color: #64748b; margin-top: 8rpx; font-weight: 700; }
 .v-line { width: 1px; height: 48rpx; background: rgba(100,120,160,0.1); }
-
-/* ====== Cards Area ====== */
 .cards-area {
   margin-top: -32rpx;
   padding: 40rpx 32rpx;
   position: relative; z-index: 15;
 }
-
 .section-card {
   padding: 40rpx;
   margin-bottom: 32rpx;
 }
-/* Disable card click effect for this section */
 .section-card:active {
   transform: none !important;
 }
-
 .section-head {
   display: flex; justify-content: space-between; align-items: center; margin-bottom: 48rpx;
 }
@@ -321,7 +276,6 @@ onShow(loadSummary)
 .h-title { font-size: 32rpx; font-weight: 900; color: #1e293b; }
 .h-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #3b82f6; box-shadow: 0 0 16rpx rgba(59,130,246,0.5); }
 .h-link { font-size: 24rpx; color: #94a3b8; font-weight: 700; }
-
 .order-nav { display: flex; justify-content: space-between; }
 .nav-item {
   display: flex; flex-direction: column; align-items: center; gap: 16rpx;
@@ -330,7 +284,6 @@ onShow(loadSummary)
 .nav-item:active {
   transform: scale(0.9);
 }
-
 .nav-icon {
   width: 100rpx; height: 100rpx;
   background: rgba(248,250,252,0.6);
@@ -345,7 +298,6 @@ onShow(loadSummary)
   border-color: #fff;
   box-shadow: 0 0 20rpx rgba(255,255,255,0.5);
 }
-
 .nav-icon.active-drone { 
   background: linear-gradient(135deg, rgba(219,234,254,0.6), rgba(191,219,254,0.4));
 }
@@ -356,8 +308,6 @@ onShow(loadSummary)
   border-radius: 50%; border: 4rpx solid #fff;
 }
 .nav-dot.shine { background: #3b82f6; animation: lg-pulse 2s infinite; }
-
-/* Menu List */
 .menu-area { padding: 8rpx 0; }
 .menu-btn-card {
   display: flex; align-items: center; padding: 36rpx 48rpx;
@@ -374,8 +324,6 @@ onShow(loadSummary)
 .m-prefix { width: 64rpx; font-size: 34rpx; }
 .m-label { flex: 1; font-size: 30rpx; font-weight: 700; color: #334155; }
 .m-suffix { font-size: 32rpx; color: #cbd5e1; }
-
-/* Logout */
 .logout-sect { padding: 24rpx 0 64rpx; }
 .logout-btn-red {
   width: 100%; height: 100rpx; border-radius: 100rpx !important;
@@ -390,7 +338,6 @@ onShow(loadSummary)
   transform: scale(0.95);
   box-shadow: 0 6rpx 16rpx rgba(244, 63, 94, 0.4);
 }
-
 .version-info { text-align: center; padding-bottom: 48rpx; opacity: 0.5; }
 .version-info text { font-size: 22rpx; color: #94a3b8; font-family: monospace; letter-spacing: 1rpx; }
 .list-bottom-spacer { height: 140rpx; }

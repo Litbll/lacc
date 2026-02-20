@@ -10,9 +10,7 @@ from sqlalchemy import (
     Table,
     Text,
 )
-
 metadata = MetaData()
-
 app_configs = Table(
     "app_configs",
     metadata,
@@ -21,7 +19,6 @@ app_configs = Table(
     Column("payload_json", Text, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 app_dicts = Table(
     "app_dicts",
     metadata,
@@ -30,7 +27,6 @@ app_dicts = Table(
     Column("items_json", Text, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 delivery_points = Table(
     "delivery_points",
     metadata,
@@ -46,7 +42,6 @@ delivery_points = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 delivery_point_inventory = Table(
     "delivery_point_inventory",
     metadata,
@@ -58,7 +53,6 @@ delivery_point_inventory = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 inventory_flows = Table(
     "inventory_flows",
     metadata,
@@ -71,7 +65,6 @@ inventory_flows = Table(
     Column("remarks", String(255), nullable=True),
     Column("created_at", DateTime, nullable=False),
 )
-
 admin_accounts = Table(
     "admin_accounts",
     metadata,
@@ -87,7 +80,6 @@ admin_accounts = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 departments = Table(
     "departments",
     metadata,
@@ -97,7 +89,6 @@ departments = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 roles = Table(
     "roles",
     metadata,
@@ -110,7 +101,6 @@ roles = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 permissions = Table(
     "permissions",
     metadata,
@@ -119,21 +109,18 @@ permissions = Table(
     Column("name", String(64), nullable=False),
     Column("description", String(255), nullable=True),
 )
-
 role_permissions = Table(
     "role_permissions",
     metadata,
     Column("role_id", Integer, primary_key=True),
     Column("permission_id", Integer, primary_key=True),
 )
-
 admin_account_roles = Table(
     "admin_account_roles",
     metadata,
     Column("admin_account_id", Integer, primary_key=True),
     Column("role_id", Integer, primary_key=True),
 )
-
 users = Table(
     "users",
     metadata,
@@ -146,7 +133,6 @@ users = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 user_profiles = Table(
     "user_profiles",
     metadata,
@@ -155,7 +141,6 @@ user_profiles = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 addresses = Table(
     "addresses",
     metadata,
@@ -174,7 +159,6 @@ addresses = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 products = Table(
     "products",
     metadata,
@@ -193,7 +177,6 @@ products = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 product_categories = Table(
     "product_categories",
     metadata,
@@ -206,7 +189,6 @@ product_categories = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 carts = Table(
     "carts",
     metadata,
@@ -215,7 +197,6 @@ carts = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 cart_items = Table(
     "cart_items",
     metadata,
@@ -226,7 +207,6 @@ cart_items = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 drones = Table(
     "drones",
     metadata,
@@ -244,7 +224,6 @@ drones = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 drone_telemetry = Table(
     "drone_telemetry",
     metadata,
@@ -260,7 +239,6 @@ drone_telemetry = Table(
     Column("humidity_pct", Integer, nullable=False),
     Column("recorded_at", DateTime, nullable=False),
 )
-
 appointment_slots = Table(
     "appointment_slots",
     metadata,
@@ -274,7 +252,6 @@ appointment_slots = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 orders = Table(
     "orders",
     metadata,
@@ -305,7 +282,6 @@ orders = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 order_items = Table(
     "order_items",
     metadata,
@@ -320,7 +296,6 @@ order_items = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 routes = Table(
     "routes",
     metadata,
@@ -333,15 +308,13 @@ routes = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 route_orders = Table(
     "route_orders",
     metadata,
     Column("route_id", Integer, primary_key=True),
     Column("order_id", Integer, primary_key=True),
-    Column("seq", Integer, nullable=False, default=1),  # Delivery sequence
+    Column("seq", Integer, nullable=False, default=1),  
 )
-
 payments = Table(
     "payments",
     metadata,
@@ -354,7 +327,6 @@ payments = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 finance_entries = Table(
     "finance_entries",
     metadata,
@@ -369,7 +341,6 @@ finance_entries = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 finance_reconciliations = Table(
     "finance_reconciliations",
     metadata,
@@ -389,7 +360,6 @@ finance_reconciliations = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 route_points = Table(
     "route_points",
     metadata,
@@ -399,7 +369,6 @@ route_points = Table(
     Column("lat", Float, nullable=False),
     Column("lng", Float, nullable=False),
 )
-
 cold_chain_alerts = Table(
     "cold_chain_alerts",
     metadata,
@@ -413,7 +382,6 @@ cold_chain_alerts = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 memberships = Table(
     "memberships",
     metadata,
@@ -425,7 +393,6 @@ memberships = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 feedback = Table(
     "feedback",
     metadata,
@@ -439,7 +406,6 @@ feedback = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 membership_tiers = Table(
     "membership_tiers",
     metadata,
@@ -451,7 +417,6 @@ membership_tiers = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 membership_ledger = Table(
     "membership_ledger",
     metadata,
@@ -462,7 +427,6 @@ membership_ledger = Table(
     Column("spend_amount", Float, nullable=False),
     Column("created_at", DateTime, nullable=False),
 )
-
 marketing_campaigns = Table(
     "marketing_campaigns",
     metadata,
@@ -475,7 +439,6 @@ marketing_campaigns = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 coupon_templates = Table(
     "coupon_templates",
     metadata,
@@ -496,7 +459,6 @@ coupon_templates = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 coupon_issues = Table(
     "coupon_issues",
     metadata,
@@ -509,7 +471,6 @@ coupon_issues = Table(
     Column("expires_at", DateTime, nullable=True),
     Column("order_id", Integer, nullable=True),
 )
-
 procurement_category_rules = Table(
     "procurement_category_rules",
     metadata,
@@ -520,14 +481,12 @@ procurement_category_rules = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 procurement_category_staff = Table(
     "procurement_category_staff",
     metadata,
     Column("category_code", String(64), primary_key=True),
     Column("admin_id", Integer, primary_key=True),
 )
-
 procurement_alerts = Table(
     "procurement_alerts",
     metadata,
@@ -540,7 +499,6 @@ procurement_alerts = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 procurement_requests = Table(
     "procurement_requests",
     metadata,
@@ -553,7 +511,6 @@ procurement_requests = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 procurement_request_items = Table(
     "procurement_request_items",
     metadata,
@@ -562,7 +519,6 @@ procurement_request_items = Table(
     Column("product_id", Integer, nullable=False),
     Column("quantity", Integer, nullable=False),
 )
-
 procurement_orders = Table(
     "procurement_orders",
     metadata,
@@ -576,7 +532,6 @@ procurement_orders = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 procurement_order_items = Table(
     "procurement_order_items",
     metadata,
@@ -585,7 +540,6 @@ procurement_order_items = Table(
     Column("product_id", Integer, nullable=False),
     Column("quantity", Integer, nullable=False),
 )
-
 procurement_receipts = Table(
     "procurement_receipts",
     metadata,
@@ -599,7 +553,6 @@ procurement_receipts = Table(
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )
-
 procurement_receipt_items = Table(
     "procurement_receipt_items",
     metadata,
@@ -609,14 +562,13 @@ procurement_receipt_items = Table(
     Column("expected_qty", Integer, nullable=False),
     Column("actual_qty", Integer, nullable=False),
 )
-
 geofences = Table(
     "geofences",
     metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
     Column("name", String(128), nullable=False),
-    Column("fence_type", String(32), nullable=False, default="forbidden"),  # forbidden, restricted
-    Column("geometry_json", Text, nullable=False),  # GeoJSON or list of points
+    Column("fence_type", String(32), nullable=False, default="forbidden"),  
+    Column("geometry_json", Text, nullable=False),  
     Column("is_active", Boolean, nullable=False, default=True),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),

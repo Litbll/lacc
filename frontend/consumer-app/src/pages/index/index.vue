@@ -1,25 +1,20 @@
 <template>
   <view class="home-page lg-page">
-    <!-- 0. Dynamic Mesh Background -->
     <view class="lg-mesh-bg">
       <view class="lg-mesh-blob blob-1"></view>
       <view class="lg-mesh-blob blob-2"></view>
       <view class="lg-mesh-blob blob-3"></view>
       <view class="lg-mesh-blob blob-4"></view>
     </view>
-
-    <!-- Immersive Nav Bar (Transparent) -->
     <view class="nav-bar lg-nav-bar" :style="{ paddingTop: statusBarHeight + 'px', opacity: navOpacity }">
       <view class="nav-content">
         <image src="/static/logo.png" mode="aspectFit" class="nav-logo" />
-        <!-- Search Pill -->
         <view class="search-pill lg-input" @tap="goSearch">
           <text class="search-icon">🔍</text>
           <text class="search-text">搜索新鲜好物...</text>
         </view>
       </view>
     </view>
-
     <scroll-view
       scroll-y
       class="home-scroll"
@@ -30,21 +25,16 @@
       @refresherrefresh="onRefresh"
       show-scrollbar="false"
     >
-      <!-- 1. Immersive Banner Area -->
       <view class="banner-area">
         <swiper class="main-swiper" autoplay circular interval="5000" duration="800">
           <swiper-item v-for="(item, index) in campaigns" :key="index">
             <image :src="item.image || '/static/placeholder.png'" mode="aspectFill" class="banner-img" />
           </swiper-item>
         </swiper>
-        <!-- Gradient Overlay for smooth transition -->
         <view class="banner-gradient"></view>
       </view>
-
-      <!-- 3. Fluid Service Island -->
       <view class="service-island-section">
         <view class="service-island">
-          <!-- Main: Immediate Delivery -->
           <view class="island-item hero-island lg-card" @tap="goCategory('')">
             <view class="island-content">
               <text class="island-title">立即下单</text>
@@ -53,9 +43,7 @@
             </view>
             <view class="island-light"></view>
           </view>
-          
           <view class="island-col-right">
-            <!-- Right Top: Flight Tracking -->
             <view class="island-item sub-island tracking lg-card" @tap="goOrders">
               <view class="island-content">
                 <text class="island-title">配送追踪</text>
@@ -63,7 +51,6 @@
                 <view class="island-icon-small">📡</view>
               </view>
             </view>
-            <!-- Right Bottom: Promotional Products -->
             <view class="island-item sub-island promo lg-card" @tap="goCategory('promotion')">
               <view class="island-content">
                 <text class="island-title">促销商品</text>
@@ -74,8 +61,6 @@
           </view>
         </view>
       </view>
-
-      <!-- 4. Promo Section (Organic Blend) -->
       <view class="promo-section" v-if="!userStore.isLoggedIn || hasCoupons">
         <view class="promo-pill lg-card-vibrant lg-card">
           <view class="promo-left">
@@ -89,8 +74,6 @@
           <view class="promo-btn lg-btn lg-btn-sm lg-btn-primary" @tap="goCoupons">立即领取</view>
         </view>
       </view>
-
-      <!-- 5. Product Gallery (Soft Glass) -->
       <view class="gallery-section">
         <view class="section-head">
           <text class="sec-title">猜你喜欢</text>
@@ -100,7 +83,6 @@
             <text class="st-item">上新</text>
           </view>
         </view>
-
         <view class="product-gallery">
           <view class="gallery-item lg-card" v-for="p in allProducts" :key="p.id" @tap="goProduct(p.id)">
             <view class="item-img-box horizontal">
@@ -108,7 +90,6 @@
               <view class="item-tag lg-tag lg-tag-blue" v-if="p.cold_chain_type">
                 {{ p.cold_chain_type === 'cold' ? '❄️ 冷藏' : '🧊 冷冻' }}
               </view>
-              <!-- Sold Out Overlay -->
               <view class="item-soldout" v-if="p.stock <= 0">
                 <text class="soldout-text">已售罄</text>
               </view>
@@ -126,29 +107,23 @@
             </view>
           </view>
         </view>
-        
         <view class="loading-more" v-if="loading">
           <text>正在加载新鲜好物...</text>
         </view>
       </view>
-
       <view class="safe-area-blank"></view>
     </scroll-view>
   </view>
 </template>
-
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { request } from '../../utils/request'
 import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
-
 const cartStore = useCartStore()
 const userStore = useUserStore()
 const statusBarHeight = ref(44)
-
-// Data
 const campaigns = ref<any[]>([])
 const allProducts = ref<any[]>([])
 const hasCoupons = ref(false)
@@ -158,19 +133,14 @@ const noMore = ref(false)
 const currentSort = ref('')
 const offset = ref(0)
 const limit = 10
-const navOpacity = ref(0) // Control nav bar transparency
-
+const navOpacity = ref(0) 
 uni.getSystemInfo({ success: (i: any) => { statusBarHeight.value = i.statusBarHeight || 44 } })
-
-// Scroll Handler for Nav Bar Opacity
 function onScroll(e: any) {
   const scrollTop = e.detail.scrollTop
-  // Fade in nav bar as user scrolls past banner
   let opacity = scrollTop / 100
   if (opacity > 1) opacity = 1
   navOpacity.value = opacity
 }
-
 async function loadData() {
   if (loading.value) return
   loading.value = true
@@ -182,8 +152,6 @@ async function loadData() {
     allProducts.value = prodRes?.data || []
     offset.value = allProducts.value.length
     noMore.value = allProducts.value.length < limit
-
-    // Use the 5 new promotional posters
     campaigns.value = [
       { id: 1, image: '/static/banner1.png' },
       { id: 2, image: '/static/banner2.png' },
@@ -191,12 +159,10 @@ async function loadData() {
       { id: 4, image: '/static/banner4.png' },
       { id: 5, image: '/static/banner5.png' }
     ]
-
     if (userStore.isLoggedIn) {
       try {
         const cRes: any = await request({ url: '/coupons/available', showError: false })
         hasCoupons.value = ((cRes as any)?.data || []).length > 0
-        // Refresh user info to get username/points
         userStore.fetchUserInfo()
       } catch { hasCoupons.value = false }
     }
@@ -207,7 +173,6 @@ async function loadData() {
     refreshing.value = false
   }
 }
-
 async function loadMore() {
   if (noMore.value || loading.value) return
   loading.value = true
@@ -225,14 +190,12 @@ async function loadMore() {
     loading.value = false
   }
 }
-
 function onRefresh() {
   refreshing.value = true
   offset.value = 0
   noMore.value = false
   loadData()
 }
-
 async function quickAdd(product: any) {
   if (!userStore.requireLogin()) return
   try {
@@ -242,7 +205,6 @@ async function quickAdd(product: any) {
     uni.showToast({ title: '加入失败', icon: 'none' })
   }
 }
-
 function goSearch() { uni.navigateTo({ url: '/pages/search/search' }) }
 function goCategory(type: string) { 
   if (type === 'promotion') {
@@ -264,7 +226,6 @@ function goAddress() {
   if (!userStore.requireLogin()) return
   uni.navigateTo({ url: '/pages/address/list' })
 }
-
 function handleUserAction() {
   if (userStore.isLoggedIn) {
     uni.switchTab({ url: '/pages/user/user' })
@@ -272,18 +233,14 @@ function handleUserAction() {
     uni.navigateTo({ url: '/pages/login/login' })
   }
 }
-
 onMounted(loadData)
 onShow(loadData)
 </script>
-
 <style scoped>
 .home-page {
   min-height: 100vh;
   position: relative;
 }
-
-/* 1. Navbar Glass */
 .nav-bar {
   position: fixed; top: 0; left: 0; right: 0;
   z-index: 200;
@@ -306,8 +263,6 @@ onShow(loadData)
 }
 .search-icon { font-size: 28rpx; margin-right: 12rpx; opacity: 0.6; }
 .search-text { font-size: 26rpx; color: #94a3b8; }
-
-/* 2. Banner Area */
 .banner-area { position: relative; height: 620rpx; z-index: 1; overflow: hidden; }
 .main-swiper { height: 100%; width: 100%; }
 .banner-img { width: 100%; height: 100%; }
@@ -316,17 +271,12 @@ onShow(loadData)
   background: linear-gradient(to bottom, transparent, #f0f4f9);
   pointer-events: none;
 }
-
-/* 3. Greeting Bar (Floating Pill) - DELETED */
 .service-island-section { padding: 40rpx 32rpx 0; margin-top: 0rpx; position: relative; z-index: 10; }
-/* DELETED GREETING STYLES */
 .greet-title { font-size: 36rpx; font-weight: 800; color: #1e293b; display: block; }
 .greet-sub { font-size: 24rpx; color: #64748b; margin-top: 10rpx; display: block; }
 .login-btn-pill {
   padding: 16rpx 36rpx; border-radius: 40rpx;
 }
-
-/* 4. Fluid Service Island */
 .service-island {
   display: flex; height: 300rpx; gap: 24rpx; margin-bottom: 40rpx;
 }
@@ -357,11 +307,9 @@ onShow(loadData)
   border: 1px solid rgba(245,158,11,0.15);
   box-shadow: 0 8rpx 24rpx -6rpx rgba(245, 158, 11, 0.15);
 }
-
 .island-title { font-size: 28rpx !important; font-weight: 900; color: #0f172a; display: block; }
 .hero-island .island-title { font-size: 36rpx !important; }
 .island-desc { font-size: 20rpx !important; color: #64748b; margin-top: 4rpx; display: block; }
-
 .island-icon-3d {
   position: absolute; bottom: 8rpx; right: 16rpx; font-size: 80rpx;
   filter: drop-shadow(0 8rpx 8px rgba(0,0,0,0.1));
@@ -370,8 +318,6 @@ onShow(loadData)
   position: absolute; bottom: 10rpx; right: 10rpx; font-size: 38rpx;
   opacity: 0.8;
 }
-
-/* 5. Promo Section (Organic Blend) */
 .promo-section { padding: 0 32rpx 48rpx; }
 .promo-pill {
   display: flex; align-items: center; justify-content: space-between;
@@ -383,8 +329,6 @@ onShow(loadData)
 .promo-center { display: flex; flex-direction: column; margin-left: 24rpx; flex: 1; }
 .p-act { font-size: 30rpx; font-weight: 800; color: #1e293b; }
 .p-sub { font-size: 22rpx; color: #64748b; margin-top: 6rpx; }
-
-/* 6. Product Gallery (Soft Glass) */
 .gallery-section {
   background: rgba(255,255,255,0.2);
   backdrop-filter: blur(24px);
@@ -403,7 +347,6 @@ onShow(loadData)
   content: ''; position: absolute; bottom: -8rpx; left: 50%; transform: translateX(-50%);
   width: 24rpx; height: 6rpx; background: #3b82f6; border-radius: 6rpx;
 }
-
 .product-gallery {
   display: flex; flex-wrap: wrap; gap: 24rpx;
 }
@@ -438,11 +381,8 @@ onShow(loadData)
 }
 .item-price { color: #ef4444; font-size: 26rpx; font-weight: 800; }
 .price-num { font-size: 34rpx; }
-
 .loading-more { text-align: center; padding: 40rpx; color: #94a3b8; font-size: 24rpx; font-weight: 500; }
 .safe-area-blank { height: 120rpx; }
-
-/* Sold Out Glass */
 .item-soldout {
   position: absolute; inset: 0;
   background: rgba(255,255,255,0.6);

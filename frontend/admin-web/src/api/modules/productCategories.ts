@@ -1,6 +1,5 @@
 import { http } from '@/api/http'
 import type { ApiEnvelope, ProductCategory } from '@/api/types'
-
 export type ProductCategoryCreate = {
   code: string
   name: string
@@ -8,9 +7,7 @@ export type ProductCategoryCreate = {
   is_active?: boolean
   sort_order?: number
 }
-
 export type ProductCategoryUpdate = Partial<ProductCategoryCreate>
-
 export const productCategoriesApi = {
   async list(params?: { active_only?: boolean }): Promise<ProductCategory[]> {
     const resp = await http.get<ApiEnvelope<ProductCategory[]>>('/api/v1/product-categories/list', { params })

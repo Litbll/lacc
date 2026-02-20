@@ -1,6 +1,4 @@
 from pydantic import BaseModel
-
-
 class ProductOut(BaseModel):
     id: int
     name: str
@@ -13,6 +11,5 @@ class ProductOut(BaseModel):
     description: str
     image_url: str | None = None
     weight: float = 0.5
-
     class Config:
         from_attributes = True

@@ -1,8 +1,6 @@
 <template>
   <view class="member-page">
     <view class="nav-space" :style="{ height: statusBarHeight + 'px' }"></view>
-
-    <!-- Premium VIP Card -->
     <view class="vip-container" v-if="membership">
       <view class="vip-card-glass">
         <view class="card-bg-glow"></view>
@@ -19,7 +17,6 @@
             <text class="p-lab">可用积分</text>
           </view>
         </view>
-
         <view class="card-body">
           <view class="growth-box">
             <view class="progress-bar-wrap">
@@ -36,14 +33,11 @@
         </view>
       </view>
     </view>
-
-    <!-- Benefits Section -->
     <view class="section-wrap" v-if="tiers.length">
       <view class="section-title">
         <text class="t-bar"></text>
         <text>等级特权体系</text>
       </view>
-
       <view class="tier-scroll-wrap">
         <scroll-view scroll-x class="tier-scroll" show-scrollbar="false">
           <view 
@@ -69,8 +63,6 @@
         </scroll-view>
       </view>
     </view>
-
-    <!-- Point Missions (Placeholder for more content) -->
     <view class="section-wrap">
       <view class="section-title">
         <text class="t-bar"></text>
@@ -95,50 +87,39 @@
         </view>
       </view>
     </view>
-
     <view class="page-bottom-spacer"></view>
   </view>
 </template>
-
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { request } from '../../utils/request'
-
 const membership = ref<any>(null)
 const tiers = ref<any[]>([])
 const statusBarHeight = ref(44)
-
 const tierEmojis: Record<number, string> = { 1: '🥉', 2: '🥈', 3: '🥇', 4: '💎' }
 const tierLabels: Record<string, string> = {
   tier_1: '白银会员', tier_2: '黄金会员', tier_3: '铂金会员', tier_4: '钻石会员',
 }
-
 const tierEmoji = computed(() => {
   const level = membership.value?.tier_level || 1
   return tierEmojis[level] || '🥉'
 })
-
 const tierLabel = computed(() => tierLabels[membership.value?.tier] || '白银会员')
-
 const sortedTiers = computed(() => {
   return [...tiers.value].sort((a, b) => a.level - b.level)
 })
-
 const nextThreshold = computed(() => {
   if (!membership.value || !tiers.value.length) return null
   const currentLevel = membership.value.tier_level || 1
   const next = tiers.value.find((t: any) => t.level === currentLevel + 1)
   return next ? next.quarter_spend_threshold : null
 })
-
 const progressPercent = computed(() => {
   if (!membership.value || !nextThreshold.value) return 100
   const spend = membership.value.quarter_spend || 0
   return Math.min(100, (spend / nextThreshold.value) * 100)
 })
-
 function getTierEmoji(level: number) { return tierEmojis[level] || '🥉' }
-
 onMounted(async () => {
   uni.getSystemInfo({ success: (i: any) => { statusBarHeight.value = i.statusBarHeight || 44 } })
   try {
@@ -151,13 +132,11 @@ onMounted(async () => {
   } catch {}
 })
 </script>
-
 <style scoped>
 .member-page {
   min-height: 100vh;
   background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%);
 }
-
 .vip-container { padding: 40rpx 32rpx; }
 .vip-card-glass {
   position: relative;
@@ -181,17 +160,14 @@ onMounted(async () => {
   0% { transform: translate(0, 0) scale(1); opacity: 0.5; }
   100% { transform: translate(-30rpx, 30rpx) scale(1.2); opacity: 0.8; }
 }
-
 .card-header { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; }
 .card-header .left { display: flex; align-items: center; gap: 24rpx; }
 .tier-icon { font-size: 80rpx; }
 .tier-name { font-size: 40rpx; font-weight: 800; color: #fff; display: block; }
 .member-id { font-size: 20rpx; color: rgba(255,255,255,0.4); margin-top: 8rpx; display: block; font-family: monospace; }
-
 .points-badge { text-align: right; }
 .p-val { font-size: 48rpx; font-weight: 800; color: #fbbf24; display: block; text-shadow: 0 0 20rpx rgba(251, 191, 36, 0.3); }
 .p-lab { font-size: 20rpx; color: rgba(255,255,255,0.5); font-weight: 700; margin-top: 4rpx; display: block; }
-
 .card-body { position: relative; z-index: 2; }
 .progress-bar-wrap {
   height: 12rpx; background: rgba(255,255,255,0.1);
@@ -213,12 +189,9 @@ onMounted(async () => {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(100%); }
 }
-
 .progress-details { display: flex; justify-content: space-between; margin-top: 16rpx; }
 .cur-val { font-size: 22rpx; color: #fff; font-weight: 600; }
 .next-val { font-size: 22rpx; color: rgba(255,255,255,0.4); font-weight: 500; }
-
-/* Sections */
 .section-wrap { padding: 40rpx 32rpx 0; }
 .section-title { display: flex; align-items: center; gap: 16rpx; margin-bottom: 30rpx; }
 .t-bar {
@@ -228,7 +201,6 @@ onMounted(async () => {
   box-shadow: 0 0 10rpx rgba(59, 130, 246, 0.3);
 }
 .section-title text { font-size: 32rpx; font-weight: 800; color: #1e293b; }
-
 .tier-scroll-wrap { margin: 0 -32rpx; }
 .tier-scroll { white-space: nowrap; padding: 0 32rpx 30rpx; }
 .tier-glass-card {
@@ -255,7 +227,6 @@ onMounted(async () => {
   box-shadow: 0 20rpx 40rpx rgba(251, 191, 36, 0.1),
               0 0 0 2rpx rgba(251, 191, 36, 0.1);
 }
-
 .t-head { display: flex; align-items: center; gap: 20rpx; }
 .t-emoji { font-size: 40rpx; }
 .t-name { font-size: 28rpx; font-weight: 800; color: #1e293b; }
@@ -263,8 +234,6 @@ onMounted(async () => {
 .t-perks { display: flex; flex-direction: column; gap: 12rpx; }
 .p-item { font-size: 22rpx; color: #64748b; font-weight: 500; }
 .t-foot { margin-top: 30rpx; font-size: 20rpx; color: #94a3b8; font-weight: 700; }
-
-/* Missions */
 .mission-card-list { padding-bottom: 40rpx; }
 .mission-item-glass {
   background: rgba(255,255,255,0.55);
@@ -296,7 +265,6 @@ onMounted(async () => {
 }
 .m-btn:active { box-shadow: 0 0 16rpx rgba(59, 130, 246, 0.3); }
 .m-status { font-size: 22rpx; color: #cbd5e1; font-weight: 700; padding: 0 20rpx; }
-
 .mt-sm { margin-top: 20rpx; }
 .page-bottom-spacer { height: 100rpx; }
 </style>

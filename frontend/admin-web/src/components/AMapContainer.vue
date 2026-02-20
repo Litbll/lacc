@@ -2,19 +2,15 @@
 import { onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { loadAMap } from '@/utils/amap';
 import * as Icons from '@element-plus/icons-vue'
-
 const props = defineProps<{
   center?: [number, number];
   zoom?: number;
   pitch?: number;
   viewMode?: '2D' | '3D';
 }>();
-
 const emit = defineEmits(['map-ready']);
-
 const mapContainer = ref<HTMLDivElement | null>(null);
 const mapInstance = shallowRef<any>(null);
-
 onMounted(async () => {
   try {
     const AMap = await loadAMap();
@@ -26,33 +22,27 @@ onMounted(async () => {
         pitch: props.pitch || 0,
         mapStyle: 'amap://styles/darkblue', 
       });
-
-      
       mapInstance.value.addControl(new AMap.ControlBar({
         position: { top: '10px', right: '10px' }
       }));
       mapInstance.value.addControl(new AMap.ToolBar({
         position: { bottom: '30px', right: '10px' }
       }));
-
       emit('map-ready', { AMap, map: mapInstance.value });
     }
   } catch (error) {
     console.error('AMap failed to load:', error);
   }
 });
-
 onUnmounted(() => {
   if (mapInstance.value) {
     mapInstance.value.destroy();
   }
 });
-
 defineExpose({
   getMapInstance: () => mapInstance.value
 });
 </script>
-
 <template>
   <div ref="mapContainer" class="amap-container">
     <div class="amap-loading" v-if="!mapInstance">
@@ -61,7 +51,6 @@ defineExpose({
     </div>
   </div>
 </template>
-
 <style scoped lang="scss">
 .amap-container {
   width: 100%;
@@ -70,7 +59,6 @@ defineExpose({
   background: #0b1220;
   border-radius: inherit;
 }
-
 .amap-loading {
   position: absolute;
   inset: 0;

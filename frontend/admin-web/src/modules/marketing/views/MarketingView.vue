@@ -1,43 +1,35 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-
 import { dictsApi } from '@/api/modules/dicts'
 import { marketingApi, type CampaignCreate, type CouponIssueCreate, type CouponTemplateCreate, type MembershipTierCreate } from '@/api/modules/marketing'
 import { systemApi } from '@/api/modules/system'
 import type { ConsumerUser, CouponIssue, CouponTemplate, DictOption, MarketingCampaign, MembershipTier } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
-
 const { can } = usePermissions()
 const canCampaignManage = computed(() => can('marketing:campaign:manage'))
 const canCouponManage = computed(() => can('marketing:coupon:manage'))
-
 const activeTab = ref('campaigns')
-
 const campaigns = ref<MarketingCampaign[]>([])
 const coupons = ref<CouponTemplate[]>([])
 const issues = ref<CouponIssue[]>([])
 const tiers = ref<MembershipTier[]>([])
 const consumers = ref<ConsumerUser[]>([])
-
 const campaignStatusOptions = ref<DictOption[]>([])
 const couponTypeOptions = ref<DictOption[]>([])
 const couponStatusOptions = ref<DictOption[]>([])
-
 const loading = reactive({
   campaigns: false,
   coupons: false,
   issues: false,
   tiers: false,
 })
-
 async function loadBase() {
   const dicts = await dictsApi.admin()
   campaignStatusOptions.value = dicts.campaign_status || []
   couponTypeOptions.value = dicts.coupon_type || []
   couponStatusOptions.value = dicts.coupon_status || []
 }
-
 async function loadConsumers() {
   if (!canCouponManage.value) return
   if (consumers.value.length) return
@@ -47,7 +39,6 @@ async function loadConsumers() {
     ElMessage.error(e?.response?.data?.detail || '加载用户失败')
   }
 }
-
 async function loadCampaigns() {
   if (!canCampaignManage.value) return
   loading.campaigns = true
@@ -59,7 +50,6 @@ async function loadCampaigns() {
     loading.campaigns = false
   }
 }
-
 async function loadCoupons() {
   if (!canCouponManage.value) return
   loading.coupons = true
@@ -71,7 +61,6 @@ async function loadCoupons() {
     loading.coupons = false
   }
 }
-
 async function loadTiers() {
   if (!canCouponManage.value) return
   loading.tiers = true
@@ -83,24 +72,20 @@ async function loadTiers() {
     loading.tiers = false
   }
 }
-
 async function refreshAll() {
   await loadCampaigns()
   await loadCoupons()
   await loadTiers()
 }
-
 const campaignDialogOpen = ref(false)
 const couponDialogOpen = ref(false)
 const issueDialogOpen = ref(false)
 const issueCreateDialogOpen = ref(false)
 const tierDialogOpen = ref(false)
-
 const editingCampaignId = ref<number | null>(null)
 const editingCouponId = ref<number | null>(null)
 const editingTierId = ref<number | null>(null)
 const issuingCoupon = ref<CouponTemplate | null>(null)
-
 const campaignForm = reactive<CampaignCreate>({
   name: '',
   description: '',
@@ -108,7 +93,6 @@ const campaignForm = reactive<CampaignCreate>({
   start_at: null,
   end_at: null,
 })
-
 const couponForm = reactive<CouponTemplateCreate>({
   code: '',
   name: '',
@@ -122,19 +106,16 @@ const couponForm = reactive<CouponTemplateCreate>({
   end_at: null,
   status: 'active',
 })
-
 const issueForm = reactive<CouponIssueCreate>({
   user_id: 0,
   expires_at: null,
 })
-
 const tierForm = reactive<MembershipTierCreate>({
   code: "",
   name: "",
   level: 1,
   quarter_spend_threshold: 0,
 })
-
 function openCampaignCreate() {
   editingCampaignId.value = null
   campaignForm.name = ''
@@ -144,7 +125,6 @@ function openCampaignCreate() {
   campaignForm.end_at = null
   campaignDialogOpen.value = true
 }
-
 function openCampaignEdit(row: MarketingCampaign) {
   editingCampaignId.value = row.id
   campaignForm.name = row.name
@@ -154,7 +134,6 @@ function openCampaignEdit(row: MarketingCampaign) {
   campaignForm.end_at = row.end_at
   campaignDialogOpen.value = true
 }
-
 async function submitCampaign() {
   try {
     if (!campaignForm.name?.trim()) return ElMessage.warning('请输入活动名称')
@@ -171,7 +150,6 @@ async function submitCampaign() {
     ElMessage.error(e?.response?.data?.detail || '提交失败')
   }
 }
-
 function openCouponCreate() {
   editingCouponId.value = null
   couponForm.code = ''
@@ -187,7 +165,6 @@ function openCouponCreate() {
   couponForm.status = 'active'
   couponDialogOpen.value = true
 }
-
 function openCouponEdit(row: CouponTemplate) {
   editingCouponId.value = row.id
   couponForm.code = row.code
@@ -203,7 +180,6 @@ function openCouponEdit(row: CouponTemplate) {
   couponForm.status = row.status
   couponDialogOpen.value = true
 }
-
 async function submitCoupon() {
   try {
     if (!couponForm.code?.trim()) return ElMessage.warning('请输入优惠券编码')
@@ -221,7 +197,6 @@ async function submitCoupon() {
     ElMessage.error(e?.response?.data?.detail || '提交失败')
   }
 }
-
 function openTierCreate() {
   editingTierId.value = null
   tierForm.code = ''
@@ -230,7 +205,6 @@ function openTierCreate() {
   tierForm.quarter_spend_threshold = 0
   tierDialogOpen.value = true
 }
-
 function openTierEdit(row: MembershipTier) {
   editingTierId.value = row.id
   tierForm.code = row.code
@@ -239,7 +213,6 @@ function openTierEdit(row: MembershipTier) {
   tierForm.quarter_spend_threshold = row.quarter_spend_threshold
   tierDialogOpen.value = true
 }
-
 async function submitTier() {
   try {
     if (!tierForm.name?.trim()) return ElMessage.warning('请输入会员等级名称')
@@ -261,7 +234,6 @@ async function submitTier() {
     ElMessage.error(e?.response?.data?.detail || '提交失败')
   }
 }
-
 async function deleteTier(row: MembershipTier) {
   try {
     await ElMessageBox.confirm(`确认删除会员等级 ${row.name} 吗？`, '删除确认', {
@@ -277,8 +249,6 @@ async function deleteTier(row: MembershipTier) {
     ElMessage.error(e?.response?.data?.detail || '删除失败')
   }
 }
-
-
 async function openIssues(row: CouponTemplate) {
   issueDialogOpen.value = true
   loading.issues = true
@@ -290,7 +260,6 @@ async function openIssues(row: CouponTemplate) {
     loading.issues = false
   }
 }
-
 function openIssueCreate(row: CouponTemplate) {
   issuingCoupon.value = row
   issueForm.user_id = 0
@@ -298,7 +267,6 @@ function openIssueCreate(row: CouponTemplate) {
   issueCreateDialogOpen.value = true
   loadConsumers()
 }
-
 async function submitIssue() {
   if (!issuingCoupon.value) return
   if (!issueForm.user_id) {
@@ -318,25 +286,20 @@ async function submitIssue() {
     ElMessage.error(e?.response?.data?.detail || '发放失败')
   }
 }
-
 function couponTypeLabel(code: string) {
   return couponTypeOptions.value.find((o) => o.value === code)?.label || code
 }
-
 function couponStatusLabel(code: string) {
   return couponStatusOptions.value.find((o) => o.value === code)?.label || code
 }
-
 function campaignStatusLabel(code: string) {
   return campaignStatusOptions.value.find((o) => o.value === code)?.label || code
 }
-
 onMounted(async () => {
   await loadBase()
   await refreshAll()
 })
 </script>
-
 <template>
   <div class="page">
     <el-card shadow="never" class="card">
@@ -348,7 +311,6 @@ onMounted(async () => {
           </div>
         </div>
       </template>
-
       <el-tabs v-model="activeTab">
         <el-tab-pane label="活动管理" name="campaigns">
           <div class="filter-bar">
@@ -371,7 +333,6 @@ onMounted(async () => {
             </el-table-column>
           </el-table>
         </el-tab-pane>
-
         <el-tab-pane label="优惠券管理" name="coupons">
           <div class="filter-bar">
             <el-button type="primary" :disabled="!canCouponManage" @click="openCouponCreate">新建优惠券</el-button>
@@ -398,7 +359,6 @@ onMounted(async () => {
             </el-table-column>
           </el-table>
         </el-tab-pane>
-
         <el-tab-pane label="会员策略" name="tiers">
           <div class="filter-bar">
             <el-button type="primary" :disabled="!canCouponManage" @click="openTierCreate">新建等级</el-button>
@@ -416,11 +376,9 @@ onMounted(async () => {
             </el-table-column>
           </el-table>
         </el-tab-pane>
-
       </el-tabs>
     </el-card>
   </div>
-
   <el-dialog v-model="campaignDialogOpen" :title="editingCampaignId ? '编辑活动' : '新建活动'" width="600px" append-to-body align-center>
     <el-form label-width="90px">
       <el-form-item label="名称">
@@ -446,7 +404,6 @@ onMounted(async () => {
       <el-button type="primary" :disabled="!canCampaignManage" @click="submitCampaign">提交</el-button>
     </template>
   </el-dialog>
-
   <el-dialog v-model="couponDialogOpen" :title="editingCouponId ? '编辑优惠券' : '新建优惠券'" width="720px" append-to-body align-center>
     <el-form label-width="100px">
       <el-form-item label="编码">
@@ -490,7 +447,6 @@ onMounted(async () => {
       <el-button type="primary" :disabled="!canCouponManage" @click="submitCoupon">提交</el-button>
     </template>
   </el-dialog>
-
     <el-dialog v-model="issueCreateDialogOpen" title="发放优惠券" width="520px" append-to-body align-center>
     <el-form label-width="100px">
       <el-form-item label="选择用户">
@@ -507,7 +463,6 @@ onMounted(async () => {
       <el-button type="primary" :disabled="!canCouponManage" @click="submitIssue">发放</el-button>
     </template>
   </el-dialog>
-
 <el-dialog v-model="issueDialogOpen" title="优惠券发放记录" width="720px" append-to-body align-center>
     <el-table :data="issues" v-loading="loading.issues" stripe>
       <el-table-column prop="id" label="ID" width="80" />
@@ -521,7 +476,6 @@ onMounted(async () => {
     </template>
   </el-dialog>
 </template>
-
 <style scoped lang="scss">
 .card {
   border-radius: 14px;

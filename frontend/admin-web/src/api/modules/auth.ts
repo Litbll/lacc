@@ -1,6 +1,5 @@
 import { http } from '@/api/http'
 import type { AdminAccount, ApiEnvelope, LoginRequest, LoginResponse } from '@/api/types'
-
 export const authApi = {
   async login(payload: LoginRequest): Promise<LoginResponse> {
     const resp = await http.post<LoginResponse>('/api/v1/auth/login', payload)
@@ -11,4 +10,3 @@ export const authApi = {
     return resp.data.data
   },
 }
-

@@ -1,6 +1,5 @@
 import { http } from '@/api/http'
 import type { AdminAccount, ApiEnvelope, ConsumerUser, Department, Employee, Role } from '@/api/types'
-
 export type DepartmentCreate = { name: string; parent_id?: number | null }
 export type RoleCreate = { code: string; name: string; description?: string | null; data_scope?: string }
 export type RoleUpdate = { name?: string; description?: string | null; data_scope?: string }
@@ -8,7 +7,6 @@ export type RolePermissionsUpdate = { permission_codes: string[] }
 export type AdminProfileUpdate = { display_name?: string | null }
 export type AdminPasswordUpdate = { current_password: string; new_password: string }
 export type AppConfigPayload = Record<string, any>
-
 export type EmployeeCreate = {
   username: string
   display_name: string
@@ -18,7 +16,6 @@ export type EmployeeCreate = {
   role_ids?: number[]
   is_active?: boolean
 }
-
 export type EmployeeUpdate = {
   display_name?: string
   department_id?: number | null
@@ -26,7 +23,6 @@ export type EmployeeUpdate = {
   role_ids?: number[] | null
   is_active?: boolean
 }
-
 export const systemApi = {
   async departments(): Promise<Department[]> {
     const resp = await http.get<ApiEnvelope<Department[]>>('/api/v1/admin/departments')
@@ -36,7 +32,6 @@ export const systemApi = {
     const resp = await http.post<ApiEnvelope<Department>>('/api/v1/admin/departments', payload)
     return resp.data.data
   },
-
   async permissions(): Promise<Array<{ id: number; code: string; name: string; description: string | null }>> {
     const resp = await http.get<ApiEnvelope<any[]>>('/api/v1/admin/permissions')
     return resp.data.data
@@ -60,7 +55,6 @@ export const systemApi = {
     const resp = await http.put<ApiEnvelope<{ role_id: number }>>(`/api/v1/admin/roles/${roleId}/permissions`, payload)
     return resp.data.data
   },
-
   async employees(): Promise<Employee[]> {
     const resp = await http.get<ApiEnvelope<Employee[]>>('/api/v1/admin/employees')
     return resp.data.data
@@ -76,7 +70,6 @@ export const systemApi = {
   async resetEmployeePassword(adminId: number, password: string): Promise<void> {
     await http.post<ApiEnvelope<{ id: number }>>(`/api/v1/admin/employees/${adminId}/reset-password`, { password })
   },
-
   async consumers(): Promise<ConsumerUser[]> {
     const resp = await http.get<ApiEnvelope<ConsumerUser[]>>('/api/v1/admin/consumers')
     return resp.data.data
@@ -88,7 +81,6 @@ export const systemApi = {
   async resetConsumerPassword(userId: number, password: string): Promise<void> {
     await http.post<ApiEnvelope<{ id: number }>>(`/api/v1/admin/consumers/${userId}/reset-password`, { password })
   },
-
   async updateMe(payload: AdminProfileUpdate): Promise<AdminAccount> {
     const resp = await http.patch<ApiEnvelope<AdminAccount>>('/api/v1/admin/me', payload)
     return resp.data.data
@@ -96,7 +88,6 @@ export const systemApi = {
   async updateMyPassword(payload: AdminPasswordUpdate): Promise<void> {
     await http.post<ApiEnvelope<{ id: number }>>('/api/v1/admin/me/password', payload)
   },
-
   async getAdminConfig(): Promise<AppConfigPayload> {
     const resp = await http.get<ApiEnvelope<AppConfigPayload>>('/api/v1/admin/app/config')
     return resp.data.data

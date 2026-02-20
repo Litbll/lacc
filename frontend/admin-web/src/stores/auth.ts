@@ -1,10 +1,7 @@
 import { defineStore } from 'pinia'
-
 import { authApi } from '@/api/modules/auth'
 import type { AdminAccount, LoginRequest } from '@/api/types'
-
 const TOKEN_KEY = 'lacc_admin_token'
-
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     token: localStorage.getItem(TOKEN_KEY) ?? '',
@@ -37,4 +34,3 @@ export const useAuthStore = defineStore('auth', {
     },
   },
 })
-

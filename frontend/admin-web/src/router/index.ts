@@ -1,7 +1,5 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
-
 import { installGuards } from './installGuards'
-
 const routes: RouteRecordRaw[] = [
   {
     path: '/login',
@@ -84,7 +82,6 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/modules/marketing/views/MarketingView.vue'),
         meta: { title: '营销中心', icon: 'Discount', permission: ['marketing:campaign:manage', 'marketing:coupon:manage'] },
       },
-
       {
         path: 'finance',
         name: 'finance',
@@ -160,12 +157,10 @@ const routes: RouteRecordRaw[] = [
     ],
   },
 ]
-
 const router = createRouter({
   history: createWebHistory(),
   routes,
 })
-
 function isDynamicImportError(err: unknown) {
   const message = err instanceof Error ? err.message : String(err)
   return (
@@ -174,14 +169,11 @@ function isDynamicImportError(err: unknown) {
     /Loading chunk/i.test(message)
   )
 }
-
 router.onError((err) => {
   console.error('[router] onError:', err)
   if (isDynamicImportError(err)) {
     window.location.reload()
   }
 })
-
 installGuards(router)
-
 export default router

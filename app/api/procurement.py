@@ -1,14 +1,11 @@
 ﻿from __future__ import annotations
-
 import random
 from datetime import datetime
-
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
-
 from app.core.rbac import require_permissions
 from app.db.session import get_db
 from app.db.tables import (
@@ -27,9 +24,7 @@ from app.db.tables import (
     procurement_requests,
 )
 from app.services.inventory_service import InventoryDelta, apply_inventory_delta
-
 router = APIRouter(prefix="/admin/procurement", tags=["采购管理"])
-
 @router.get("/staff-options")
 async def list_staff_options(
     _ctx=Depends(require_permissions(["procurement:rule:manage"])),
@@ -55,8 +50,6 @@ async def list_staff_options(
         for r in result.all()
     ]
     return {"ok": True, "data": jsonable_encoder(data)}
-
-
 @router.get("/delivery-points")
 async def list_procurement_delivery_points(
     _ctx=Depends(require_permissions(["procurement:order:manage"])),
@@ -69,44 +62,33 @@ async def list_procurement_delivery_points(
     )
     data = [{"id": int(r[0]), "name": str(r[1])} for r in result.all()]
     return {"ok": True, "data": jsonable_encoder(data)}
-
-
 def _gen_no(prefix: str) -> str:
     return f"{prefix}{datetime.utcnow():%Y%m%d%H%M%S}{random.randint(100, 999)}"
-
-
 def _is_super(ctx: dict) -> bool:
     perms = set(ctx.get("permissions") or [])
     roles = set(ctx.get("role_codes") or [])
     return "*" in perms or "super_admin" in roles or ctx.get("account", {}).get("role") == "admin"
-
-
 async def _accessible_categories(conn: AsyncConnection, admin_id: int) -> set[str]:
     categories: set[str] = set()
     manager_rows = await conn.execute(
         select(procurement_category_rules.c.category_code).where(procurement_category_rules.c.manager_id == admin_id)
     )
     categories.update({str(r[0]) for r in manager_rows.all()})
-
     staff_rows = await conn.execute(
         select(procurement_category_staff.c.category_code).where(procurement_category_staff.c.admin_id == admin_id)
     )
     categories.update({str(r[0]) for r in staff_rows.all()})
     if categories:
         return categories
-
     rule_exists = (await conn.execute(select(procurement_category_rules.c.id).limit(1))).first()
     staff_exists = (await conn.execute(select(procurement_category_staff.c.category_code).limit(1))).first()
     if rule_exists or staff_exists:
         return categories
-
     fallback_rows = await conn.execute(
         select(product_categories.c.code).where(product_categories.c.is_active == True)
     )
     categories.update({str(r[0]) for r in fallback_rows.all()})
     return categories
-
-
 async def _ensure_category_access(
     ctx: dict,
     category_code: str,
@@ -129,51 +111,32 @@ async def _ensure_category_access(
         if row:
             return
         raise HTTPException(status_code=403, detail="当前账号不是该门类负责人")
-
     categories = await _accessible_categories(conn, admin_id)
     if category_code not in categories:
         raise HTTPException(status_code=403, detail="当前账号无权处理该门类")
-
-
 class CategoryRuleUpdate(BaseModel):
     threshold: int = Field(..., ge=0)
     manager_id: int | None = None
-
-
 class CategoryStaffUpdate(BaseModel):
     admin_ids: list[int] = Field(default_factory=list)
-
-
 class ProcurementItem(BaseModel):
     product_id: int
     quantity: int = Field(..., gt=0)
-
-
 class ProcurementRequestCreate(BaseModel):
     category_code: str
     items: list[ProcurementItem] = Field(default_factory=list)
     remark: str | None = None
-
-
 class AlertToRequest(BaseModel):
     quantity: int = Field(..., gt=0)
     remark: str | None = None
-
-
 class ReceiptItemIn(BaseModel):
     product_id: int
     actual_qty: int = Field(..., ge=0)
-
-
 class ReceiptCreate(BaseModel):
     delivery_point_id: int | None = None
     items: list[ReceiptItemIn] = Field(default_factory=list)
-
-
 class ReceiptVerify(BaseModel):
     approved: bool = True
-
-
 async def _default_delivery_point(conn: AsyncConnection) -> int:
     row = (
         await conn.execute(
@@ -184,8 +147,6 @@ async def _default_delivery_point(conn: AsyncConnection) -> int:
         )
     ).first()
     return int(row[0]) if row else 0
-
-
 @router.get("/categories")
 async def list_category_rules(
     _ctx=Depends(require_permissions(["procurement:rule:manage"])),
@@ -196,7 +157,6 @@ async def list_category_rules(
         await conn.execute(select(procurement_category_rules).order_by(procurement_category_rules.c.category_code))
     ).mappings().all()
     rule_map = {str(r["category_code"]): dict(r) for r in rules}
-
     staff_result = await conn.execute(
         select(procurement_category_staff.c.category_code, admin_accounts.c.id, admin_accounts.c.display_name)
         .select_from(
@@ -211,7 +171,6 @@ async def list_category_rules(
         staff_map.setdefault(str(row["category_code"]), []).append(
             {"id": int(row["id"]), "display_name": str(row["display_name"])}
         )
-
     data = []
     for c in cats:
         code = str(c["code"])
@@ -235,8 +194,6 @@ async def list_category_rules(
             }
         )
     return {"ok": True, "data": jsonable_encoder(data)}
-
-
 @router.get("/categories/options")
 async def list_category_options(
     _ctx=Depends(require_permissions(["procurement:request:create"])),
@@ -256,8 +213,6 @@ async def list_category_options(
         cats = [c for c in cats if str(c[0]) in categories]
     data = [{"code": str(c[0]), "name": str(c[1])} for c in cats]
     return {"ok": True, "data": jsonable_encoder(data)}
-
-
 @router.put("/categories/{category_code}")
 async def update_category_rule(
     category_code: str,
@@ -295,8 +250,6 @@ async def update_category_rule(
             )
         )
     return {"ok": True, "data": {"category_code": category_code, "threshold": payload.threshold}}
-
-
 @router.put("/categories/{category_code}/staff")
 async def update_category_staff(
     category_code: str,
@@ -316,8 +269,6 @@ async def update_category_staff(
             ],
         )
     return {"ok": True, "data": {"category_code": category_code, "staff_ids": payload.admin_ids}}
-
-
 @router.get("/alerts")
 async def list_alerts(
     status: str | None = None,
@@ -362,7 +313,6 @@ async def list_alerts(
             manager_map[str(row["category_code"])] = (
                 {"id": int(row["id"]), "display_name": str(row["display_name"])} if row.get("id") else None
             )
-
         staff_result = await conn.execute(
             select(
                 procurement_category_staff.c.category_code,
@@ -380,7 +330,6 @@ async def list_alerts(
             staff_map.setdefault(str(row["category_code"]), []).append(
                 {"id": int(row["id"]), "display_name": str(row["display_name"])}
             )
-
     data = []
     for row in rows:
         code = str(row["category_code"])
@@ -392,8 +341,6 @@ async def list_alerts(
             }
         )
     return {"ok": True, "data": jsonable_encoder(data)}
-
-
 @router.post("/alerts/{alert_id}/ack")
 async def acknowledge_alert(
     alert_id: int,
@@ -412,8 +359,6 @@ async def acknowledge_alert(
         .values(status="acknowledged", updated_at=datetime.utcnow())
     )
     return {"ok": True, "data": {"id": alert_id, "status": "acknowledged"}}
-
-
 @router.post("/alerts/{alert_id}/request")
 async def request_from_alert(
     alert_id: int,
@@ -428,7 +373,6 @@ async def request_from_alert(
         raise HTTPException(status_code=404, detail="提醒不存在")
     if row["status"] not in {"pending", "acknowledged"}:
         raise HTTPException(status_code=409, detail="当前提醒无法发起采购")
-
     await _ensure_category_access(_ctx, str(row["category_code"]), conn)
     now = datetime.utcnow()
     request_no = _gen_no("PR")
@@ -457,8 +401,6 @@ async def request_from_alert(
         .values(status="requested", updated_at=now)
     )
     return {"ok": True, "data": {"request_id": request_id, "request_no": request_no}}
-
-
 async def _request_items(conn: AsyncConnection, request_id: int) -> list[dict]:
     result = await conn.execute(
         select(
@@ -470,8 +412,6 @@ async def _request_items(conn: AsyncConnection, request_id: int) -> list[dict]:
         .where(procurement_request_items.c.request_id == request_id)
     )
     return [dict(r) for r in result.mappings().all()]
-
-
 @router.get("/requests")
 async def list_requests(
     status: str | None = None,
@@ -492,8 +432,6 @@ async def list_requests(
         items = await _request_items(conn, int(r["id"]))
         data.append({**dict(r), "items": items})
     return {"ok": True, "data": jsonable_encoder(data)}
-
-
 @router.post("/requests")
 async def create_request(
     payload: ProcurementRequestCreate,
@@ -525,8 +463,6 @@ async def create_request(
         ],
     )
     return {"ok": True, "data": {"request_id": request_id, "request_no": request_no}}
-
-
 @router.post("/requests/{request_id}/approve")
 async def approve_request(
     request_id: int,
@@ -566,8 +502,6 @@ async def approve_request(
             [{"order_id": order_id, "product_id": int(i["product_id"]), "quantity": int(i["quantity"])} for i in items],
         )
     return {"ok": True, "data": {"order_id": order_id, "order_no": order_no}}
-
-
 @router.post("/requests/{request_id}/reject")
 async def reject_request(
     request_id: int,
@@ -588,8 +522,6 @@ async def reject_request(
         .values(status="rejected", updated_at=datetime.utcnow())
     )
     return {"ok": True, "data": {"id": request_id, "status": "rejected"}}
-
-
 async def _order_items(conn: AsyncConnection, order_id: int) -> list[dict]:
     result = await conn.execute(
         select(
@@ -601,8 +533,6 @@ async def _order_items(conn: AsyncConnection, order_id: int) -> list[dict]:
         .where(procurement_order_items.c.order_id == order_id)
     )
     return [dict(r) for r in result.mappings().all()]
-
-
 async def _receipt_items(conn: AsyncConnection, receipt_id: int) -> list[dict]:
     result = await conn.execute(
         select(
@@ -617,8 +547,6 @@ async def _receipt_items(conn: AsyncConnection, receipt_id: int) -> list[dict]:
         .where(procurement_receipt_items.c.receipt_id == receipt_id)
     )
     return [dict(r) for r in result.mappings().all()]
-
-
 @router.get("/orders")
 async def list_orders(
     status: str | None = None,
@@ -639,8 +567,6 @@ async def list_orders(
         items = await _order_items(conn, int(r["id"]))
         data.append({**dict(r), "items": items})
     return {"ok": True, "data": jsonable_encoder(data)}
-
-
 @router.get("/receipts")
 async def list_receipts(
     status: str | None = None,
@@ -663,15 +589,12 @@ async def list_receipts(
         if not categories:
             return {"ok": True, "data": []}
         query = query.where(procurement_orders.c.category_code.in_(categories))
-
     rows = (await conn.execute(query)).mappings().all()
     data = []
     for r in rows:
         items = await _receipt_items(conn, int(r["id"]))
         data.append({**dict(r), "items": items})
     return {"ok": True, "data": jsonable_encoder(data)}
-
-
 @router.post("/orders/{order_id}/approve")
 async def approve_order(
     order_id: int,
@@ -693,8 +616,6 @@ async def approve_order(
         .values(status="approved", approved_by=int(_ctx["account"]["id"]), approved_at=now, updated_at=now)
     )
     return {"ok": True, "data": {"id": order_id, "status": "approved"}}
-
-
 @router.post("/orders/{order_id}/mark-ordered")
 async def mark_ordered(
     order_id: int,
@@ -713,8 +634,6 @@ async def mark_ordered(
         .values(status="ordered", updated_at=datetime.utcnow())
     )
     return {"ok": True, "data": {"id": order_id, "status": "ordered"}}
-
-
 @router.post("/orders/{order_id}/receipts")
 async def create_receipt(
     order_id: int,
@@ -760,8 +679,6 @@ async def create_receipt(
         )
     await conn.execute(insert(procurement_receipt_items), receipt_items)
     return {"ok": True, "data": {"receipt_id": receipt_id}}
-
-
 @router.post("/receipts/{receipt_id}/verify")
 async def verify_receipt(
     receipt_id: int,
@@ -783,7 +700,6 @@ async def verify_receipt(
         await _ensure_category_access(_ctx, str(order_row[0]), conn, manager_only=True)
     if receipt["status"] != "pending":
         raise HTTPException(status_code=409, detail="入库单已处理")
-
     now = datetime.utcnow()
     if payload.approved:
         items = (
@@ -817,7 +733,6 @@ async def verify_receipt(
             .values(status="received", updated_at=now)
         )
         return {"ok": True, "data": {"id": receipt_id, "status": "verified"}}
-
     await conn.execute(
         update(procurement_receipts)
         .where(procurement_receipts.c.id == receipt_id)

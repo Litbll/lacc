@@ -1,14 +1,11 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-
 from app.api import admin, admin_metrics, admin_rbac, addresses, alerts, amap_proxy, app_config, appointments, auth, cart, delivery_points, dicts, drones, feedbacks, files, finance, health, inventory, marketing, memberships, orders, payments, procurement, product_categories, products, routes, users, scheduler
 from app.core.config import settings
 from app.realtime.manager import drone_hub, order_hub
 from app.services.simulation_service import start_background_tasks, stop_background_tasks
-
 app = FastAPI(title=settings.project_name, version="0.2.0")
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
@@ -16,9 +13,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
-
 app.include_router(health.router, prefix=settings.api_v1_prefix)
 app.include_router(auth.router, prefix=settings.api_v1_prefix)
 app.include_router(products.router, prefix=settings.api_v1_prefix)
@@ -50,18 +45,12 @@ app.include_router(feedbacks.router_admin, prefix=settings.api_v1_prefix)
 app.include_router(marketing.router, prefix=settings.api_v1_prefix)
 app.include_router(amap_proxy.router, prefix=settings.api_v1_prefix)
 app.include_router(scheduler.router, prefix=settings.api_v1_prefix)
-
-
 @app.on_event("startup")
 async def _start_background_tasks() -> None:
     start_background_tasks(app)
-
-
 @app.on_event("shutdown")
 async def _stop_background_tasks() -> None:
     await stop_background_tasks(app)
-
-
 @app.websocket("/ws/drones")
 async def ws_drones(websocket: WebSocket) -> None:
     await drone_hub.connect("fleet", websocket)
@@ -70,8 +59,6 @@ async def ws_drones(websocket: WebSocket) -> None:
             await websocket.receive_text()
     except WebSocketDisconnect:
         await drone_hub.disconnect("fleet", websocket)
-
-
 @app.websocket("/ws/orders")
 async def ws_orders(websocket: WebSocket) -> None:
     await order_hub.connect("orders", websocket)
@@ -80,8 +67,6 @@ async def ws_orders(websocket: WebSocket) -> None:
             await websocket.receive_text()
     except WebSocketDisconnect:
         await order_hub.disconnect("orders", websocket)
-
-
 @app.websocket("/ws/orders/{order_id}")
 async def ws_order_updates(websocket: WebSocket, order_id: str) -> None:
     await order_hub.connect(order_id, websocket)

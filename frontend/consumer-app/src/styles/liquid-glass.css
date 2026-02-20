@@ -1,132 +1,104 @@
 @keyframes lg-mesh-drift {
-
     0%,
     100% {
         transform: translate(0, 0) scale(1);
     }
-
     25% {
         transform: translate(30rpx, -20rpx) scale(1.05);
     }
-
     50% {
         transform: translate(-20rpx, 15rpx) scale(0.97);
     }
-
     75% {
         transform: translate(15rpx, 25rpx) scale(1.03);
     }
 }
-
 @keyframes lg-hue-shift {
     0% {
         filter: hue-rotate(0deg);
     }
-
     100% {
         filter: hue-rotate(360deg);
     }
 }
-
 @keyframes lg-shimmer {
     0% {
         transform: translateX(-200%) rotate(25deg);
     }
-
     100% {
         transform: translateX(200%) rotate(25deg);
     }
 }
-
 @keyframes lg-float {
-
     0%,
     100% {
         transform: translateY(0) scale(1);
     }
-
     50% {
         transform: translateY(-40rpx) scale(1.08);
     }
 }
-
 @keyframes lg-btn-glow {
     0% {
         box-shadow: 0 0 0 0 rgba(120, 180, 255, 0.5);
     }
-
     50% {
         box-shadow: 0 0 40rpx 8rpx rgba(120, 180, 255, 0.35);
     }
-
     100% {
         box-shadow: 0 0 0 0 rgba(120, 180, 255, 0);
     }
 }
-
 @keyframes lg-btn-glow-accent {
     0% {
         box-shadow: 0 0 0 0 rgba(200, 161, 101, 0.5);
     }
-
     50% {
         box-shadow: 0 0 40rpx 8rpx rgba(200, 161, 101, 0.35);
     }
-
     100% {
         box-shadow: 0 0 0 0 rgba(200, 161, 101, 0);
     }
 }
-
 @keyframes lg-btn-glow-danger {
     0% {
         box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.5);
     }
-
     50% {
         box-shadow: 0 0 40rpx 8rpx rgba(244, 63, 94, 0.35);
     }
-
     100% {
         box-shadow: 0 0 0 0 rgba(244, 63, 94, 0);
     }
 }
-
 @keyframes lg-ripple {
     0% {
         transform: scale(0);
         opacity: 0.6;
     }
-
     100% {
         transform: scale(2.5);
         opacity: 0;
     }
 }
-
 :root {
     --lg-bg-primary: linear-gradient(145deg, #f0f4f9 0%, #e6eef5 40%, #edf2f7 100%);
     --lg-glass-bg: rgba(255, 255, 255, 0.42);
     --lg-glass-bg-heavy: rgba(255, 255, 255, 0.68);
     --lg-glass-vibrant: rgba(255, 255, 255, 0.45);
-
     --lg-shadow-glass:
         0 8rpx 32rpx rgba(31, 38, 135, 0.07),
         inset 0 1rpx 0 rgba(255, 255, 255, 0.82),
         inset 0 -1rpx 0 rgba(0, 0, 0, 0.05);
-
     --lg-shadow-glow:
         0 0 30rpx 2rpx rgba(255, 255, 255, 0.45),
         0 12rpx 48rpx rgba(100, 120, 160, 0.12);
-
     --lg-shadow-elevated:
         0 24rpx 64rpx rgba(80, 100, 140, 0.18),
         inset 0 1rpx 2rpx rgba(255, 255, 255, 0.85);
-
     --lg-refract-1: rgba(140, 200, 255, 0.25);
     --lg-refract-2: rgba(180, 160, 255, 0.18);
     --lg-refract-3: rgba(255, 210, 180, 0.18);
-
     --lg-blur: blur(28px) saturate(160%);
     --lg-blur-heavy: blur(48px) saturate(200%);
     --lg-radius-card: 48rpx;
@@ -134,7 +106,6 @@
     --lg-radius-input: 28rpx;
     --lg-bezier: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-
 .lg-mesh-bg {
     position: fixed;
     inset: 0;
@@ -142,7 +113,6 @@
     background: var(--lg-bg-primary);
     overflow: hidden;
 }
-
 .lg-mesh-blob {
     position: absolute;
     border-radius: 50%;
@@ -150,7 +120,6 @@
     opacity: 0.6;
     animation: lg-mesh-drift 24s ease-in-out infinite;
 }
-
 .blob-1 {
     width: 800rpx;
     height: 800rpx;
@@ -158,7 +127,6 @@
     right: -150rpx;
     background: #bfdbfe;
 }
-
 .blob-2 {
     width: 700rpx;
     height: 700rpx;
@@ -167,7 +135,6 @@
     background: #ddd6fe;
     animation-delay: -5s;
 }
-
 .blob-3 {
     width: 500rpx;
     height: 500rpx;
@@ -176,7 +143,6 @@
     background: #fee2e2;
     animation-delay: -12s;
 }
-
 .blob-4 {
     width: 600rpx;
     height: 600rpx;
@@ -185,37 +151,30 @@
     background: #ecfdf5;
     opacity: 0.4;
 }
-
 @keyframes lg-mesh-drift {
-
     0%,
     100% {
         transform: translate(0, 0) scale(1);
     }
-
     33% {
         transform: translate(60rpx, -40rpx) scale(1.1);
     }
-
     66% {
         transform: translate(-40rpx, 60rpx) scale(0.95);
     }
 }
-
 .lg-page {
     position: relative;
     min-height: 100vh;
     background: var(--lg-bg-primary);
     overflow: hidden;
 }
-
 .lg-blob {
     position: absolute;
     border-radius: 50%;
     pointer-events: none;
     z-index: 0;
 }
-
 .lg-blob-1 {
     width: 600rpx;
     height: 600rpx;
@@ -224,7 +183,6 @@
     background: radial-gradient(circle, rgba(147, 197, 253, 0.4) 0%, transparent 70%);
     animation: lg-float 8s ease-in-out infinite, lg-mesh-drift 20s ease-in-out infinite;
 }
-
 .lg-blob-2 {
     width: 500rpx;
     height: 500rpx;
@@ -233,7 +191,6 @@
     background: radial-gradient(circle, rgba(196, 181, 253, 0.35) 0%, transparent 70%);
     animation: lg-float 10s ease-in-out infinite 2s, lg-mesh-drift 25s ease-in-out infinite 5s;
 }
-
 .lg-blob-3 {
     width: 400rpx;
     height: 400rpx;
@@ -242,7 +199,6 @@
     background: radial-gradient(circle, rgba(253, 224, 182, 0.25) 0%, transparent 70%);
     animation: lg-float 12s ease-in-out infinite 4s;
 }
-
 .lg-card {
     position: relative;
     background: var(--lg-glass-bg-heavy);
@@ -252,18 +208,15 @@
     border: 1px solid rgba(255, 255, 255, 0.55);
     box-shadow: var(--lg-shadow-glow);
     padding: 32rpx;
-    /* Default card padding */
     overflow: hidden !important;
     transition: all 0.4s var(--lg-bezier);
 }
-
 .lg-card-vibrant {
     background: var(--lg-glass-vibrant);
     backdrop-filter: var(--lg-blur-heavy);
     -webkit-backdrop-filter: var(--lg-blur-heavy);
     border-color: rgba(255, 255, 255, 0.7);
 }
-
 .lg-card-acrylic {
     background: rgba(255, 255, 255, 0.82) !important;
     backdrop-filter: blur(60px) saturate(210%) !important;
@@ -273,7 +226,6 @@
         0 20rpx 50rpx rgba(0, 0, 0, 0.08),
         0 0 40rpx rgba(255, 255, 255, 0.5);
 }
-
 .lg-card::before {
     content: '';
     position: absolute;
@@ -290,12 +242,10 @@
     opacity: 0.8;
     z-index: 2;
 }
-
 .lg-card:active {
     transform: scale(0.975);
     box-shadow: var(--lg-shadow-soft);
 }
-
 .lg-btn {
     position: relative;
     display: inline-flex;
@@ -315,44 +265,37 @@
     border: 1px solid rgba(255, 255, 255, 0.5);
     box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.05);
 }
-
 .lg-btn-primary {
     background: rgba(59, 130, 246, 0.75);
     color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.3);
     box-shadow: 0 12rpx 32rpx rgba(59, 130, 246, 0.25);
 }
-
 .lg-btn-accent {
     background: rgba(99, 102, 241, 0.75);
     color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.3);
     box-shadow: 0 12rpx 32rpx rgba(99, 102, 241, 0.25);
 }
-
 .lg-btn-danger {
     background: rgba(244, 63, 94, 0.75);
     color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.3);
     box-shadow: 0 12rpx 32rpx rgba(244, 63, 94, 0.25);
 }
-
 .lg-btn:active {
     transform: scale(0.96);
     filter: brightness(0.95);
 }
-
 .lg-btn-sm {
     height: 72rpx;
     padding: 0 36rpx;
     font-size: 24rpx;
 }
-
 .lg-btn-primary:active {
     transform: scale(0.92);
     box-shadow: 0 0 60rpx rgba(99, 102, 241, 0.45);
 }
-
 .lg-input {
     background: rgba(255, 255, 255, 0.35);
     backdrop-filter: blur(20px);
@@ -361,38 +304,32 @@
     box-shadow: inset 0 2rpx 4rpx rgba(100, 120, 160, 0.04);
     transition: all 0.3s ease;
 }
-
 .lg-input:focus-within {
     background: rgba(255, 255, 255, 0.65);
     border-color: rgba(59, 130, 246, 0.5);
     box-shadow: 0 0 0 8rpx rgba(59, 130, 246, 0.05),
         inset 0 1rpx 0 rgba(255, 255, 255, 0.8);
 }
-
 .lg-btn-accent {
     background: rgba(200, 161, 101, 0.75);
     color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.3);
     box-shadow: 0 12rpx 32rpx rgba(200, 161, 101, 0.25);
 }
-
 .lg-btn-accent:active {
     animation: lg-btn-glow-accent 0.6s ease forwards;
     transform: scale(0.96);
 }
-
 .lg-btn-danger {
     background: rgba(244, 63, 94, 0.75);
     color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.3);
     box-shadow: 0 12rpx 32rpx rgba(244, 63, 94, 0.25);
 }
-
 .lg-btn-danger:active {
     animation: lg-btn-glow-danger 0.6s ease forwards;
     transform: scale(0.96);
 }
-
 .lg-btn-glass {
     background: var(--lg-glass-bg);
     backdrop-filter: var(--lg-blur);
@@ -401,46 +338,38 @@
     color: #334155;
     box-shadow: var(--lg-shadow-glass);
 }
-
 .lg-btn-glass:active {
     background: rgba(255, 255, 255, 0.8);
     animation: lg-btn-glow 0.6s ease forwards;
     transform: scale(0.96);
 }
-
 .lg-btn-sm {
     height: 64rpx;
     padding: 0 28rpx;
     font-size: 24rpx;
     border-radius: var(--lg-radius-pill);
 }
-
 .lg-btn-block {
     width: 100%;
 }
-
 .lg-btn-disabled,
 .lg-btn.disabled {
     opacity: 0.45;
     pointer-events: none;
     filter: grayscale(0.5);
 }
-
 .lg-btn-disabled::before,
 .lg-btn.disabled::before {
     display: none;
 }
-
 .lg-tap {
     position: relative;
     overflow: hidden;
     transition: all 0.2s ease;
 }
-
 .lg-tap:active {
     transform: scale(0.97);
 }
-
 .lg-tap:active::after {
     content: '';
     position: absolute;
@@ -453,7 +382,6 @@
     pointer-events: none;
     z-index: 10;
 }
-
 .lg-bottom-bar {
     position: fixed;
     bottom: 0;
@@ -468,7 +396,6 @@
     padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
     z-index: 100;
 }
-
 .lg-nav-bar {
     position: fixed;
     top: 0;
@@ -481,7 +408,6 @@
     z-index: 100;
     transition: background 0.3s;
 }
-
 .lg-tag {
     display: inline-flex;
     align-items: center;
@@ -494,25 +420,21 @@
     -webkit-backdrop-filter: blur(8px);
     border: 1px solid rgba(255, 255, 255, 0.6);
 }
-
 .lg-tag-blue {
     background: rgba(59, 130, 246, 0.12);
     color: #2563eb;
     border-color: rgba(59, 130, 246, 0.2);
 }
-
 .lg-tag-green {
     background: rgba(34, 197, 94, 0.12);
     color: #16a34a;
     border-color: rgba(34, 197, 94, 0.2);
 }
-
 .lg-tag-orange {
     background: rgba(249, 115, 22, 0.12);
     color: #ea580c;
     border-color: rgba(249, 115, 22, 0.2);
 }
-
 .lg-divider {
     height: 1rpx;
     background: linear-gradient(90deg,
@@ -523,14 +445,12 @@
             transparent);
     margin: 20rpx 0;
 }
-
 .lg-section-title {
     font-size: 32rpx;
     font-weight: 800;
     color: #1e293b;
     letter-spacing: 1rpx;
 }
-
 .lg-product-card {
     position: relative;
     background: var(--lg-glass-bg-heavy);
@@ -542,7 +462,6 @@
     overflow: hidden;
     transition: transform 0.2s, box-shadow 0.3s;
 }
-
 .lg-product-card::before {
     content: '';
     position: absolute;
@@ -556,11 +475,9 @@
             transparent 95%);
     z-index: 2;
 }
-
 .lg-product-card:active {
     transform: scale(0.98);
 }
-
 .lg-add-btn {
     width: 52rpx;
     height: 52rpx;
@@ -577,12 +494,10 @@
     position: relative;
     overflow: hidden;
 }
-
 .lg-add-btn:active {
     animation: lg-btn-glow 0.5s ease forwards;
     transform: scale(1.15);
 }
-
 .lg-menu-item {
     display: flex;
     align-items: center;
@@ -590,41 +505,32 @@
     position: relative;
     transition: background 0.15s;
 }
-
 .lg-menu-item:active {
     background: rgba(59, 130, 246, 0.06);
 }
-
 .lg-menu-item+.lg-menu-item {
     border-top: 1rpx solid rgba(200, 210, 230, 0.3);
 }
-
 .lg-container {
     position: relative;
     z-index: 1;
 }
-
 .lg-content {
     position: relative;
     z-index: 1;
 }
-
-/* Immersive Parallax Effects */
 .lg-parallax-wrap {
     position: relative;
     overflow: hidden;
     height: 100%;
     width: 100%;
 }
-
 .lg-parallax-img {
     height: 115%;
-    /* Extra height for travel */
     width: 100%;
     transition: transform 0.1s linear;
     will-change: transform;
 }
-
 .lg-glass-refraction {
     position: absolute;
     inset: 0;

@@ -1,15 +1,11 @@
 <template>
   <view class="search-page">
-    <!-- Animated Mesh Background Cluster -->
     <view class="lg-mesh-bg">
       <view class="lg-blob"></view>
       <view class="lg-blob lg-blob-2"></view>
       <view class="lg-blob lg-blob-3"></view>
     </view>
-
     <view class="nav-space" :style="{ height: statusBarHeight + 'px' }"></view>
-
-    <!-- Immersive Search Header -->
     <view class="search-header-glass lg-glimmer">
       <view class="search-box-wrap" :class="{ focus: isFocused }">
         <text class="s-icon">🔍</text>
@@ -28,10 +24,7 @@
       </view>
       <text class="s-cancel" @tap="goBack">取消</text>
     </view>
-
-    <!-- Content Area -->
     <view class="search-body">
-      <!-- History & Discovery (Before Search) -->
       <view v-if="!searched" class="pre-search-sect">
         <view class="section-box" v-if="history.length">
           <view class="sec-head">
@@ -53,7 +46,6 @@
             </view>
           </view>
         </view>
-
         <view class="section-box mt-xl">
           <view class="sec-head">
             <text class="sec-title">空中发现</text>
@@ -73,8 +65,6 @@
           </view>
         </view>
       </view>
-
-      <!-- Search Results -->
       <scroll-view v-else scroll-y class="result-scroll" @scrolltolower="loadMore" show-scrollbar="false">
         <view class="filter-pill-bar">
           <view
@@ -87,7 +77,6 @@
             <text>{{ s.label }}</text>
           </view>
         </view>
-
         <view class="gallery-layout" v-if="results.length">
           <view
             v-for="p in results"
@@ -115,8 +104,6 @@
             </view>
           </view>
         </view>
-
-        <!-- Empty / No Results -->
         <view class="empty-acrylic-sect" v-if="!loading && !results.length">
           <view class="empty-glass-circle">
             <text class="e-emoji">🛰️</text>
@@ -124,21 +111,17 @@
           <text class="e-main">空域无此资源</text>
           <text class="e-sub">换个关键词试试，或许它就在云层之后</text>
         </view>
-
         <view class="load-more-acrylic" v-if="results.length">
           <text>{{ noMore ? '— 搜索已封顶 —' : '正在解析深层数据...' }}</text>
         </view>
-        
         <view class="safe-area-bottom"></view>
       </scroll-view>
     </view>
   </view>
 </template>
-
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { request } from '../../utils/request'
-
 const keyword = ref('')
 const searched = ref(false)
 const results = ref<any[]>([])
@@ -151,29 +134,24 @@ const history = ref<string[]>([])
 const hotKeywords = ref<string[]>([])
 const statusBarHeight = ref(44)
 const isFocused = ref(false)
-
 const sortOptions = [
   { label: '综合', value: '' },
   { label: '销量', value: 'sales' },
   { label: '低价', value: 'price_asc' },
   { label: '高价', value: 'price_desc' },
 ]
-
 onMounted(() => {
   uni.getSystemInfo({ success: (i) => { statusBarHeight.value = i.statusBarHeight || 44 } })
   history.value = JSON.parse(uni.getStorageSync('search_history') || '[]')
   loadHot()
 })
-
 async function loadHot() {
   try {
     const res: any = await request({ url: '/products/list?sort=sales&limit=8' })
     hotKeywords.value = (res?.data || []).map((p: any) => p.name).slice(0, 8)
   } catch {}
 }
-
 const quickSearch = (kw: string) => { keyword.value = kw; doSearch() }
-
 async function doSearch() {
   if (!keyword.value.trim()) return
   searched.value = true
@@ -183,7 +161,6 @@ async function doSearch() {
   saveHistory(keyword.value.trim())
   await loadResults()
 }
-
 async function loadResults() {
   loading.value = true
   try {
@@ -203,10 +180,8 @@ async function loadResults() {
     loading.value = false
   }
 }
-
 function loadMore() { if (!noMore.value && !loading.value) loadResults() }
 function changeSort(s: string) { currentSort.value = s; offset.value = 0; noMore.value = false; results.value = []; loadResults() }
-
 function saveHistory(kw: string) {
   let h = history.value.filter((i) => i !== kw)
   h.unshift(kw)
@@ -214,24 +189,19 @@ function saveHistory(kw: string) {
   history.value = h
   uni.setStorageSync('search_history', JSON.stringify(h))
 }
-
 function clearHistory() {
   history.value = []
   uni.removeStorageSync('search_history')
 }
-
 function goProduct(id: number) { uni.navigateTo({ url: `/pages/product/detail?id=${id}` }) }
 function goBack() { uni.navigateBack() }
 </script>
-
 <style scoped>
 .search-page {
   min-height: 100vh;
   position: relative;
   overflow: hidden;
 }
-
-/* Header */
 .search-header-glass {
   position: sticky; top: 0; z-index: 100;
   padding: 30rpx 32rpx;
@@ -259,10 +229,7 @@ function goBack() { uni.navigateBack() }
 .p-class { color: #94a3b8; font-weight: 500; }
 .s-clear { font-size: 24rpx; color: #cbd5e1; padding: 10rpx; }
 .s-cancel { font-size: 28rpx; color: #3b82f6; font-weight: 800; }
-
 .search-body { position: relative; z-index: 5; }
-
-/* Pre-Search Sections */
 .pre-search-sect { padding: 40rpx 32rpx; }
 .section-box { margin-bottom: 60rpx; }
 .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30rpx; }
@@ -270,7 +237,6 @@ function goBack() { uni.navigateBack() }
 .sec-clear-btn { display: flex; align-items: center; gap: 8rpx; padding: 8rpx 20rpx; background: rgba(0,0,0,0.04); border-radius: 20rpx; }
 .sec-clear-btn text { font-size: 20rpx; color: #94a3b8; font-weight: 700; }
 .sec-badge { font-size: 18rpx; color: #3b82f6; background: rgba(59,130,246,0.1); padding: 4rpx 12rpx; border-radius: 8rpx; font-weight: 900; }
-
 .tag-cloud { display: flex; flex-wrap: wrap; gap: 16rpx; }
 .glass-tag-pill {
   padding: 14rpx 32rpx;
@@ -286,8 +252,6 @@ function goBack() { uni.navigateBack() }
   color: #d97706; border-color: rgba(245,158,11,0.2);
 }
 .h-spark { font-size: 24rpx; margin-right: 8rpx; }
-
-/* Filter Pill Bar */
 .filter-pill-bar {
   display: flex; gap: 24rpx; padding: 24rpx 32rpx;
   background: rgba(255,255,255,0.2);
@@ -305,8 +269,6 @@ function goBack() { uni.navigateBack() }
   box-shadow: 0 8rpx 20rpx rgba(59,130,246,0.2);
 }
 .filter-pill.active text { color: #fff; }
-
-/* Product Acrylic Cards */
 .gallery-layout { padding: 32rpx; display: flex; flex-wrap: wrap; gap: 24rpx; }
 .product-acrylic-card {
   width: calc(50% - 12rpx);
@@ -335,7 +297,6 @@ function goBack() { uni.navigateBack() }
   color: #fff; font-size: 22rpx; font-weight: 800; border: 3rpx solid #fff;
   padding: 10rpx 24rpx; border-radius: 4rpx; text-transform: uppercase;
 }
-
 .acrylic-content { padding: 24rpx; }
 .p-title { font-size: 26rpx; font-weight: 800; color: #1e293b; display: block; line-height: 1.4; height: 72rpx; overflow: hidden; }
 .p-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 20rpx; }
@@ -343,8 +304,6 @@ function goBack() { uni.navigateBack() }
 .price-wrap .sym { font-size: 20rpx; font-weight: 900; }
 .price-wrap .val { font-size: 34rpx; font-weight: 900; }
 .sales { font-size: 20rpx; color: #94a3b8; font-weight: 700; margin-bottom: 4rpx; }
-
-/* Empty Acrylic State */
 .empty-acrylic-sect { padding-top: 180rpx; text-align: center; }
 .empty-glass-circle {
   width: 160rpx; height: 160rpx; margin: 0 auto 40rpx;
@@ -357,10 +316,8 @@ function goBack() { uni.navigateBack() }
 @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20rpx); } }
 .e-main { font-size: 30rpx; font-weight: 900; color: #334155; display: block; }
 .e-sub { font-size: 22rpx; color: #94a3b8; font-weight: 600; margin-top: 16rpx; display: block; }
-
 .load-more-acrylic { text-align: center; padding: 60rpx 0; }
 .load-more-acrylic text { font-size: 22rpx; color: #94a3b8; font-weight: 700; letter-spacing: 2rpx; opacity: 0.6; }
-
 .safe-area-bottom { height: 120rpx; }
 .mt-xl { margin-top: 40rpx; }
 </style>

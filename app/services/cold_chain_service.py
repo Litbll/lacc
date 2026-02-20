@@ -1,16 +1,11 @@
 from datetime import datetime
-
 from sqlalchemy import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
-
 from app.db.tables import cold_chain_alerts
-
 COLD_CHAIN_RANGES = {
     "chilled": (0.0, 8.0),
     "frozen": (-10.0, -1.0),
 }
-
-
 async def check_temperature(
     conn: AsyncConnection,
     order_id: int,

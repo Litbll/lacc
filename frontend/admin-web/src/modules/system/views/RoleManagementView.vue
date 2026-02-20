@@ -2,30 +2,23 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as Icons from '@element-plus/icons-vue'
-
 import { dictsApi } from '@/api/modules/dicts'
 import { systemApi, type RoleCreate } from '@/api/modules/system'
 import type { DictOption, Role } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
-
 type PermissionItem = { id: number; code: string; name: string; description: string | null }
-
 const { can } = usePermissions()
 const canRead = computed(() => can('system:rbac:read'))
 const canWrite = computed(() => can('system:rbac:write'))
-
 const loading = ref(false)
 const roles = ref<Role[]>([])
 const permissions = ref<PermissionItem[]>([])
 const dataScopeOptions = ref<DictOption[]>([])
-
 const dialogOpen = ref(false)
 const dialogTitle = ref('新建角色')
 const editingRoleId = ref<number | null>(null)
-
 const form = reactive<RoleCreate>({ code: '', name: '', description: '', data_scope: 'all' })
 const checkedPerms = ref<string[]>([])
-
 const dataScopeMap = computed(() => {
   const map: Record<string, string> = {}
   for (const item of dataScopeOptions.value) {
@@ -33,7 +26,6 @@ const dataScopeMap = computed(() => {
   }
   return map
 })
-
 const permissionGroupLabels: Record<string, string> = {
   alert: '告警',
   dashboard: '仪表盘',
@@ -52,11 +44,9 @@ const permissionGroupLabels: Record<string, string> = {
   system: '系统',
   warehouse: '仓储',
 }
-
 function groupLabel(key: string) {
   return permissionGroupLabels[key] || '其他'
 }
-
 const permsGrouped = computed(() => {
   const groups: Record<string, PermissionItem[]> = {}
   for (const p of permissions.value) {
@@ -66,7 +56,6 @@ const permsGrouped = computed(() => {
   }
   return Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0]))
 })
-
 async function refresh() {
   if (!canRead.value) {
     roles.value = []
@@ -84,7 +73,6 @@ async function refresh() {
     loading.value = false
   }
 }
-
 function resetForm() {
   form.code = ''
   form.name = ''
@@ -94,7 +82,6 @@ function resetForm() {
   editingRoleId.value = null
   dialogTitle.value = '新建角色'
 }
-
 function openCreate() {
   if (!canWrite.value) {
     ElMessage.warning('当前账号没有角色管理权限')
@@ -103,7 +90,6 @@ function openCreate() {
   resetForm()
   dialogOpen.value = true
 }
-
 function openEdit(r: Role) {
   if (!canWrite.value) {
     ElMessage.warning('当前账号没有角色管理权限')
@@ -119,7 +105,6 @@ function openEdit(r: Role) {
   checkedPerms.value = [...(r.permission_codes || [])]
   dialogOpen.value = true
 }
-
 async function submit() {
   try {
     if (!form.name.trim()) return ElMessage.warning('请输入角色名称')
@@ -143,7 +128,6 @@ async function submit() {
     ElMessage.error(e?.response?.data?.detail || '操作失败')
   }
 }
-
 async function removeRole(r: Role) {
   if (r.is_system) {
     ElMessage.warning('系统角色不可删除')
@@ -167,10 +151,8 @@ async function removeRole(r: Role) {
     ElMessage.error(e?.response?.data?.detail || '删除失败')
   }
 }
-
 onMounted(refresh)
 </script>
-
 <template>
   <div class="page">
     <div class="toolbar">
@@ -180,7 +162,6 @@ onMounted(refresh)
         <el-button v-if="canWrite" class="btn-new" :icon="Icons.Plus" @click="openCreate">新建角色</el-button>
       </div>
     </div>
-
     <el-card shadow="never">
       <el-table :data="roles" v-loading="loading" stripe>
         <el-table-column prop="id" label="ID" width="70" />
@@ -225,7 +206,6 @@ onMounted(refresh)
         </el-table-column>
       </el-table>
     </el-card>
-
     <el-dialog v-model="dialogOpen" :title="dialogTitle" width="760px" append-to-body align-center>
       <el-form label-width="90px">
         <el-form-item label="编码">
@@ -262,7 +242,6 @@ onMounted(refresh)
     </el-dialog>
   </div>
 </template>
-
 <style scoped lang="scss">
 .toolbar {
   display: flex;
@@ -270,20 +249,17 @@ onMounted(refresh)
   justify-content: space-between;
   margin-bottom: 12px;
 }
-
 .code-tag {
   background: rgba(15, 23, 42, 0.06);
   border-color: transparent;
   color: #0f172a;
 }
-
 .perm-tag {
   margin-right: 6px;
   margin-bottom: 6px;
   border-color: transparent;
   background: rgba(59, 130, 246, 0.12);
 }
-
 .perm-box {
   max-height: 360px;
   overflow: auto;
@@ -291,7 +267,6 @@ onMounted(refresh)
   border-radius: 10px;
   padding: 12px;
 }
-
 .perm-group {
   &__title {
     font-weight: 600;
@@ -302,4 +277,3 @@ onMounted(refresh)
   }
 }
 </style>
-

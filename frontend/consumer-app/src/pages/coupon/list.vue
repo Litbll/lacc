@@ -1,8 +1,6 @@
 <template>
   <view class="coupon-page">
     <view class="nav-space" :style="{ height: statusBarHeight + 'px' }"></view>
-
-    <!-- Header Glass Tabs -->
     <view class="header-glass">
       <view class="main-tabs">
         <view class="tab" :class="{ active: tab === 'available' }" @tap="switchMain('available')">
@@ -15,7 +13,6 @@
         </view>
       </view>
     </view>
-
     <scroll-view 
       scroll-y 
       class="coupon-scroll" 
@@ -24,7 +21,6 @@
       @refresherrefresh="onRefresh"
       show-scrollbar="false"
     >
-      <!-- Sub-tabs for "Mine" -->
       <view class="sub-tabs-row" v-if="tab === 'mine'">
         <view 
           v-for="s in ['unused', 'used', 'expired']" 
@@ -36,7 +32,6 @@
           <text>{{ subTabText(s) }}</text>
         </view>
       </view>
-
       <view class="list-wrap">
         <view v-if="tab === 'available'">
           <view v-for="c in available" :key="c.id" class="ticket-glass-card claimable">
@@ -61,7 +56,6 @@
             </view>
           </view>
         </view>
-
         <view v-if="tab === 'mine'">
           <view v-for="c in mine" :key="c.id" class="ticket-glass-card" :class="mineStatus">
             <view class="ticket-left">
@@ -88,77 +82,62 @@
             </view>
           </view>
         </view>
-
-        <!-- Empty State -->
         <view class="empty-glass" v-if="isEmpty">
           <text class="e-icon">🎫</text>
           <text class="e-text">暂时没有可用的优惠券</text>
         </view>
-
         <view class="bottom-spacer"></view>
       </view>
     </scroll-view>
   </view>
 </template>
-
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { request } from '../../utils/request'
-
 const tab = ref('available')
 const available = ref<any[]>([])
 const mine = ref<any[]>([])
 const mineStatus = ref('unused')
 const refreshing = ref(false)
 const statusBarHeight = ref(44)
-
 const isEmpty = computed(() => (tab.value === 'available' ? !available.value.length : !mine.value.length))
-
 onMounted(() => {
   uni.getSystemInfo({ success: (i) => { statusBarHeight.value = i.statusBarHeight || 44 } })
   load()
 })
-
 async function load() {
   if (tab.value === 'available') await loadAvailable()
   else await loadMine()
   refreshing.value = false
 }
-
 function onRefresh() {
   refreshing.value = true
   load()
 }
-
 async function loadAvailable() {
   try {
     const res: any = await request({ url: '/coupons/available' })
     available.value = res?.data || []
   } catch {}
 }
-
 async function loadMine() {
   try {
     const res: any = await request({ url: `/coupons/mine?status=${mineStatus.value}` })
     mine.value = res?.data || []
   } catch {}
 }
-
 function switchMain(t: string) {
   tab.value = t
   load()
 }
-
 function switchMine(s: string) {
   mineStatus.value = s
   loadMine()
 }
-
 function subTabText(s: string) {
   const m: any = { unused: '可使用', used: '已核销', expired: '已失效' }
   return m[s] || s
 }
-
 async function claimCoupon(templateId: number) {
   try {
     await request({ url: `/coupons/${templateId}/claim`, method: 'POST' })
@@ -167,13 +146,11 @@ async function claimCoupon(templateId: number) {
   } catch {}
 }
 </script>
-
 <style scoped>
 .coupon-page {
   min-height: 100vh;
   background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%);
 }
-
 .header-glass {
   background: rgba(255,255,255,0.5);
   backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
@@ -189,9 +166,7 @@ async function claimCoupon(templateId: number) {
   height: 6rpx; background: linear-gradient(90deg, #3b82f6, #6366f1); border-radius: 3rpx;
   box-shadow: 0 4rpx 10rpx rgba(59, 130, 246, 0.4);
 }
-
 .coupon-scroll { height: calc(100vh - 120rpx); }
-
 .sub-tabs-row { display: flex; gap: 20rpx; padding: 32rpx 32rpx 10rpx; }
 .sub-tab {
   padding: 10rpx 24rpx;
@@ -209,10 +184,7 @@ async function claimCoupon(templateId: number) {
   border-radius: 100rpx !important;
 }
 .sub-tab.active text { color: #fff; }
-
 .list-wrap { padding: 32rpx; }
-
-/* Ticket Card */
 .ticket-glass-card {
   display: flex; height: 180rpx; margin-bottom: 24rpx;
   background: rgba(255,255,255,0.55);
@@ -224,7 +196,6 @@ async function claimCoupon(templateId: number) {
   transition: all 0.2s;
 }
 .ticket-glass-card:active { transform: scale(0.98); }
-
 .ticket-left {
   width: 200rpx; background: rgba(59, 130, 246, 0.82);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -234,7 +205,6 @@ async function claimCoupon(templateId: number) {
 .price-wrap .sym { font-size: 24rpx; font-weight: 800; }
 .price-wrap .val { font-size: 56rpx; font-weight: 900; }
 .min-spend { font-size: 18rpx; font-weight: 700; opacity: 0.8; margin-top: 4rpx; }
-
 .ticket-divider {
   width: 40rpx; position: relative;
   background: rgba(255,255,255,0.55);
@@ -248,12 +218,10 @@ async function claimCoupon(templateId: number) {
 .hole.top { top: -15rpx; box-shadow: inset 0 -4rpx 4rpx rgba(100,120,160,0.04); }
 .hole.bottom { bottom: -15rpx; box-shadow: inset 0 4rpx 4rpx rgba(100,120,160,0.04); }
 .dot-line { border-left: 2rpx dashed rgba(200,210,230,0.4); height: 70%; }
-
 .ticket-right { flex: 1; padding: 20rpx 32rpx; display: flex; justify-content: space-between; align-items: center; }
 .name-sect { flex: 1; }
 .c-name { font-size: 28rpx; font-weight: 800; color: #1e293b; display: block; }
 .c-time { font-size: 20rpx; color: #94a3b8; margin-top: 8rpx; display: block; font-weight: 600; }
-
 .c-btn {
   padding: 12rpx 24rpx;
   background: rgba(239,246,255,0.6);
@@ -264,19 +232,13 @@ async function claimCoupon(templateId: number) {
   transition: all 0.2s;
 }
 .c-btn:active { box-shadow: 0 0 16rpx rgba(59, 130, 246, 0.3); }
-
-/* States */
 .ticket-glass-card.used, .ticket-glass-card.expired { opacity: 0.5; filter: grayscale(1); }
 .ticket-glass-card.used .ticket-left, .ticket-glass-card.expired .ticket-left { background: #94a3b8; }
-
 .v-status { position: relative; }
 .status-stamp { width: 80rpx; height: 80rpx; opacity: 0.1; position: absolute; right: -10rpx; top: -40rpx; }
 .status-txt { font-size: 20rpx; color: #cbd5e1; font-weight: 800; border: 2rpx solid #cbd5e1; padding: 4rpx 12rpx; border-radius: 8rpx; transform: rotate(-15deg); display: block; }
-
-/* Empty */
 .empty-glass { padding-top: 200rpx; display: flex; flex-direction: column; align-items: center; }
 .e-icon { font-size: 100rpx; opacity: 0.1; }
 .e-text { font-size: 24rpx; color: #94a3b8; margin-top: 20rpx; font-weight: 600; }
-
 .bottom-spacer { height: 100rpx; }
 </style>

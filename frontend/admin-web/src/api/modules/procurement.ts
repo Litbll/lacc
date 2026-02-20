@@ -10,7 +10,6 @@ import type {
   ProcurementReceipt,
   ProcurementRequest,
 } from '@/api/types'
-
 export type CategoryRuleUpdate = { threshold: number; manager_id?: number | null }
 export type CategoryStaffUpdate = { admin_ids: number[] }
 export type AlertToRequest = { quantity: number; remark?: string }
@@ -23,7 +22,6 @@ export type ReceiptCreate = {
   delivery_point_id?: number | null
   items: Array<{ product_id: number; actual_qty: number }>
 }
-
 export const procurementApi = {
   async listStaffOptions(): Promise<EmployeeOption[]> {
     const resp = await http.get<ApiEnvelope<EmployeeOption[]>>('/api/v1/admin/procurement/staff-options')

@@ -2,23 +2,19 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as Icons from '@element-plus/icons-vue'
-
 import { systemApi } from '@/api/modules/system'
 import type { ConsumerUser } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
-
 const loading = ref(false)
 const rows = ref<ConsumerUser[]>([])
 const filters = reactive({ search: '' })
 const { can } = usePermissions()
 const canManage = computed(() => can('system:consumer:manage'))
-
 const filtered = computed(() => {
   const s = filters.search.trim()
   if (!s) return rows.value
   return rows.value.filter((r) => r.name.includes(s) || r.phone.includes(s) || (r.email || '').includes(s))
 })
-
 async function refresh() {
   if (!canManage.value) {
     rows.value = []
@@ -31,7 +27,6 @@ async function refresh() {
     loading.value = false
   }
 }
-
 async function toggleActive(row: ConsumerUser) {
   if (!canManage.value) {
     ElMessage.warning('当前账号没有消费者管理权限')
@@ -44,7 +39,6 @@ async function toggleActive(row: ConsumerUser) {
     ElMessage.error(e?.response?.data?.detail || '操作失败')
   }
 }
-
 async function resetPassword(row: ConsumerUser) {
   if (!canManage.value) {
     ElMessage.warning('当前账号没有消费者管理权限')
@@ -61,13 +55,10 @@ async function resetPassword(row: ConsumerUser) {
     await systemApi.resetConsumerPassword(row.id, value)
     ElMessage.success('密码已重置')
   } catch {
-    
   }
 }
-
 onMounted(refresh)
 </script>
-
 <template>
   <div class="page">
     <div class="toolbar">
@@ -78,7 +69,6 @@ onMounted(refresh)
         <el-button :icon="Icons.Refresh" @click="refresh">刷新</el-button>
       </div>
     </div>
-
     <el-card shadow="never">
       <el-table :data="filtered" v-loading="loading" stripe>
         <el-table-column prop="id" label="ID" width="70" />
@@ -109,7 +99,6 @@ onMounted(refresh)
     </el-card>
   </div>
 </template>
-
 <style scoped lang="scss">
 .toolbar {
   display: flex;

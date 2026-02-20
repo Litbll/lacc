@@ -1,6 +1,5 @@
 <template>
   <view class="tracking-page page-container">
-    <!-- Status Header -->
     <view class="track-status card">
       <view class="flex-between items-center">
         <view>
@@ -13,8 +12,6 @@
         </view>
       </view>
     </view>
-
-    <!-- Real-time Data Panel -->
     <view class="card">
       <text class="text-bold mb-md" style="display:block;">📊 实时数据</text>
       <view class="data-grid">
@@ -39,15 +36,11 @@
           <text class="data-label">电量</text>
         </view>
       </view>
-
-      <!-- Temperature indicator -->
       <view class="temp-bar mt-md" v-if="tracking.temperature_c != null">
         <view class="temp-fill" :style="{ width: tempPercent + '%' }" :class="tempAnomaly ? 'temp-danger' : 'temp-normal'"></view>
         <text class="temp-text text-sm">{{ tempAnomaly ? '⚠️ 温度异常' : '✅ 温度正常' }}</text>
       </view>
     </view>
-
-    <!-- Timeline -->
     <view class="card">
       <text class="text-bold mb-md" style="display:block;">📜 配送时间线</text>
       <view v-for="(event, index) in timeline" :key="index" class="timeline-item">
@@ -61,35 +54,27 @@
     </view>
   </view>
 </template>
-
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { request } from '../../utils/request'
-
 const orderId = ref(0)
 const tracking = ref<any>({})
 let pollTimer: any = null
-
 const statusText = computed(() => {
   if (tracking.value.status === 'dispatched') return '正在配送中'
   if (tracking.value.status === 'delivered') return '已送达'
   return '准备中'
 })
-
 const tempAnomaly = computed(() => {
   const t = tracking.value.temperature_c
   if (t == null) return false
-  // Simple check: if temp > 10 or < -25, consider anomaly
   return t > 10 || t < -25
 })
-
 const tempPercent = computed(() => {
   const t = tracking.value.temperature_c || 0
-  // Map -25~15 range to 0~100%
   return Math.min(100, Math.max(0, ((t + 25) / 40) * 100))
 })
-
 const timeline = computed(() => {
   const events: any[] = []
   const d = tracking.value
@@ -103,30 +88,24 @@ const timeline = computed(() => {
   }
   return events.reverse()
 })
-
 onLoad((query: any) => {
   orderId.value = Number(query?.id || 0)
   loadTracking()
   pollTimer = setInterval(loadTracking, 3000)
 })
-
 onUnmounted(() => { if (pollTimer) clearInterval(pollTimer) })
-
 async function loadTracking() {
   try {
     const res: any = await request({ url: `/orders/${orderId.value}/tracking`, showError: false })
     if (res?.data) tracking.value = res.data
   } catch {}
 }
-
 function formatTime(d: string) { return d ? d.substring(11, 16) : '' }
 </script>
-
 <style scoped>
 .tracking-page {
   background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%);
 }
-
 .eta-badge {
   display: flex; flex-direction: column; align-items: center;
   background: rgba(59, 130, 246, 0.75); color: #fff;
@@ -137,7 +116,6 @@ function formatTime(d: string) { return d ? d.substring(11, 16) : '' }
 }
 .eta-value { font-size: 36rpx; font-weight: 700; line-height: 1; }
 .eta-label { font-size: 18rpx; margin-top: 4rpx; }
-
 .data-grid { display: flex; flex-wrap: wrap; }
 .data-item {
   width: 50%; display: flex; flex-direction: column;
@@ -146,7 +124,6 @@ function formatTime(d: string) { return d ? d.substring(11, 16) : '' }
 .data-icon { font-size: 32rpx; margin-bottom: 4rpx; }
 .data-value { font-size: 36rpx; font-weight: 700; color: #3b82f6; }
 .data-label { font-size: 22rpx; color: #94a3b8; margin-top: 2rpx; }
-
 .temp-bar {
   height: 16rpx;
   background: rgba(241,245,249,0.5);
@@ -158,8 +135,6 @@ function formatTime(d: string) { return d ? d.substring(11, 16) : '' }
 .temp-normal { background: linear-gradient(90deg, #52C41A, #73D13D); box-shadow: 0 0 12rpx rgba(82, 196, 26, 0.3); }
 .temp-danger { background: linear-gradient(90deg, #FF4D4F, #FF7875); box-shadow: 0 0 12rpx rgba(255, 77, 79, 0.3); }
 .temp-text { display: block; margin-top: 6rpx; }
-
-/* Timeline */
 .timeline-item { display: flex; position: relative; padding-left: 40rpx; margin-bottom: 24rpx; }
 .timeline-item:last-child { margin-bottom: 0; }
 .timeline-dot {

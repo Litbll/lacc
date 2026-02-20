@@ -1,6 +1,5 @@
 import { http } from '@/api/http'
 import type { ApiEnvelope, Drone, DroneTelemetry } from '@/api/types'
-
 export type DroneCreate = {
   drone_code: string
   sn_code: string
@@ -12,7 +11,6 @@ export type DroneCreate = {
   altitude_m?: number | null
   speed_mps?: number | null
 }
-
 export const dronesApi = {
   async list(): Promise<Drone[]> {
     const resp = await http.get<ApiEnvelope<Drone[]>>('/api/v1/drones')

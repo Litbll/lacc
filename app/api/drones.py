@@ -1,20 +1,15 @@
 from datetime import datetime
-
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import desc, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
-
 from app.db.session import get_db
 from app.db.tables import drone_telemetry, drones, orders
 from app.schemas.drone import DroneCreate, DroneUpdate, TelemetryCreate, ManualDispatch
 from app.core.rbac import require_permissions
 from app.services.cold_chain_service import check_temperature
 from app.realtime.manager import drone_hub, order_hub
-
 router = APIRouter(prefix="/drones")
-
-
 @router.get("")
 async def list_drones(
     conn: AsyncConnection = Depends(get_db),
@@ -22,7 +17,6 @@ async def list_drones(
 ) -> dict:
     result = await conn.execute(select(drones))
     return {"ok": True, "data": jsonable_encoder(result.mappings().all())}
-
 @router.post("")
 async def create_drone(
     payload: DroneCreate,
@@ -41,8 +35,6 @@ async def create_drone(
     drone_id = int(result.lastrowid)
     row = (await conn.execute(select(drones).where(drones.c.id == drone_id))).mappings().first()
     return {"ok": True, "data": jsonable_encoder(row)}
-
-
 @router.get("/{drone_id}")
 async def get_drone(
     drone_id: int,
@@ -54,8 +46,6 @@ async def get_drone(
     if not drone:
         raise HTTPException(status_code=404, detail="Drone not found")
     return {"ok": True, "data": jsonable_encoder(drone)}
-
-
 @router.patch("/{drone_id}")
 async def update_drone(
     drone_id: int,
@@ -66,14 +56,11 @@ async def update_drone(
     result = await conn.execute(select(drones.c.id).where(drones.c.id == drone_id))
     if not result.first():
         raise HTTPException(status_code=404, detail="Drone not found")
-
     values = payload.model_dump(exclude_none=True)
     values["last_seen_at"] = datetime.utcnow()
     await conn.execute(update(drones).where(drones.c.id == drone_id).values(**values))
     result = await conn.execute(select(drones).where(drones.c.id == drone_id))
     return {"ok": True, "data": jsonable_encoder(result.mappings().first())}
-
-
 @router.post("/{drone_id}/telemetry")
 async def add_telemetry(
     drone_id: int, payload: TelemetryCreate, conn: AsyncConnection = Depends(get_db)
@@ -82,7 +69,6 @@ async def add_telemetry(
     drone = result.mappings().first()
     if not drone:
         raise HTTPException(status_code=404, detail="Drone not found")
-
     telemetry_payload = {
         "drone_id": drone_id,
         "order_id": payload.order_id,
@@ -97,7 +83,6 @@ async def add_telemetry(
     }
     result = await conn.execute(insert(drone_telemetry).values(**telemetry_payload))
     telemetry_payload["id"] = result.lastrowid
-
     drone_update = {
         "lat": payload.lat,
         "lng": payload.lng,
@@ -109,7 +94,6 @@ async def add_telemetry(
     if payload.order_id:
         drone_update["status"] = "in_flight"
     await conn.execute(update(drones).where(drones.c.id == drone_id).values(**drone_update))
-
     await drone_hub.broadcast(
         "fleet",
         {
@@ -118,7 +102,6 @@ async def add_telemetry(
             "payload": jsonable_encoder(telemetry_payload),
         },
     )
-
     if payload.order_id:
         order_result = await conn.execute(select(orders).where(orders.c.id == payload.order_id))
         order = order_result.mappings().first()
@@ -136,10 +119,7 @@ async def add_telemetry(
                 "alert": jsonable_encoder(alert) if alert else None,
             },
         )
-
     return {"ok": True, "data": jsonable_encoder(telemetry_payload)}
-
-
 @router.get("/{drone_id}/telemetry")
 async def list_telemetry(
     drone_id: int,
@@ -153,8 +133,6 @@ async def list_telemetry(
         .limit(50)
     )
     return {"ok": True, "data": jsonable_encoder(result.mappings().all())}
-
-
 @router.post("/{drone_id}/manual-dispatch")
 async def manual_dispatch(
     drone_id: int,
@@ -162,19 +140,15 @@ async def manual_dispatch(
     conn: AsyncConnection = Depends(get_db),
     _ctx=Depends(require_permissions(["drone:update"])),
 ) -> dict:
-    # 1. Verify drone exists
     result = await conn.execute(select(drones).where(drones.c.id == drone_id))
     drone = result.mappings().first()
     if not drone:
         raise HTTPException(status_code=404, detail="Drone not found")
-
-    # 2. Create a "Manual Mission" order
     now = datetime.utcnow()
     order_no = f"MANUAL_{drone_id}_{int(now.timestamp())}"
-
     manual_order = {
         "order_no": order_no,
-        "user_id": 1,  # System/Admin user
+        "user_id": 1,  
         "drone_id": drone_id,
         "status": "dispatched",
         "cold_chain_type": "none",
@@ -192,11 +166,8 @@ async def manual_dispatch(
         "created_at": now,
         "updated_at": now,
     }
-
     order_res = await conn.execute(insert(orders).values(**manual_order))
     order_id = int(order_res.lastrowid)
-
-    # 3. Create route
     from app.services.route_service import upsert_route
     route_data = await upsert_route(
         conn,
@@ -208,8 +179,6 @@ async def manual_dispatch(
         dest_lng=payload.lng,
         cold_chain_type="none"
     )
-
-    # 4. Update drone
     update_vals = {
         "status": "in_flight",
         "updated_at": now
@@ -218,10 +187,7 @@ async def manual_dispatch(
         update_vals["altitude_m"] = payload.altitude_m
     if payload.speed_mps is not None:
         update_vals["speed_mps"] = payload.speed_mps
-
     await conn.execute(update(drones).where(drones.c.id == drone_id).values(**update_vals))
-
-    # 5. Broadcast via WebSocket
     await order_hub.broadcast(
         "orders",
         {
@@ -229,7 +195,6 @@ async def manual_dispatch(
             "summary": f"无人机 {drone['drone_code']} 已手动指派至目标坐标 ({payload.lat}, {payload.lng})"
         }
     )
-
     return {
         "ok": True,
         "data": {

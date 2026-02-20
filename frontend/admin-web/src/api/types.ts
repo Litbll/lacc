@@ -1,5 +1,4 @@
 export type ApiEnvelope<T> = { ok: boolean; data: T }
-
 export type AdminAccount = {
   id: number
   username: string
@@ -12,7 +11,6 @@ export type AdminAccount = {
   created_at: string
   updated_at: string
 }
-
 export type Department = {
   id: number
   name: string
@@ -20,7 +18,6 @@ export type Department = {
   created_at: string
   updated_at: string
 }
-
 export type Role = {
   id: number
   code: string
@@ -32,21 +29,18 @@ export type Role = {
   updated_at: string
   permission_codes?: string[]
 }
-
 export type Employee = AdminAccount & {
   department?: { id: number; name: string } | null
   roles?: Array<{ id: number; code: string; name: string }>
   department_id?: number | null
   supervisor_id?: number | null
 }
-
 export type EmployeeOption = {
   id: number
   username: string
   display_name: string
   department_id: number | null
 }
-
 export type ConsumerUser = {
   id: number
   name: string
@@ -56,18 +50,15 @@ export type ConsumerUser = {
   created_at: string
   updated_at: string
 }
-
 export type LoginRequest = {
   username: string
   password: string
 }
-
 export type LoginResponse = {
   access_token: string
   token_type: 'bearer'
   account: AdminAccount
 }
-
 export type Product = {
   id: number
   name: string
@@ -83,7 +74,6 @@ export type Product = {
   created_at: string
   updated_at: string
 }
-
 export type ProductCategory = {
   id: number
   code: string
@@ -94,7 +84,6 @@ export type ProductCategory = {
   created_at: string
   updated_at: string
 }
-
 export type OrderItem = {
   id: number
   order_id: number
@@ -107,7 +96,6 @@ export type OrderItem = {
   created_at: string
   updated_at: string
 }
-
 export type Order = {
   id: number
   order_no: string
@@ -129,9 +117,7 @@ export type Order = {
   created_at: string
   updated_at: string
 }
-
 export type OrderDetail = Order & { items: OrderItem[] }
-
 export type Drone = {
   id: number
   drone_code: string
@@ -147,7 +133,6 @@ export type Drone = {
   created_at: string
   updated_at: string
 }
-
 export type DroneTelemetry = {
   id: number
   drone_id: number
@@ -161,7 +146,6 @@ export type DroneTelemetry = {
   humidity_pct: number
   recorded_at: string
 }
-
 export type ColdChainAlert = {
   id: number
   order_id: number
@@ -172,7 +156,6 @@ export type ColdChainAlert = {
   acknowledged: boolean
   created_at: string
 }
-
 export type DashboardMetrics = {
   drones_total: number
   drones_in_flight: number
@@ -197,7 +180,6 @@ export type DashboardMetrics = {
     order_heat_points?: Array<{ lat: number; lng: number }>
   }
 }
-
 export type DeliveryPoint = {
   id: number
   name: string
@@ -211,12 +193,10 @@ export type DeliveryPoint = {
   created_at: string
   updated_at: string
 }
-
 export type DeliveryPointOption = {
   id: number
   name: string
 }
-
 export type DeliveryPointInventoryRow = {
   id: number
   delivery_point_id: number
@@ -226,7 +206,6 @@ export type DeliveryPointInventoryRow = {
   product_name: string
   product_category: string
 }
-
 export type InventoryFlow = {
   id: number
   delivery_point_id: number
@@ -237,7 +216,6 @@ export type InventoryFlow = {
   remarks: string | null
   created_at: string
 }
-
 export type ProcurementCategoryRule = {
   code: string
   name: string
@@ -246,12 +224,10 @@ export type ProcurementCategoryRule = {
   manager_name: string | null
   staff: Array<{ id: number; display_name: string }>
 }
-
 export type ProcurementCategoryOption = {
   code: string
   name: string
 }
-
 export type ProcurementAlert = {
   id: number
   category_code: string
@@ -266,13 +242,11 @@ export type ProcurementAlert = {
   manager?: { id: number; display_name: string } | null
   staff?: Array<{ id: number; display_name: string }>
 }
-
 export type ProcurementRequestItem = {
   product_id: number
   product_name: string
   quantity: number
 }
-
 export type ProcurementRequest = {
   id: number
   request_no: string
@@ -284,7 +258,6 @@ export type ProcurementRequest = {
   updated_at: string
   items: ProcurementRequestItem[]
 }
-
 export type ProcurementOrder = {
   id: number
   order_no: string
@@ -297,14 +270,12 @@ export type ProcurementOrder = {
   updated_at: string
   items: ProcurementRequestItem[]
 }
-
 export type ProcurementReceiptItem = {
   product_id: number
   product_name: string
   expected_qty: number
   actual_qty: number
 }
-
 export type ProcurementReceipt = {
   id: number
   order_id: number
@@ -319,7 +290,6 @@ export type ProcurementReceipt = {
   updated_at: string
   items: ProcurementReceiptItem[]
 }
-
 export type MarketingCampaign = {
   id: number
   name: string
@@ -330,7 +300,6 @@ export type MarketingCampaign = {
   created_at: string
   updated_at: string
 }
-
 export type CouponTemplate = {
   id: number
   code: string
@@ -350,7 +319,6 @@ export type CouponTemplate = {
   created_at: string
   updated_at: string
 }
-
 export type CouponIssue = {
   id: number
   template_id: number
@@ -359,7 +327,6 @@ export type CouponIssue = {
   issued_at: string | null
   expires_at: string | null
 }
-
 export type FeedbackItem = {
   id: number
   order_id: number
@@ -372,7 +339,6 @@ export type FeedbackItem = {
   is_public?: boolean
   products?: Array<{ id: number; name: string }>
 }
-
 export type Payment = {
   id: number
   order_id: number
@@ -383,7 +349,6 @@ export type Payment = {
   created_at: string
   updated_at: string
 }
-
 export type MembershipTier = {
   id: number
   code: string
@@ -393,7 +358,6 @@ export type MembershipTier = {
   created_at: string
   updated_at: string
 }
-
 export type FinanceEntry = {
   id: number
   entry_type: string
@@ -406,13 +370,11 @@ export type FinanceEntry = {
   created_at: string
   updated_at: string
 }
-
 export type FinanceSummary = {
   range: { start: string; end: string }
   totals: { income: number; cost: number; adjustment: number; profit: number }
   daily: Array<{ date: string; income: number; cost: number; adjustment: number; profit: number }>
 }
-
 export type FinanceReconciliation = {
   id: number
   period_start: string
@@ -430,13 +392,11 @@ export type FinanceReconciliation = {
   created_at: string
   updated_at: string
 }
-
 export type DictOption = {
   value: string
   label: string
   tag?: 'success' | 'warning' | 'info' | 'danger'
 }
-
 export type AdminDicts = {
   common_all: DictOption
   order_status: DictOption[]

@@ -1,13 +1,8 @@
 from __future__ import annotations
-
 from datetime import datetime
-
 from sqlalchemy import select, update, insert
 from sqlalchemy.ext.asyncio import AsyncConnection
-
 from app.db.tables import procurement_alerts, procurement_category_rules, products
-
-
 async def sync_procurement_alert(
     conn: AsyncConnection,
     *,
@@ -20,7 +15,6 @@ async def sync_procurement_alert(
     if not product_row:
         return
     category_code = str(product_row[0])
-
     rule = (
         await conn.execute(
             select(procurement_category_rules).where(procurement_category_rules.c.category_code == category_code)
@@ -31,7 +25,6 @@ async def sync_procurement_alert(
     threshold = int(rule.get("threshold") or 0)
     if threshold <= 0:
         return
-
     now = datetime.utcnow()
     alert_row = (
         await conn.execute(
@@ -44,7 +37,6 @@ async def sync_procurement_alert(
             .limit(1)
         )
     ).mappings().first()
-
     if current_stock < threshold:
         if alert_row:
             await conn.execute(

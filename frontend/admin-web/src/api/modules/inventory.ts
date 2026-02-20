@@ -1,6 +1,5 @@
 import { http } from '@/api/http'
 import type { ApiEnvelope, DeliveryPointInventoryRow, InventoryFlow } from '@/api/types'
-
 export type InventoryAdjustRequest = {
   delivery_point_id: number
   product_id: number
@@ -8,7 +7,6 @@ export type InventoryAdjustRequest = {
   quantity: number
   remarks?: string
 }
-
 export type ProductInventorySummary = {
   product: { id: number; name: string }
   total_on_hand: number
@@ -20,7 +18,6 @@ export type ProductInventorySummary = {
     reserved: number
   }>
 }
-
 export const inventoryApi = {
   async listPointInventory(delivery_point_id: number): Promise<DeliveryPointInventoryRow[]> {
     const resp = await http.get<ApiEnvelope<DeliveryPointInventoryRow[]>>(`/api/v1/inventory/point/${delivery_point_id}`)
@@ -44,4 +41,3 @@ export const inventoryApi = {
     return resp.data.data
   },
 }
-

@@ -1,13 +1,10 @@
 from __future__ import annotations
-
 import asyncio
 import random
 from datetime import datetime, timedelta
-
 from sqlalchemy import desc, insert, select, update
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy.ext.asyncio import AsyncConnection
-
 from app.core.config import settings
 from app.db.session import engine
 from app.db.tables import (
@@ -24,8 +21,6 @@ from app.services.cold_chain_service import check_temperature
 from app.services.dispatch_service import auto_dispatch_ready_orders
 from app.services.inventory_service import confirm_out_for_order
 from app.utils.geo import estimate_eta_minutes, haversine_m
-
-
 def _random_env(cold_chain_type: str) -> tuple[float, int]:
     if cold_chain_type in {"frozen"}:
         temp = random.uniform(-8.0, -2.0)
@@ -35,8 +30,6 @@ def _random_env(cold_chain_type: str) -> tuple[float, int]:
         temp = random.uniform(6.0, 12.0)
     humidity = int(random.uniform(45.0, 75.0))
     return float(f"{temp:.2f}"), humidity
-
-
 def _nearest_index(points: list[tuple[float, float]], current: tuple[float, float]) -> int:
     if not points:
         return 0
@@ -48,8 +41,6 @@ def _nearest_index(points: list[tuple[float, float]], current: tuple[float, floa
             min_dist = dist
             min_idx = idx
     return min_idx
-
-
 def _move_along_path(points: list[tuple[float, float]], step_m: float) -> tuple[tuple[float, float], bool]:
     if len(points) <= 1:
         return points[-1], True
@@ -69,8 +60,6 @@ def _move_along_path(points: list[tuple[float, float]], step_m: float) -> tuple[
         remaining -= seg_dist
         current = target
     return current, True
-
-
 def _remaining_distance(points: list[tuple[float, float]]) -> float:
     if len(points) <= 1:
         return 0.0
@@ -78,8 +67,6 @@ def _remaining_distance(points: list[tuple[float, float]]) -> float:
     for idx in range(1, len(points)):
         total += haversine_m(points[idx - 1][0], points[idx - 1][1], points[idx][0], points[idx][1])
     return total
-
-
 async def _complete_delivery(conn: AsyncConnection, order: dict, drone_id: int) -> None:
     now = datetime.utcnow()
     items_result = await conn.execute(
@@ -96,7 +83,6 @@ async def _complete_delivery(conn: AsyncConnection, order: dict, drone_id: int) 
             )
         except Exception:
             pass
-
         for it in items:
             line_total = float(it["quantity"]) * float(
                 (
@@ -112,7 +98,6 @@ async def _complete_delivery(conn: AsyncConnection, order: dict, drone_id: int) 
                     sales_amount=products.c.sales_amount + line_total,
                 )
             )
-
     await conn.execute(
         update(orders)
         .where(orders.c.id == order["id"])
@@ -133,7 +118,6 @@ async def _complete_delivery(conn: AsyncConnection, order: dict, drone_id: int) 
         .where(routes.c.order_id == order["id"])
         .values(status="completed", updated_at=now)
     )
-
     await order_hub.broadcast(
         str(order["id"]),
         {
@@ -147,8 +131,6 @@ async def _complete_delivery(conn: AsyncConnection, order: dict, drone_id: int) 
         "orders",
         {"type": "order_event", "summary": f"Order {order['order_no']} status: delivered"},
     )
-
-
 async def simulate_flights_once(conn: AsyncConnection) -> int:
     result = await conn.execute(
         select(
@@ -167,7 +149,6 @@ async def simulate_flights_once(conn: AsyncConnection) -> int:
     active_orders = [dict(r) for r in result.mappings().all()]
     if not active_orders:
         return 0
-
     moved = 0
     step_seconds = max(1, int(settings.flight_simulation_interval_sec))
     for order in active_orders:
@@ -185,7 +166,6 @@ async def simulate_flights_once(conn: AsyncConnection) -> int:
         if not pts_rows:
             continue
         route_pts = [(float(p["lat"]), float(p["lng"])) for p in pts_rows]
-
         telemetry_result = await conn.execute(
             select(drone_telemetry)
             .where(drone_telemetry.c.order_id == order["id"])
@@ -193,31 +173,25 @@ async def simulate_flights_once(conn: AsyncConnection) -> int:
             .limit(1)
         )
         last_telemetry = telemetry_result.mappings().first()
-
         if last_telemetry:
             current = (float(last_telemetry["lat"]), float(last_telemetry["lng"]))
         else:
             current = route_pts[0]
-
         drone_result = await conn.execute(select(drones).where(drones.c.id == drone_id))
         drone = drone_result.mappings().first()
         if not drone:
             continue
-
         speed_mps = float(drone.get("speed_mps") or settings.flight_simulation_speed_mps or 12.0)
         step_m = speed_mps * step_seconds
         idx = _nearest_index(route_pts, current)
         remaining_path = [current] + route_pts[idx:]
         next_pos, reached_end = _move_along_path(remaining_path, step_m)
-
         remaining_after = [next_pos] + route_pts[idx + 1 :]
         remaining_distance_m = _remaining_distance(remaining_after)
         eta_minutes = estimate_eta_minutes(remaining_distance_m, speed_mps)
-
         battery_now = int(drone.get("battery_pct") or 100)
         battery_drop = max(1, int(step_m / 3000))
         battery_next = max(0, battery_now - battery_drop)
-
         temp_c, humidity_pct = _random_env(str(order.get("cold_chain_type") or ""))
         telemetry_payload = {
             "drone_id": drone_id,
@@ -233,7 +207,6 @@ async def simulate_flights_once(conn: AsyncConnection) -> int:
         }
         res = await conn.execute(insert(drone_telemetry).values(**telemetry_payload))
         telemetry_payload["id"] = res.lastrowid
-
         await conn.execute(
             update(drones)
             .where(drones.c.id == drone_id)
@@ -247,30 +220,25 @@ async def simulate_flights_once(conn: AsyncConnection) -> int:
                 last_seen_at=telemetry_payload["recorded_at"],
             )
         )
-
         if order["status"] == "dispatched":
             await conn.execute(
                 update(orders)
                 .where(orders.c.id == order["id"])
                 .values(status="in_transit", updated_at=datetime.utcnow())
             )
-
         await conn.execute(
             update(orders)
             .where(orders.c.id == order["id"])
             .values(eta_at=datetime.utcnow() + timedelta(minutes=int(eta_minutes)))
         )
-
         alert = await check_temperature(
             conn,
             int(order["id"]),
             str(order.get("cold_chain_type") or ""),
             float(temp_c),
         )
-
         telemetry_json = jsonable_encoder(telemetry_payload)
         alert_json = jsonable_encoder(alert) if alert else None
-
         await drone_hub.broadcast(
             "fleet",
             {"type": "telemetry", "drone_id": drone_id, "payload": telemetry_json},
@@ -279,15 +247,10 @@ async def simulate_flights_once(conn: AsyncConnection) -> int:
             str(order["id"]),
             {"type": "tracking_update", "order_id": order["id"], "telemetry": telemetry_json, "alert": alert_json},
         )
-
         if reached_end:
             await _complete_delivery(conn, order, drone_id)
-
         moved += 1
-
     return moved
-
-
 async def _auto_dispatch_loop() -> None:
     interval = max(5, int(settings.auto_dispatch_interval_sec))
     while True:
@@ -299,8 +262,6 @@ async def _auto_dispatch_loop() -> None:
         except Exception:
             pass
         await asyncio.sleep(interval)
-
-
 async def _flight_sim_loop() -> None:
     interval = max(2, int(settings.flight_simulation_interval_sec))
     while True:
@@ -312,24 +273,19 @@ async def _flight_sim_loop() -> None:
         except Exception:
             pass
         await asyncio.sleep(interval)
-
-
 async def _expire_orders_loop() -> None:
     interval = 60
     while True:
         try:
             async with engine.begin() as conn:
-                # Find expired orders (created > 20 mins ago and still 'created')
                 threshold = datetime.utcnow() - timedelta(minutes=20)
                 expired_result = await conn.execute(
                     select(orders.c.id, orders.c.order_no)
                     .where(orders.c.status == "created", orders.c.created_at < threshold)
                 )
                 expired_orders = expired_result.mappings().all()
-
                 for order in expired_orders:
                     order_id = order["id"]
-                    # 1. Restore Stock
                     items_result = await conn.execute(
                         select(order_items.c.product_id, order_items.c.quantity)
                         .where(order_items.c.order_id == order_id)
@@ -341,42 +297,29 @@ async def _expire_orders_loop() -> None:
                             .where(products.c.id == item["product_id"])
                             .values(stock=products.c.stock + item["quantity"])
                         )
-                    
-                    # 2. Update Status
                     await conn.execute(
                         update(orders)
                         .where(orders.c.id == order_id)
                         .values(status="cancelled", updated_at=datetime.utcnow())
                     )
-
-                    # 3. Broadcast
                     await order_hub.broadcast(
                         str(order_id),
                         {"type": "status_update", "order_id": order_id, "status": "cancelled", "reason": "timeout"},
                     )
-                    # Use blocking log or print for debug if needed, but here just broadcast
                     print(f"Order {order['order_no']} expired and cancelled.")
-
         except asyncio.CancelledError:
             raise
         except Exception as e:
             print(f"Error in expire loop: {e}")
         await asyncio.sleep(interval)
-
-
 def start_background_tasks(app) -> None:
     tasks: list[asyncio.Task] = []
     if settings.auto_dispatch_enabled:
         tasks.append(asyncio.create_task(_auto_dispatch_loop()))
     if settings.flight_simulation_enabled:
         tasks.append(asyncio.create_task(_flight_sim_loop()))
-    
-    # Always run expiration loop
     tasks.append(asyncio.create_task(_expire_orders_loop()))
-    
     app.state.background_tasks = tasks
-
-
 async def stop_background_tasks(app) -> None:
     tasks: list[asyncio.Task] = getattr(app.state, "background_tasks", [])
     if not tasks:

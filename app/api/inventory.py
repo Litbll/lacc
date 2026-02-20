@@ -1,28 +1,21 @@
 from datetime import datetime
-
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, desc, select
 from sqlalchemy.ext.asyncio import AsyncConnection
-
 from app.core.rbac import require_permissions
 from app.core.security import get_current_admin
 from app.db.session import get_db
 from app.db.tables import delivery_point_inventory, delivery_points, inventory_flows, products
 from app.services.inventory_service import InventoryDelta, apply_inventory_delta
-
 router = APIRouter(prefix="/inventory", tags=["inventory"])
-
-
 class InventoryAdjustRequest(BaseModel):
     delivery_point_id: int
     product_id: int
     type: str = Field(..., description="in/out/adjust")
     quantity: int = Field(..., gt=0)
     remarks: str | None = None
-
-
 @router.get("/point/{delivery_point_id}")
 async def list_point_inventory(
     delivery_point_id: int,
@@ -47,8 +40,6 @@ async def list_point_inventory(
         .order_by(products.c.id)
     )
     return {"ok": True, "data": jsonable_encoder(result.mappings().all())}
-
-
 @router.get("/flows")
 async def list_flows(
     delivery_point_id: int | None = None,
@@ -69,8 +60,6 @@ async def list_flows(
         query = query.where(and_(*conditions))
     result = await conn.execute(query.order_by(desc(inventory_flows.c.created_at)).offset(offset).limit(limit))
     return {"ok": True, "data": jsonable_encoder(result.mappings().all())}
-
-
 @router.get("/{product_id:int}")
 async def get_product_inventory(
     product_id: int,
@@ -82,7 +71,6 @@ async def get_product_inventory(
     product = result.mappings().first()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
-
     result = await conn.execute(
         select(
             delivery_point_inventory.c.delivery_point_id,
@@ -112,8 +100,6 @@ async def get_product_inventory(
             }
         ),
     }
-
-
 @router.post("/adjust")
 async def adjust_inventory(
     payload: InventoryAdjustRequest,
@@ -124,10 +110,8 @@ async def adjust_inventory(
     result = await conn.execute(select(products.c.id).where(products.c.id == payload.product_id))
     if not result.first():
         raise HTTPException(status_code=404, detail="Product not found")
-
     if payload.type not in {"in", "out", "adjust"}:
         raise HTTPException(status_code=422, detail="Invalid type")
-
     if payload.type == "in":
         delta = InventoryDelta(on_hand_delta=payload.quantity, reserved_delta=0)
         flow_type = "in"
@@ -137,7 +121,6 @@ async def adjust_inventory(
     else:
         delta = InventoryDelta(on_hand_delta=payload.quantity, reserved_delta=0)
         flow_type = "adjust"
-
     try:
         flow = await apply_inventory_delta(
             conn,
@@ -152,6 +135,5 @@ async def adjust_inventory(
         if str(e) in {"insufficient_inventory", "reserved_exceeds_on_hand"}:
             raise HTTPException(status_code=409, detail=str(e))
         raise
-
     flow["at"] = datetime.utcnow()
     return {"ok": True, "data": jsonable_encoder(flow)}

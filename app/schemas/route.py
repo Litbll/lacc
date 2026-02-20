@@ -1,17 +1,11 @@
 from datetime import datetime
-
 from pydantic import BaseModel
-
-
 class RoutePointOut(BaseModel):
     seq: int
     lat: float
     lng: float
-
     class Config:
         from_attributes = True
-
-
 class RouteOut(BaseModel):
     id: int
     order_id: int
@@ -21,6 +15,5 @@ class RouteOut(BaseModel):
     eta_minutes: int
     created_at: datetime
     points: list[RoutePointOut]
-
     class Config:
         from_attributes = True

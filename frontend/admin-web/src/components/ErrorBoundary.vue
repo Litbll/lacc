@@ -2,26 +2,20 @@
 import { onErrorCaptured, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import * as Icons from '@element-plus/icons-vue'
-
 const route = useRoute()
-
 const hasError = ref(false)
 const errorMessage = ref('')
-
 function reset() {
   hasError.value = false
   errorMessage.value = ''
 }
-
 function reloadPage() {
   window.location.reload()
 }
-
 watch(
   () => route.fullPath,
   () => reset(),
 )
-
 onErrorCaptured((err) => {
   hasError.value = true
   errorMessage.value = err instanceof Error ? err.message : String(err)
@@ -29,7 +23,6 @@ onErrorCaptured((err) => {
   return false
 })
 </script>
-
 <template>
   <div class="error-boundary-root">
     <div v-if="hasError" class="error-boundary">
@@ -46,13 +39,11 @@ onErrorCaptured((err) => {
         </div>
       </el-card>
     </div>
-
     <div v-else class="error-ok">
       <slot />
     </div>
   </div>
 </template>
-
 <style scoped lang="scss">
 .error-boundary-root {
   min-height: 100%;

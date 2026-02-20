@@ -3,28 +3,22 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import { useRouter } from 'vue-router'
-
 import { deliveryPointsApi } from '@/api/modules/deliveryPoints'
 import { inventoryApi, type InventoryAdjustRequest } from '@/api/modules/inventory'
 import { productsApi } from '@/api/modules/products'
 import type { DeliveryPoint, DeliveryPointInventoryRow, InventoryFlow, Product } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
-
 const points = ref<DeliveryPoint[]>([])
 const products = ref<Product[]>([])
-
 const router = useRouter()
 const { can } = usePermissions()
 const canRead = computed(() => can('inventory:read'))
 const canAdjust = computed(() => can('inventory:adjust'))
-
 const pointId = ref<number | null>(null)
 const inventory = ref<DeliveryPointInventoryRow[]>([])
 const flows = ref<InventoryFlow[]>([])
-
 const loadingInventory = ref(false)
 const loadingFlows = ref(false)
-
 const adjustOpen = ref(false)
 const adjustForm = reactive<InventoryAdjustRequest>({
   delivery_point_id: 0,
@@ -33,7 +27,6 @@ const adjustForm = reactive<InventoryAdjustRequest>({
   quantity: 1,
   remarks: '',
 })
-
 const availableByProductId = computed(() => {
   const map = new Map<number, number>()
   for (const row of inventory.value) {
@@ -41,7 +34,6 @@ const availableByProductId = computed(() => {
   }
   return map
 })
-
 async function loadBase() {
   if (!canRead.value) return
   try {
@@ -55,7 +47,6 @@ async function loadBase() {
     ElMessage.error(e?.response?.data?.detail || '初始化失败')
   }
 }
-
 async function loadInventory() {
   if (!canRead.value) {
     inventory.value = []
@@ -74,7 +65,6 @@ async function loadInventory() {
     loadingInventory.value = false
   }
 }
-
 async function loadFlows() {
   if (!canRead.value) {
     flows.value = []
@@ -90,7 +80,6 @@ async function loadFlows() {
     loadingFlows.value = false
   }
 }
-
 watch(
   () => pointId.value,
   async () => {
@@ -98,7 +87,6 @@ watch(
     await loadFlows()
   },
 )
-
 function openAdjust(type: 'in' | 'out' | 'adjust', row?: DeliveryPointInventoryRow) {
   if (!canAdjust.value) {
     ElMessage.warning('当前账号没有库存调整权限')
@@ -120,12 +108,10 @@ function openAdjust(type: 'in' | 'out' | 'adjust', row?: DeliveryPointInventoryR
   adjustForm.product_id = row?.product_id ?? (products.value[0]?.id || 0)
   adjustOpen.value = true
 }
-
 async function refreshAll() {
   await loadInventory()
   await loadFlows()
 }
-
 function flowTagType(flowType: string): 'success' | 'warning' | 'info' | 'danger' {
   switch (flowType) {
     case 'in':
@@ -142,7 +128,6 @@ function flowTagType(flowType: string): 'success' | 'warning' | 'info' | 'danger
       return 'info'
   }
 }
-
 function flowText(flowType: string): string {
   switch (flowType) {
     case 'in':
@@ -159,7 +144,6 @@ function flowText(flowType: string): string {
       return flowType
   }
 }
-
 async function submitAdjust() {
   if (!canAdjust.value) {
     ElMessage.warning('当前账号没有库存调整权限')
@@ -183,14 +167,12 @@ async function submitAdjust() {
     ElMessage.error(e?.response?.data?.detail || '提交失败')
   }
 }
-
 onMounted(async () => {
   await loadBase()
   await loadInventory()
   await loadFlows()
 })
 </script>
-
 <template>
   <div class="grid">
     <el-card class="card">
@@ -212,7 +194,6 @@ onMounted(async () => {
           </div>
         </div>
       </template>
-
       <el-table :data="inventory" stripe v-loading="loadingInventory" class="table">
         <el-table-column prop="product_id" label="商品ID" width="90" />
         <el-table-column prop="product_name" label="商品" min-width="180" show-overflow-tooltip />
@@ -241,7 +222,6 @@ onMounted(async () => {
         </el-table-column>
       </el-table>
     </el-card>
-
     <el-card class="card">
       <template #header>
         <div class="header">
@@ -251,7 +231,6 @@ onMounted(async () => {
           </div>
         </div>
       </template>
-
       <el-table :data="flows" stripe v-loading="loadingFlows" class="table">
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column label="类型" width="110">
@@ -270,7 +249,6 @@ onMounted(async () => {
         </el-table-column>
       </el-table>
     </el-card>
-
     <el-dialog v-model="adjustOpen" title="库存调整" width="560px" append-to-body align-center>
       <el-form label-width="90px">
         <el-form-item label="配送点">
@@ -297,7 +275,6 @@ onMounted(async () => {
           <el-input v-model="adjustForm.remarks" placeholder="选填" />
         </el-form-item>
       </el-form>
-
       <template #footer>
         <el-button @click="adjustOpen = false">取消</el-button>
         <el-button type="primary" @click="submitAdjust">提交</el-button>
@@ -305,7 +282,6 @@ onMounted(async () => {
     </el-dialog>
   </div>
 </template>
-
 <style scoped lang="scss">
 .grid {
   display: grid;

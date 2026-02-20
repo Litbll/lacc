@@ -4,22 +4,18 @@ import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
 import * as Icons from '@element-plus/icons-vue'
-
 import { dictsApi } from '@/api/modules/dicts'
 import { ordersApi } from '@/api/modules/orders'
 import type { DictOption, Order } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
-
 const router = useRouter()
 const loading = ref(false)
 const rows = ref<Order[]>([])
 const { can } = usePermissions()
 const canRead = computed(() => can('order:read'))
-
 const filters = reactive({
   status: '',
 })
-
 const statusOptions = ref<DictOption[]>([])
 const statusMap = computed(() => {
   const map: Record<string, DictOption> = {}
@@ -35,11 +31,9 @@ function statusMeta(status: string): { text: string; type: 'success' | 'warning'
   }
   return { text: status, type: 'info' }
 }
-
 function money(value: number) {
   return `￥${value.toFixed(2)}`
 }
-
 async function loadDicts() {
   if (!canRead.value) return
   try {
@@ -49,7 +43,6 @@ async function loadDicts() {
     ElMessage.error(e?.response?.data?.detail || '加载状态字典失败')
   }
 }
-
 async function load() {
   if (!canRead.value) {
     rows.value = []
@@ -68,17 +61,14 @@ async function load() {
     loading.value = false
   }
 }
-
 function openDetail(row: Order) {
   router.push({ name: 'orderDetail', params: { id: String(row.id) } })
 }
-
 onMounted(() => {
   loadDicts()
   load()
 })
 </script>
-
 <template>
   <div class="page-container">
     <el-card class="premium-card">
@@ -96,7 +86,6 @@ onMounted(() => {
           </div>
         </div>
       </template>
-
       <el-table 
         :data="rows" 
         v-loading="loading" 
@@ -152,28 +141,23 @@ onMounted(() => {
     </el-card>
   </div>
 </template>
-
 <style scoped lang="scss">
 .page-container {
   animation: fadeIn 0.5s ease-out;
 }
-
 .status-select {
   width: 150px;
 }
-
 .header-actions {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-
 .card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-
 .card-header__title {
   display: flex;
   align-items: center;
@@ -181,23 +165,19 @@ onMounted(() => {
   font-weight: 700;
   font-size: 16px;
   color: var(--text-main);
-
   .el-icon {
     color: var(--primary);
   }
 }
-
 .order-no {
   font-family: monospace;
   font-weight: 600;
   color: var(--primary);
 }
-
 .price-val {
   font-weight: 700;
   color: var(--text-main);
 }
-
 .time-cell {
   display: flex;
   align-items: center;
@@ -205,32 +185,25 @@ onMounted(() => {
   color: var(--text-muted);
   font-size: 13px;
 }
-
 .status-tag {
   display: inline-flex;
   padding: 4px 12px;
   border-radius: 99px;
   font-size: 12px;
   font-weight: 700;
-  
   &.info { background: #f1f5f9; color: #64748b; }
   &.success { background: #f0fdf4; color: #10b981; }
   &.warning { background: #fffbeb; color: #f59e0b; }
   &.danger { background: #fef2f2; color: #f43f5e; }
 }
-
 .text-placeholder {
   color: #cbd5e1;
 }
-
 :deep(.custom-table) {
   --el-table-row-hover-bg-color: rgba(99, 102, 241, 0.04);
-  
   .el-table__header-wrapper th {
     font-size: 13px;
     letter-spacing: 0.5px;
   }
 }
 </style>
-
-

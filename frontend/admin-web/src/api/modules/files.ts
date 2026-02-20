@@ -1,11 +1,9 @@
 import { http } from '@/api/http'
 import type { ApiEnvelope } from '@/api/types'
-
 export type PublicImageUploadResult = {
   object_key: string
   url: string
 }
-
 export const filesApi = {
   async uploadPublicImage(file: File): Promise<PublicImageUploadResult> {
     const fd = new FormData()
@@ -16,4 +14,3 @@ export const filesApi = {
     return resp.data.data
   },
 }
-

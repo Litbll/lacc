@@ -2,26 +2,20 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as Icons from '@element-plus/icons-vue'
-
 import { financeApi, type FinanceEntryCreate, type FinanceReconciliationCreate } from '@/api/modules/finance'
 import type { FinanceEntry, FinanceReconciliation, FinanceSummary } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
-
 const { can } = usePermissions()
 const canRead = computed(() => can('finance:read'))
 const canManage = computed(() => can('finance:manage'))
-
 const summary = ref<FinanceSummary | null>(null)
 const entries = ref<FinanceEntry[]>([])
 const reconciliations = ref<FinanceReconciliation[]>([])
 const loading = reactive({ summary: false, entries: false, reconciliations: false })
-
 const dateRange = ref<[Date, Date] | null>(null)
 const entryDialogOpen = ref(false)
 const reconDialogOpen = ref(false)
-
 type EntryForm = Omit<FinanceEntryCreate, 'occurred_at'> & { occurred_at: Date | null }
-
 const entryForm = reactive<EntryForm>({
   entry_type: 'cost',
   amount: 0,
@@ -30,26 +24,21 @@ const entryForm = reactive<EntryForm>({
   source_type: '',
   source_id: null,
 })
-
 const reconRange = ref<[Date, Date] | null>(null)
 const reconNotes = ref('')
-
 const entryTypeOptions = [
   { value: 'income', label: '收入', tag: 'success' },
   { value: 'cost', label: '成本', tag: 'warning' },
   { value: 'adjustment', label: '调整', tag: 'info' },
 ]
-
 function formatDate(value?: Date | null) {
   if (!value) return undefined
   return value.toISOString().slice(0, 10)
 }
-
 function formatDateTime(value?: Date | null) {
   if (!value) return undefined
   return value.toISOString()
 }
-
 const summaryCards = computed(() => {
   const totals = summary.value?.totals
   return [
@@ -59,15 +48,12 @@ const summaryCards = computed(() => {
     { label: '调整', value: totals?.adjustment ?? 0, color: '#0ea5e9' },
   ]
 })
-
 function entryTypeLabel(value: string) {
   return entryTypeOptions.find((o) => o.value === value)?.label || value
 }
-
 function entryTypeTag(value: string) {
   return entryTypeOptions.find((o) => o.value === value)?.tag || 'info'
 }
-
 async function loadSummary() {
   if (!canRead.value) return
   loading.summary = true
@@ -82,7 +68,6 @@ async function loadSummary() {
     loading.summary = false
   }
 }
-
 async function loadEntries() {
   if (!canRead.value) return
   loading.entries = true
@@ -97,7 +82,6 @@ async function loadEntries() {
     loading.entries = false
   }
 }
-
 async function loadReconciliations() {
   if (!canRead.value) return
   loading.reconciliations = true
@@ -109,11 +93,9 @@ async function loadReconciliations() {
     loading.reconciliations = false
   }
 }
-
 async function refresh() {
   await Promise.all([loadSummary(), loadEntries(), loadReconciliations()])
 }
-
 function openEntryDialog() {
   entryForm.entry_type = 'cost'
   entryForm.amount = 0
@@ -123,7 +105,6 @@ function openEntryDialog() {
   entryForm.source_id = null
   entryDialogOpen.value = true
 }
-
 async function submitEntry() {
   if (!entryForm.entry_type || !Number.isFinite(Number(entryForm.amount))) {
     ElMessage.warning('请填写完整的流水信息')
@@ -145,13 +126,11 @@ async function submitEntry() {
     ElMessage.error(e?.response?.data?.detail || '新增失败')
   }
 }
-
 function openReconciliationDialog() {
   reconRange.value = dateRange.value ? [...dateRange.value] : null
   reconNotes.value = ''
   reconDialogOpen.value = true
 }
-
 async function submitReconciliation() {
   if (!reconRange.value) {
     ElMessage.warning('请选择对账周期')
@@ -171,7 +150,6 @@ async function submitReconciliation() {
     ElMessage.error(e?.response?.data?.detail || '生成失败')
   }
 }
-
 async function closeReconciliation(row: FinanceReconciliation) {
   try {
     await ElMessageBox.confirm(`确认关闭 ${row.period_start} ~ ${row.period_end} 的对账记录？`, '关闭确认', {
@@ -187,7 +165,6 @@ async function closeReconciliation(row: FinanceReconciliation) {
     ElMessage.error(e?.response?.data?.detail || '关闭失败')
   }
 }
-
 onMounted(() => {
   const today = new Date()
   const start = new Date()
@@ -196,7 +173,6 @@ onMounted(() => {
   refresh()
 })
 </script>
-
 <template>
   <div class="page">
     <div class="toolbar">
@@ -215,7 +191,6 @@ onMounted(() => {
         <el-button type="primary" plain :disabled="!canManage" @click="openReconciliationDialog">生成对账</el-button>
       </div>
     </div>
-
     <div class="summary-grid">
       <el-card v-for="item in summaryCards" :key="item.label" shadow="never" class="summary-card">
         <div class="summary-title">{{ item.label }}</div>
@@ -224,7 +199,6 @@ onMounted(() => {
         </div>
       </el-card>
     </div>
-
     <div class="panel-grid">
       <el-card shadow="never" class="panel">
         <template #header>
@@ -244,7 +218,6 @@ onMounted(() => {
           <el-table-column prop="notes" label="备注" min-width="200" show-overflow-tooltip />
         </el-table>
       </el-card>
-
       <el-card shadow="never" class="panel">
         <template #header>
           <div class="panel-header">
@@ -276,7 +249,6 @@ onMounted(() => {
       </el-card>
     </div>
   </div>
-
   <el-dialog v-model="entryDialogOpen" title="新增流水" width="520px" append-to-body align-center>
     <el-form label-width="90px">
       <el-form-item label="类型">
@@ -302,7 +274,6 @@ onMounted(() => {
       <el-button type="primary" :disabled="!canManage" @click="submitEntry">提交</el-button>
     </template>
   </el-dialog>
-
   <el-dialog v-model="reconDialogOpen" title="生成对账记录" width="520px" append-to-body align-center>
     <el-form label-width="90px">
       <el-form-item label="周期">
@@ -324,7 +295,6 @@ onMounted(() => {
     </template>
   </el-dialog>
 </template>
-
 <style scoped lang="scss">
 .toolbar {
   display: flex;
@@ -332,51 +302,42 @@ onMounted(() => {
   justify-content: space-between;
   margin-bottom: 16px;
 }
-
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
   margin-bottom: 16px;
 }
-
 .summary-card {
   border-radius: 12px;
 }
-
 .summary-title {
   font-size: 14px;
   color: #64748b;
   margin-bottom: 6px;
 }
-
 .summary-value {
   font-size: 22px;
   font-weight: 800;
 }
-
 .panel-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
-
 .panel {
   border-radius: 14px;
 }
-
 .panel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-weight: 700;
 }
-
 @media (max-width: 1200px) {
   .summary-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-
   .panel-grid {
     grid-template-columns: 1fr;
   }

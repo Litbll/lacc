@@ -1,6 +1,5 @@
 ﻿<template>
   <div class="dashboard">
-    
     <div class="kpi-grid">
       <div v-for="k in kpis" :key="k.label" class="kpi-card" :style="{ '--color-glow': k.glowColor }">
         <div class="kpi-card__inner">
@@ -22,8 +21,6 @@
         </div>
       </div>
     </div>
-
-    
     <div class="triple-grid">
       <el-card class="chart-panel premium-card">
         <template #header>
@@ -43,7 +40,6 @@
           </div>
         </div>
       </el-card>
-
       <el-card class="trend-panel premium-card">
         <template #header>
           <div class="card-header">
@@ -58,7 +54,6 @@
           <div ref="lineChartEl" class="mini-chart" />
         </div>
       </el-card>
-
       <el-card class="premium-card">
         <template #header>
           <div class="card-header">
@@ -79,7 +74,6 @@
         </el-table>
       </el-card>
     </div>
-
     <div class="secondary-grid">
       <el-card class="activity-panel premium-card">
         <template #header>
@@ -104,7 +98,6 @@
           </div>
         </div>
       </el-card>
-
       <el-card class="bar-panel premium-card">
         <template #header>
           <div class="card-header">
@@ -119,7 +112,6 @@
         </div>
       </el-card>
     </div>
-
     <div class="support-grid">
       <el-card class="premium-card">
         <template #header>
@@ -134,7 +126,6 @@
           <div ref="telemetryChartEl" class="mini-chart" />
         </div>
       </el-card>
-
       <el-card class="premium-card">
         <template #header>
           <div class="card-header">
@@ -152,7 +143,6 @@
     </div>
   </div>
 </template>
-
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -161,12 +151,10 @@ import { BarChart, LineChart, PieChart } from 'echarts/charts'
 import { GridComponent, LegendComponent, TooltipComponent, TitleComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import * as Icons from '@element-plus/icons-vue'
-
 import { dashboardApi } from '@/api/modules/dashboard'
 import type { DashboardMetrics } from '@/api/types'
 import { connectHub, type HubSocket } from '@/realtime/ws'
 import AMapContainer from '@/components/AMapContainer.vue'
-
 echarts.use([
   PieChart,
   LineChart,
@@ -177,7 +165,6 @@ echarts.use([
   GridComponent,
   CanvasRenderer,
 ])
-
 const metrics = ref<DashboardMetrics | null>(null)
 const chartEl = ref<HTMLDivElement | null>(null)
 const chartInstance = ref<echarts.ECharts | null>(null)
@@ -193,32 +180,26 @@ let disposed = false
 let refreshTimer: number | null = null
 let heatMapLayer: any = null
 let heatMapReady = false
-
 function trendFor(key: keyof NonNullable<DashboardMetrics['trends']>) {
   const t = metrics.value?.trends?.[key]
   if (!t) return { pct: 0, direction: 'flat' as const, label: '较前一周期' }
   return t
 }
-
 const currencyFormatter = new Intl.NumberFormat('zh-CN', {
   style: 'currency',
   currency: 'CNY',
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 })
-
 function numberOrZero(value?: number | null) {
   return Number.isFinite(value as number) ? Number(value) : 0
 }
-
 function formatCurrency(value?: number | null) {
   return currencyFormatter.format(numberOrZero(value))
 }
-
 function formatPercent(value?: number | null) {
   return `${numberOrZero(value).toFixed(1)}%`
 }
-
 const kpis = computed(() => [
   {
     label: '销售额',
@@ -268,18 +249,15 @@ const kpis = computed(() => [
     trendLabel: trendFor('on_time_rate').label,
   },
 ])
-
 const recentActivities = ref<Array<{ text: string; time: string; type: 'success' | 'info' | 'warning' | 'danger' }>>(
   [],
 )
-
 function pushActivity(
   item: { text: string; type: 'success' | 'info' | 'warning' | 'danger' },
   time = '刚刚',
 ) {
   recentActivities.value = [{ ...item, time }, ...recentActivities.value].slice(0, 12)
 }
-
 const statusMap: Record<string, { label: string; color: string }> = {
   pending: { label: '待处理', color: '#f59e0b' },
   pending_payment: { label: '待支付', color: '#94a3b8' },
@@ -289,7 +267,6 @@ const statusMap: Record<string, { label: string; color: string }> = {
   delivered: { label: '已送达', color: '#059669' },
   cancelled: { label: '已取消', color: '#f43f5e' },
 }
-
 const chartData = computed(() => {
   const map = metrics.value?.orders_by_status ?? {}
   return Object.entries(map).map(([name, value]) => {
@@ -304,12 +281,10 @@ const chartData = computed(() => {
     }
   })
 })
-
 function getStatusColor(status: string) {
   const key = status.toLowerCase()
   return statusMap[key]?.color || '#cbd5e1'
 }
-
 async function refreshMetrics() {
   if (disposed) return
   try {
@@ -347,35 +322,28 @@ async function refreshMetrics() {
     }
   }
 }
-
 const orderHourly = computed(() => metrics.value?.series?.orders_hourly ?? [])
 const orderHourlyLabels = computed(() => orderHourly.value.map((r) => r.ts))
 const orderHourlyCounts = computed(() => orderHourly.value.map((r) => r.count))
-
 const orderDaily = computed(() => metrics.value?.series?.orders_daily ?? [])
 const orderDailyLabels = computed(() => orderDaily.value.map((r) => r.date))
 const orderDailyCreated = computed(() => orderDaily.value.map((r) => r.created))
 const orderDailyDelivered = computed(() => orderDaily.value.map((r) => r.delivered))
 const orderDailyCancelled = computed(() => orderDaily.value.map((r) => r.cancelled))
-
 const coldChainSeries = computed(() => metrics.value?.series?.cold_chain_telemetry ?? [])
 const coldChainLabels = computed(() => coldChainSeries.value.map((r) => r.ts))
 const coldChainTemp = computed(() => coldChainSeries.value.map((r) => r.avg_temp))
 const coldChainHumidity = computed(() => coldChainSeries.value.map((r) => r.avg_humidity))
-
 const topProducts = computed(() => metrics.value?.top?.products ?? [])
 const orderHeatPoints = computed(() => metrics.value?.top?.order_heat_points ?? [])
-
 function initChart() {
   if (disposed || !chartEl.value) return
-
   if (chartInstance.value) {
     try {
       chartInstance.value.dispose()
     } catch {}
     chartInstance.value = null
   }
-
   chartInstance.value = echarts.init(chartEl.value)
   chartInstance.value.setOption({
     tooltip: {
@@ -418,7 +386,6 @@ function initChart() {
     ]
   })
 }
-
 function initLineChart() {
   if (disposed || !lineChartEl.value) return
   lineChartInstance.value?.dispose()
@@ -442,7 +409,6 @@ function initLineChart() {
     ],
   })
 }
-
 function initBarChart() {
   if (disposed || !barChartEl.value) return
   barChartInstance.value?.dispose()
@@ -460,7 +426,6 @@ function initBarChart() {
     ],
   })
 }
-
 function initTelemetryChart() {
   if (disposed || !telemetryChartEl.value) return
   telemetryChartInstance.value?.dispose()
@@ -493,7 +458,6 @@ function initTelemetryChart() {
     ],
   })
 }
-
 function onHeatMapReady({ AMap, map }: { AMap: any; map: any }) {
   try {
     heatMapLayer = new AMap.HeatMap(map, {
@@ -507,13 +471,11 @@ function onHeatMapReady({ AMap, map }: { AMap: any; map: any }) {
     console.error('heatmap init failed', e)
   }
 }
-
 function updateHeatMap() {
   if (!heatMapLayer) return
   const data = orderHeatPoints.value.map((p) => ({ lng: p.lng, lat: p.lat, count: 1 }))
   heatMapLayer.setDataSet({ data, max: 5 })
 }
-
 onMounted(async () => {
   try {
     await refreshMetrics()
@@ -521,7 +483,6 @@ onMounted(async () => {
     initLineChart()
     initBarChart()
     initTelemetryChart()
-
     refreshTimer = window.setInterval(refreshMetrics, 10_000)
     sockets.value = [
       connectHub('/ws/orders', {
@@ -541,7 +502,6 @@ onMounted(async () => {
         },
       }),
     ]
-
     resizeHandler = () => {
       chartInstance.value?.resize()
       lineChartInstance.value?.resize()
@@ -553,7 +513,6 @@ onMounted(async () => {
     ElMessage.error('仪表盘初始化失败')
   }
 })
-
 onBeforeUnmount(() => {
   disposed = true
   try {
@@ -580,7 +539,6 @@ onBeforeUnmount(() => {
   telemetryChartInstance.value = null
 })
 </script>
-
 <style scoped lang="scss">
 .dashboard {
   display: flex;
@@ -588,19 +546,15 @@ onBeforeUnmount(() => {
   gap: 16px;
   animation: fadeIn 0.6s ease-out;
 }
-
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(15px); }
   to { opacity: 1; transform: translateY(0); }
 }
-
-
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
 }
-
 .kpi-card {
   background: rgba(255, 255, 255, 0.7);
   backdrop-filter: blur(10px);
@@ -612,7 +566,6 @@ onBeforeUnmount(() => {
   overflow: hidden;
   transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   cursor: default;
-
   &::after {
     content: '';
     position: absolute;
@@ -626,19 +579,16 @@ onBeforeUnmount(() => {
     opacity: 0.2;
     transition: all 0.5s ease;
   }
-
   &:hover {
     transform: translateY(-6px) scale(1.02);
     box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.1);
     background: rgba(255, 255, 255, 0.9);
     border-color: rgba(255, 255, 255, 0.8);
-
     &::after { 
       opacity: 0.5;
       transform: scale(1.2);
     }
   }
-
   &__inner {
     display: flex;
     justify-content: space-between;
@@ -646,32 +596,27 @@ onBeforeUnmount(() => {
     position: relative;
     z-index: 1;
   }
-
   &__label {
     font-size: 14px;
     color: var(--text-muted);
     font-weight: 600;
   }
-
   &__value {
     font-size: 26px;
     font-weight: 800;
     margin: 6px 0;
     color: var(--text-main);
   }
-
   &__trend {
     display: flex;
     align-items: center;
     gap: 4px;
     font-size: 12px;
     font-weight: 600;
-
     &.up { color: var(--success); }
     &.down { color: var(--danger); }
     &.neutral { color: var(--text-muted); }
   }
-
   &__icon-box {
     width: 44px;
     height: 44px;
@@ -680,47 +625,38 @@ onBeforeUnmount(() => {
     place-items: center;
   }
 }
-
-
 .triple-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
 }
-
 .secondary-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
-
 .support-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
-
 .chart-compact {
   height: 180px;
 }
-
 .mini-chart {
   width: 100%;
   height: 100%;
 }
-
 .premium-card {
   :deep(.el-card__header) {
     border-bottom: 1px solid rgba(15, 23, 42, 0.05);
     padding: 14px 16px;
   }
 }
-
 .card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-
   &__title {
     display: flex;
     align-items: center;
@@ -728,13 +664,11 @@ onBeforeUnmount(() => {
     font-weight: 700;
     font-size: 16px;
     color: var(--text-main);
-
     .el-icon {
       color: var(--primary);
     }
   }
 }
-
 .chart-container {
   height: 200px;
   position: relative;
@@ -742,12 +676,10 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
 }
-
 .main-chart {
   width: 100%;
   height: 100%;
 }
-
 .chart-overlay {
   position: absolute;
   left: 50%;
@@ -755,14 +687,12 @@ onBeforeUnmount(() => {
   transform: translate(-50%, -50%);
   text-align: center;
   pointer-events: none;
-
   &__val {
     font-size: 20px;
     font-weight: 800;
     color: var(--text-main);
     line-height: 1;
   }
-
   &__label {
     font-size: 12px;
     color: var(--text-muted);
@@ -770,26 +700,21 @@ onBeforeUnmount(() => {
     margin-top: 4px;
   }
 }
-
-
 .activity-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 4px 0;
 }
-
 .activity-empty {
   color: var(--text-muted);
   font-size: 13px;
   padding: 6px 0;
 }
-
 .activity-item {
   display: flex;
   gap: 12px;
   position: relative;
-
   &::before {
     content: '';
     position: absolute;
@@ -799,9 +724,7 @@ onBeforeUnmount(() => {
     width: 2px;
     background: rgba(15, 23, 42, 0.03);
   }
-
   &:last-child::before { display: none; }
-
   &__dot {
     width: 10px;
     height: 10px;
@@ -812,26 +735,22 @@ onBeforeUnmount(() => {
     border: 2px solid #fff;
     box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.02);
     z-index: 1;
-
     &.success { background: var(--success); }
     &.warning { background: var(--warning); }
     &.danger { background: var(--danger); }
     &.info { background: var(--primary); }
   }
-
   &__text {
     font-size: 13px;
     color: var(--text-main);
     font-weight: 500;
   }
-
   &__time {
     font-size: 12px;
     color: var(--text-muted);
     margin-top: 4px;
   }
 }
-
 .heatmap-box {
   position: relative;
   height: 180px;
@@ -839,7 +758,6 @@ onBeforeUnmount(() => {
   overflow: hidden;
   background: #0b1220;
 }
-
 .heatmap-empty {
   position: absolute;
   inset: 0;
@@ -850,14 +768,12 @@ onBeforeUnmount(() => {
   pointer-events: none;
   background: linear-gradient(180deg, rgba(11, 18, 32, 0.05), rgba(11, 18, 32, 0.2));
 }
-
 @media (max-width: 1440px) {
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .triple-grid { grid-template-columns: 1fr; }
   .secondary-grid { grid-template-columns: 1fr; }
   .support-grid { grid-template-columns: 1fr; }
 }
-
 @media (max-width: 1024px) {
   .triple-grid { grid-template-columns: 1fr; }
 }

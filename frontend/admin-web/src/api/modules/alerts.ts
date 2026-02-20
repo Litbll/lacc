@@ -1,6 +1,5 @@
 import { http } from '@/api/http'
 import type { ApiEnvelope, ColdChainAlert } from '@/api/types'
-
 export const alertsApi = {
   async list(params: {
     acknowledged?: boolean
@@ -14,4 +13,3 @@ export const alertsApi = {
     await http.post(`/api/v1/alerts/${id}/ack`)
   },
 }
-

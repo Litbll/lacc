@@ -2,12 +2,10 @@
 import { computed } from 'vue'
 import type { Drone } from '@/api/types'
 import * as Icons from '@element-plus/icons-vue'
-
 const props = defineProps<{
   drone: Drone
   active?: boolean
 }>()
-
 const statusType = computed(() => {
   switch (props.drone.status) {
     case 'idle': return 'success'
@@ -16,7 +14,6 @@ const statusType = computed(() => {
     default: return 'info'
   }
 })
-
 const statusLabel = computed(() => {
   switch (props.drone.status) {
     case 'idle': return '待命'
@@ -26,7 +23,6 @@ const statusLabel = computed(() => {
     default: return '离线'
   }
 })
-
 const batteryColor = computed(() => {
   const pct = props.drone.battery_pct
   if (pct > 60) return '#10b981'
@@ -34,7 +30,6 @@ const batteryColor = computed(() => {
   return '#ef4444'
 })
 </script>
-
 <template>
   <div class="drone-card" :class="{ active }">
     <div class="drone-card__header">
@@ -54,7 +49,6 @@ const batteryColor = computed(() => {
         </div>
       </div>
     </div>
-
     <div class="drone-card__body">
       <div class="stat-item">
         <el-icon><Icons.Top /></el-icon>
@@ -67,7 +61,6 @@ const batteryColor = computed(() => {
         <span class="label">速度</span>
       </div>
     </div>
-
     <div class="drone-card__footer" v-if="drone.status === 'in_flight'">
       <div class="mission-indicator">
         <div class="pulse-dot"></div>
@@ -76,7 +69,6 @@ const batteryColor = computed(() => {
     </div>
   </div>
 </template>
-
 <style scoped lang="scss">
 .drone-card {
   background: rgba(255, 255, 255, 0.05);
@@ -88,37 +80,31 @@ const batteryColor = computed(() => {
   margin-bottom: 12px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
-
   &:hover {
     background: rgba(255, 255, 255, 0.08);
     transform: translateX(4px);
     border-color: var(--el-color-primary-light-5);
   }
-
   &.active {
     background: rgba(var(--el-color-primary-rgb), 0.15);
     border-color: var(--el-color-primary);
     box-shadow: 0 0 15px rgba(var(--el-color-primary-rgb), 0.3);
   }
-
   &__header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 12px;
-
     .drone-info {
       display: flex;
       flex-direction: column;
       gap: 4px;
-
       .code {
         font-weight: 700;
         color: #fff;
         font-size: 15px;
       }
     }
-
     .battery-section {
       text-align: right;
       .pct {
@@ -133,7 +119,6 @@ const batteryColor = computed(() => {
         border-radius: 2px;
         margin-top: 2px;
         overflow: hidden;
-
         .battery-fill {
           height: 100%;
           transition: width 0.5s ease;
@@ -141,20 +126,17 @@ const batteryColor = computed(() => {
       }
     }
   }
-
   &__body {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
     padding: 8px 0;
     border-top: 1px solid rgba(255, 255, 255, 0.05);
-
     .stat-item {
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 2px;
-
       .el-icon {
         font-size: 16px;
         color: var(--el-color-primary-light-3);
@@ -171,19 +153,16 @@ const batteryColor = computed(() => {
       }
     }
   }
-
   &__footer {
     margin-top: 8px;
     padding-top: 8px;
     border-top: 1px solid rgba(255, 255, 255, 0.05);
-
     .mission-indicator {
       display: flex;
       align-items: center;
       gap: 8px;
       font-size: 11px;
       color: var(--el-color-primary-light-3);
-
       .pulse-dot {
         width: 6px;
         height: 6px;
@@ -195,7 +174,6 @@ const batteryColor = computed(() => {
     }
   }
 }
-
 @keyframes pulse {
   0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(var(--el-color-primary-rgb), 0.7); }
   70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(var(--el-color-primary-rgb), 0); }

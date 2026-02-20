@@ -1,11 +1,9 @@
 from fastapi import APIRouter
-from app.db.session import engine
-from app.services.scheduler_service import run_scheduling_cycle
+from app.services.uav_scheduler import scheduler
 
 router = APIRouter(tags=["scheduler"])
 
 @router.post("/scheduler/trigger")
 async def trigger_scheduler() -> dict:
-    async with engine.begin() as conn:
-        result = await run_scheduling_cycle(conn)
-    return result
+    count = await scheduler.run_cycle()
+    return {"status": "success", "dispatched_count": count or 0}

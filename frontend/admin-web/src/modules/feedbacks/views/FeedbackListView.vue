@@ -1,26 +1,21 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-
 import { feedbacksApi } from '@/api/modules/feedbacks'
 import { productsApi } from '@/api/modules/products'
 import type { FeedbackItem, Product } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
-
 const { can } = usePermissions()
 const canRead = computed(() => can('feedback:read'))
-
 const loading = ref(false)
 const rows = ref<FeedbackItem[]>([])
 const products = ref<Product[]>([])
-
 const filters = reactive({
   product_id: undefined as number | undefined,
   user_id: '',
   rating: undefined as number | undefined,
   is_public: undefined as boolean | undefined,
 })
-
 async function loadBase() {
   try {
     products.value = await productsApi.list({ limit: 500, offset: 0 })
@@ -28,7 +23,6 @@ async function loadBase() {
     ElMessage.error(e?.response?.data?.detail || '加载商品失败')
   }
 }
-
 async function load() {
   if (!canRead.value) return
   loading.value = true
@@ -47,13 +41,11 @@ async function load() {
     loading.value = false
   }
 }
-
 onMounted(async () => {
   await loadBase()
   await load()
 })
 </script>
-
 <template>
   <el-card class="card">
     <template #header>
@@ -75,7 +67,6 @@ onMounted(async () => {
         </div>
       </div>
     </template>
-
     <el-table :data="rows" v-loading="loading" stripe>
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="user_name" label="用户" width="140" />
@@ -107,7 +98,6 @@ onMounted(async () => {
     </el-table>
   </el-card>
 </template>
-
 <style scoped lang="scss">
 .card {
   border-radius: 14px;

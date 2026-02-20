@@ -1,17 +1,14 @@
 import { http } from '@/api/http'
 import type { ApiEnvelope, FinanceEntry, FinanceReconciliation, FinanceSummary } from '@/api/types'
-
 export type FinanceSummaryQuery = {
   start?: string
   end?: string
 }
-
 export type FinanceEntryQuery = FinanceSummaryQuery & {
   entry_type?: string
   limit?: number
   offset?: number
 }
-
 export type FinanceEntryCreate = {
   entry_type: string
   amount: number
@@ -20,17 +17,14 @@ export type FinanceEntryCreate = {
   source_type?: string | null
   source_id?: number | null
 }
-
 export type FinanceReconciliationCreate = {
   period_start: string
   period_end: string
   notes?: string | null
 }
-
 export type FinanceReconciliationClose = {
   notes?: string | null
 }
-
 export const financeApi = {
   async summary(params?: FinanceSummaryQuery): Promise<FinanceSummary> {
     const resp = await http.get<ApiEnvelope<FinanceSummary>>('/api/v1/admin/finance/summary', { params })

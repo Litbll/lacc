@@ -3,24 +3,19 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
 import * as Icons from '@element-plus/icons-vue'
-
 import { productCategoriesApi, type ProductCategoryCreate, type ProductCategoryUpdate } from '@/api/modules/productCategories'
 import type { ProductCategory } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
-
 const loading = ref(false)
 const rows = ref<ProductCategory[]>([])
 const { can } = usePermissions()
 const canManage = computed(() => can('product-category:manage'))
-
 const filters = reactive({ search: '' })
-
 const filtered = computed(() => {
   const keyword = filters.search.trim()
   if (!keyword) return rows.value
   return rows.value.filter((r) => r.name.includes(keyword) || r.code.includes(keyword))
 })
-
 async function refresh() {
   if (!canManage.value) {
     rows.value = []
@@ -35,11 +30,9 @@ async function refresh() {
     loading.value = false
   }
 }
-
 const dialogOpen = ref(false)
 const dialogTitle = ref('新建分类')
 const editingId = ref<number | null>(null)
-
 const form = reactive<ProductCategoryCreate>({
   code: '',
   name: '',
@@ -47,7 +40,6 @@ const form = reactive<ProductCategoryCreate>({
   is_active: true,
   sort_order: 0,
 })
-
 function resetForm() {
   form.code = ''
   form.name = ''
@@ -57,7 +49,6 @@ function resetForm() {
   editingId.value = null
   dialogTitle.value = '新建分类'
 }
-
 function openCreate() {
   if (!canManage.value) {
     ElMessage.warning('当前账号没有分类管理权限')
@@ -66,7 +57,6 @@ function openCreate() {
   resetForm()
   dialogOpen.value = true
 }
-
 function openEdit(row: ProductCategory) {
   if (!canManage.value) {
     ElMessage.warning('当前账号没有分类管理权限')
@@ -81,7 +71,6 @@ function openEdit(row: ProductCategory) {
   form.sort_order = row.sort_order
   dialogOpen.value = true
 }
-
 async function submit() {
   if (!canManage.value) {
     ElMessage.warning('当前账号没有分类管理权限')
@@ -104,7 +93,6 @@ async function submit() {
     ElMessage.error(e?.response?.data?.detail || '操作失败')
   }
 }
-
 async function removeRow(row: ProductCategory) {
   if (!canManage.value) {
     ElMessage.warning('当前账号没有分类管理权限')
@@ -124,7 +112,6 @@ async function removeRow(row: ProductCategory) {
     ElMessage.error(e?.response?.data?.detail || '删除失败')
   }
 }
-
 async function toggleActive(row: ProductCategory) {
   if (!canManage.value) {
     ElMessage.warning('当前账号没有分类管理权限')
@@ -138,10 +125,8 @@ async function toggleActive(row: ProductCategory) {
     ElMessage.error(e?.response?.data?.detail || '更新失败')
   }
 }
-
 onMounted(refresh)
 </script>
-
 <template>
   <div class="page">
     <div class="toolbar">
@@ -153,7 +138,6 @@ onMounted(refresh)
         <el-button class="btn-new" :icon="Icons.Plus" :disabled="!canManage" @click="openCreate">新建分类</el-button>
       </div>
     </div>
-
     <el-card shadow="never">
       <el-table :data="filtered" v-loading="loading" stripe>
         <el-table-column prop="id" label="ID" width="70" />
@@ -184,7 +168,6 @@ onMounted(refresh)
         </el-table-column>
       </el-table>
     </el-card>
-
     <el-dialog v-model="dialogOpen" :title="dialogTitle" width="560px" append-to-body align-center @closed="resetForm">
       <el-form label-width="90px">
         <el-form-item label="分类编码">
@@ -210,7 +193,6 @@ onMounted(refresh)
     </el-dialog>
   </div>
 </template>
-
 <style scoped lang="scss">
 .toolbar {
   display: flex;

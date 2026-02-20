@@ -3,14 +3,11 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRoute } from 'vue-router'
 import * as Icons from '@element-plus/icons-vue'
-
 import { dronesApi } from '@/api/modules/drones'
 import type { Drone, DroneTelemetry } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
 import AMapContainer from '@/components/AMapContainer.vue'
-
 const route = useRoute()
-
 const loading = ref(false)
 const drone = ref<Drone | null>(null)
 const telemetry = ref<DroneTelemetry[]>([])
@@ -22,9 +19,7 @@ let droneMarker: any = null
 let trackPath: any = null
 let startMarker: any = null
 let endMarker: any = null
-
 const droneId = computed(() => Number(route.params.id))
-
 async function load() {
   if (!canRead.value) {
     ElMessage.warning('当前账号没有无人机查看权限')
@@ -41,30 +36,23 @@ async function load() {
     loading.value = false
   }
 }
-
 function onMapReady({ AMap, map }: { AMap: any; map: any }) {
   amapLib = AMap
   mapInstance = map
   updateMapData()
 }
-
 const statusMap: Record<string, { label: string; type: string }> = {
   idle: { label: '空闲', type: 'info' },
   in_flight: { label: '飞行中', type: 'success' },
   maintenance: { label: '维修中', type: 'warning' },
   offline: { label: '离线', type: 'info' },
 }
-
 function statusTag(status: string) {
   return statusMap[status] || { label: status, type: 'info' }
 }
-
 function updateMapData() {
   if (!mapInstance || !amapLib || !drone.value) return
-
   const position = [drone.value.lng, drone.value.lat]
-
-  // Drone Marker
   if (!droneMarker) {
     droneMarker = new amapLib.Marker({
       position,
@@ -90,7 +78,6 @@ function updateMapData() {
     mapInstance.add(droneMarker)
   } else {
     droneMarker.setPosition(position)
-    // Update content class for status color change
     droneMarker.setContent(`
       <div class="drone-marker-custom ${drone.value.status}">
         <div class="marker-glow"></div>
@@ -108,30 +95,24 @@ function updateMapData() {
       </div>
     `)
   }
-
-  // Tracking Path (Navigation style)
-  // Simplified path to reduce arrows
   const sortedTelemetry = [...telemetry.value]
     .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime())
     .filter((t) => t.lng != null && t.lat != null)
-
   const simplifiedPath: any[] = []
   if (sortedTelemetry.length > 0) {
     simplifiedPath.push([sortedTelemetry[0].lng, sortedTelemetry[0].lat])
     let lastPoint = sortedTelemetry[0]
-    // Only add points if they are significantly different to reduce arrow clutter
     for (let i = 1; i < sortedTelemetry.length; i++) {
       const curr = sortedTelemetry[i]
       if (curr.lng != null && curr.lat != null && lastPoint.lng != null && lastPoint.lat != null) {
         const dist = Math.sqrt(Math.pow(curr.lng - lastPoint.lng, 2) + Math.pow(curr.lat - lastPoint.lat, 2))
-        if (dist > 0.0005 || i === sortedTelemetry.length - 1) { // threshold for simplification
+        if (dist > 0.0005 || i === sortedTelemetry.length - 1) { 
           simplifiedPath.push([curr.lng, curr.lat])
           lastPoint = curr
         }
       }
     }
   }
-
   if (simplifiedPath.length > 0) {
     if (!trackPath) {
       trackPath = new amapLib.Polyline({
@@ -148,11 +129,8 @@ function updateMapData() {
     } else {
       trackPath.setPath(simplifiedPath)
     }
-
-    // Start & End points for navigation feel
     const startPoint = simplifiedPath[0]
     const endPoint = simplifiedPath[simplifiedPath.length - 1]
-
     if (!startMarker) {
       startMarker = new amapLib.Marker({
         position: startPoint,
@@ -164,7 +142,6 @@ function updateMapData() {
     } else {
       startMarker.setPosition(startPoint)
     }
-
     if (!endMarker) {
       endMarker = new amapLib.Marker({
         position: endPoint,
@@ -177,16 +154,12 @@ function updateMapData() {
       endMarker.setPosition(endPoint)
     }
   }
-
   mapInstance.setCenter(position)
 }
-
 watch(() => drone.value, updateMapData, { deep: true })
 watch(() => telemetry.value, updateMapData, { deep: true })
-
 onMounted(load)
 </script>
-
 <template>
   <el-card v-loading="loading" class="card premium-card">
     <template #header>
@@ -195,7 +168,6 @@ onMounted(load)
         <el-button :icon="Icons.Refresh" circle @click="load" />
       </div>
     </template>
-
     <div class="detail-grid">
       <div class="detail-info">
         <el-descriptions v-if="drone" :column="2" border>
@@ -214,9 +186,7 @@ onMounted(load)
           <el-descriptions-item label="当前坐标">{{ drone.lat ?? '-' }}, {{ drone.lng ?? '-' }}</el-descriptions-item>
           <el-descriptions-item label="最后在线">{{ drone.last_seen_at ?? '-' }}</el-descriptions-item>
         </el-descriptions>
-
         <div class="split-y" />
-
         <el-card shadow="never" class="telemetry-panel">
           <template #header>
             <div class="sub-title">最近 50 条遥测</div>
@@ -229,7 +199,6 @@ onMounted(load)
           </el-table>
         </el-card>
       </div>
-
       <div class="detail-map">
         <AMapContainer
           :zoom="14"
@@ -240,7 +209,6 @@ onMounted(load)
     </div>
   </el-card>
 </template>
-
 <style scoped lang="scss">
 .card {
   height: calc(100vh - 110px);
@@ -282,12 +250,10 @@ onMounted(load)
 .sub-title {
   font-weight: 600;
 }
-
 :deep(.drone-marker-custom) {
   width: 40px; height: 40px;
   display: flex; align-items: center; justify-content: center;
   position: relative;
-  
   .marker-glow {
     position: absolute; inset: 0;
     background: rgba(56, 189, 248, 0.3);
@@ -295,25 +261,20 @@ onMounted(load)
     filter: blur(6px);
     animation: marker-pulse 2s infinite;
   }
-  
   .minimalist-drone {
     width: 100%; height: 100%;
     z-index: 2;
     display: flex; align-items: center; justify-content: center;
   }
-
   .drone-svg {
     width: 32px; height: 32px;
     stroke: #38bdf8;
     stroke-width: 6;
     fill: none;
     filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.8));
-    
     .drone-hub { fill: #38bdf8; stroke: none; }
     .drone-rotor { fill: rgba(15, 23, 42, 0.9); stroke-width: 4; }
   }
-
-  /* White - Preparing/Idle */
   &.idle, &.ready { 
     .marker-glow { background: rgba(255, 255, 255, 0.4); } 
     .drone-svg { 
@@ -322,8 +283,6 @@ onMounted(load)
       .drone-hub { fill: #ffffff; }
     }
   }
-
-  /* Green - Task Execution */
   &.in_flight, &.executing { 
     .marker-glow { background: rgba(16, 185, 129, 0.4); } 
     .drone-svg { 
@@ -332,8 +291,6 @@ onMounted(load)
       .drone-hub { fill: #10b981; }
     }
   }
-
-  /* Red - Fault/Error */
   &.offline, &.fault, &.low_battery { 
     .marker-glow { background: rgba(239, 68, 68, 0.4); } 
     .drone-svg { 
@@ -342,8 +299,6 @@ onMounted(load)
       .drone-hub { fill: #ef4444; }
     }
   }
-
-  /* Grey - Maintenance (No Glow) */
   &.maintenance {
     .marker-glow { display: none; }
     .drone-svg {
@@ -353,7 +308,6 @@ onMounted(load)
     }
   }
 }
-
 @keyframes marker-pulse {
   0% { transform: scale(0.8); opacity: 0.6; }
   100% { transform: scale(1.8); opacity: 0; }

@@ -5,14 +5,10 @@ from sqlalchemy import insert, select, update, delete
 from sqlalchemy.ext.asyncio import AsyncConnection
 from typing import List, Optional
 from datetime import datetime
-
 from app.core.security import get_current_user
 from app.db.session import get_db
 from app.db.tables import addresses
-
 router = APIRouter(prefix="/addresses")
-
-
 class AddressCreate(BaseModel):
     name: str
     phone: str
@@ -24,8 +20,6 @@ class AddressCreate(BaseModel):
     lng: float | None = None
     tag: Optional[str] = None
     is_default: bool = False
-
-
 class AddressUpdate(BaseModel):
     name: Optional[str] = None
     phone: Optional[str] = None
@@ -37,8 +31,6 @@ class AddressUpdate(BaseModel):
     lng: float | None = None
     tag: Optional[str] = None
     is_default: Optional[bool] = None
-
-
 class AddressOut(BaseModel):
     id: int
     user_id: int
@@ -52,11 +44,8 @@ class AddressOut(BaseModel):
     is_default: str
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
-
     class Config:
         from_attributes = True
-
-
 @router.get("", response_model=dict)
 async def get_addresses(
     user: dict = Depends(get_current_user),
@@ -70,8 +59,6 @@ async def get_addresses(
     )
     rows = result.mappings().all()
     return {"ok": True, "data": [jsonable_encoder(dict(row)) for row in rows]}
-
-
 @router.post("", response_model=dict)
 async def create_address(
     payload: AddressCreate,
@@ -85,10 +72,8 @@ async def create_address(
             .where(addresses.c.user_id == int(user["id"]), addresses.c.is_default == "Y")
             .values(is_default="N")
         )
-
     lat = payload.lat if payload.lat is not None else 36.65
     lng = payload.lng if payload.lng is not None else 117.0
-
     res = await conn.execute(
         insert(addresses).values(
             user_id=int(user["id"]),
@@ -107,14 +92,11 @@ async def create_address(
         )
     )
     address_id = res.lastrowid
-
     result = await conn.execute(
         select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"]))
     )
     row = result.mappings().first()
     return {"ok": True, "data": jsonable_encoder(dict(row))}
-
-
 @router.put("/{address_id}", response_model=dict)
 async def update_address(
     address_id: int,
@@ -128,14 +110,12 @@ async def update_address(
     )
     if not result.first():
         raise HTTPException(status_code=404, detail="Address not found")
-
     if payload.is_default:
         await conn.execute(
             update(addresses)
             .where(addresses.c.user_id == int(user["id"]), addresses.c.is_default == "Y")
             .values(is_default="N")
         )
-
     update_data = {}
     if payload.name is not None:
         update_data["name"] = payload.name
@@ -157,20 +137,16 @@ async def update_address(
         update_data["lng"] = payload.lng
     if payload.is_default is not None:
         update_data["is_default"] = "Y" if payload.is_default else "N"
-
     if update_data:
         update_data["updated_at"] = datetime.utcnow()
         await conn.execute(
             update(addresses).where(addresses.c.id == address_id).values(**update_data)
         )
-
     result = await conn.execute(
         select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"]))
     )
     row = result.mappings().first()
     return {"ok": True, "data": jsonable_encoder(dict(row))}
-
-
 @router.delete("/{address_id}", response_model=dict)
 async def delete_address(
     address_id: int,
@@ -178,15 +154,11 @@ async def delete_address(
     conn: AsyncConnection = Depends(get_db),
 ) -> dict:
     """删除地址"""
-              
     result = await conn.execute(select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"])))
     if not result.first():
         raise HTTPException(status_code=404, detail="Address not found")
-    
     await conn.execute(delete(addresses).where(addresses.c.id == address_id))
     return {"ok": True, "message": "Address deleted successfully"}
-
-
 @router.post("/{address_id}/set-default", response_model=dict)
 async def set_default_address(
     address_id: int,
@@ -199,19 +171,16 @@ async def set_default_address(
     )
     if not result.first():
         raise HTTPException(status_code=404, detail="Address not found")
-
     await conn.execute(
         update(addresses)
         .where(addresses.c.user_id == int(user["id"]), addresses.c.is_default == "Y")
         .values(is_default="N")
     )
-
     await conn.execute(
         update(addresses)
         .where(addresses.c.id == address_id)
         .values(is_default="Y", updated_at=datetime.utcnow())
     )
-
     result = await conn.execute(
         select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"]))
     )

@@ -2,26 +2,21 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as Icons from '@element-plus/icons-vue'
-
 import { systemApi, type EmployeeCreate, type EmployeeUpdate } from '@/api/modules/system'
 import type { Department, Employee, Role } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
-
 const loading = ref(false)
 const rows = ref<Employee[]>([])
 const roles = ref<Role[]>([])
 const departments = ref<Department[]>([])
 const { can } = usePermissions()
 const canManage = computed(() => can('system:employee:manage'))
-
 const filters = reactive({ search: '' })
-
 const filtered = computed(() => {
   const s = filters.search.trim()
   if (!s) return rows.value
   return rows.value.filter((r) => r.username.includes(s) || (r.display_name || '').includes(s))
 })
-
 async function refresh() {
   if (!canManage.value) {
     rows.value = []
@@ -39,11 +34,9 @@ async function refresh() {
     loading.value = false
   }
 }
-
 const dialogOpen = ref(false)
 const dialogTitle = ref('新建员工')
 const editingId = ref<number | null>(null)
-
 const form = reactive<EmployeeCreate & { role_ids: number[] }>({
   username: '',
   display_name: '',
@@ -53,7 +46,6 @@ const form = reactive<EmployeeCreate & { role_ids: number[] }>({
   role_ids: [],
   is_active: true,
 })
-
 function resetForm() {
   form.username = ''
   form.display_name = ''
@@ -65,7 +57,6 @@ function resetForm() {
   editingId.value = null
   dialogTitle.value = '新建员工'
 }
-
 function openCreate() {
   if (!canManage.value) {
     ElMessage.warning('当前账号没有员工管理权限')
@@ -74,7 +65,6 @@ function openCreate() {
   resetForm()
   dialogOpen.value = true
 }
-
 function openEdit(row: Employee) {
   if (!canManage.value) {
     ElMessage.warning('当前账号没有员工管理权限')
@@ -91,7 +81,6 @@ function openEdit(row: Employee) {
   form.is_active = row.is_active
   dialogOpen.value = true
 }
-
 async function submit() {
   if (!canManage.value) {
     ElMessage.warning('当前账号没有员工管理权限')
@@ -121,7 +110,6 @@ async function submit() {
     ElMessage.error(e?.response?.data?.detail || '操作失败')
   }
 }
-
 async function toggleActive(row: Employee) {
   if (!canManage.value) {
     ElMessage.warning('当前账号没有员工管理权限')
@@ -134,7 +122,6 @@ async function toggleActive(row: Employee) {
     ElMessage.error(e?.response?.data?.detail || '操作失败')
   }
 }
-
 async function resetPassword(row: Employee) {
   if (!canManage.value) {
     ElMessage.warning('当前账号没有员工管理权限')
@@ -151,13 +138,10 @@ async function resetPassword(row: Employee) {
     await systemApi.resetEmployeePassword(row.id, value)
     ElMessage.success('密码已重置')
   } catch {
-    
   }
 }
-
 onMounted(refresh)
 </script>
-
 <template>
   <div class="page">
     <div class="toolbar">
@@ -169,7 +153,6 @@ onMounted(refresh)
         <el-button type="primary" :icon="Icons.Plus" :disabled="!canManage" @click="openCreate">新建员工</el-button>
       </div>
     </div>
-
     <el-card shadow="never">
       <el-table :data="filtered" v-loading="loading" stripe>
         <el-table-column prop="id" label="ID" width="70" />
@@ -211,7 +194,6 @@ onMounted(refresh)
         </el-table-column>
       </el-table>
     </el-card>
-
     <el-dialog v-model="dialogOpen" :title="dialogTitle" width="560px" append-to-body align-center>
       <el-form label-width="90px">
         <el-form-item label="用户名">
@@ -244,7 +226,6 @@ onMounted(refresh)
     </el-dialog>
   </div>
 </template>
-
 <style scoped lang="scss">
 .toolbar {
   display: flex;
@@ -252,5 +233,4 @@ onMounted(refresh)
   justify-content: space-between;
   margin-bottom: 12px;
 }
-
 </style>

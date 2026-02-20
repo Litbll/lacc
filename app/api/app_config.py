@@ -1,20 +1,15 @@
 import json
 from datetime import datetime
-
 from fastapi import APIRouter, Depends
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
 from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
-
 from app.core.security import get_current_admin
 from app.db.session import get_db
 from app.db.tables import app_configs
-
 router = APIRouter(prefix="/app", tags=["app"])
 router_admin = APIRouter(prefix="/admin/app", tags=["app"])
-
-
 def _app_config() -> dict:
     return {
         "home": {
@@ -371,12 +366,8 @@ def _app_config() -> dict:
             ]
         },
     }
-
-
 class AppConfigUpdate(BaseModel):
     payload: dict
-
-
 async def _load_config(conn: AsyncConnection) -> dict | None:
     row = (
         await conn.execute(
@@ -389,8 +380,6 @@ async def _load_config(conn: AsyncConnection) -> dict | None:
         return json.loads(row[0])
     except Exception:
         return None
-
-
 async def _upsert_config(conn: AsyncConnection, payload: dict) -> None:
     now = datetime.utcnow()
     payload_json = json.dumps(payload, ensure_ascii=False)
@@ -407,8 +396,6 @@ async def _upsert_config(conn: AsyncConnection, payload: dict) -> None:
         await conn.execute(
             insert(app_configs).values(config_key="default", payload_json=payload_json, updated_at=now)
         )
-
-
 async def _ensure_config(conn: AsyncConnection) -> dict:
     payload = await _load_config(conn)
     if payload is not None:
@@ -416,14 +403,10 @@ async def _ensure_config(conn: AsyncConnection) -> dict:
     payload = _app_config()
     await _upsert_config(conn, payload)
     return payload
-
-
 @router.get("/config")
 async def get_app_config(conn: AsyncConnection = Depends(get_db)) -> dict:
     payload = await _ensure_config(conn)
     return {"ok": True, "data": jsonable_encoder(payload)}
-
-
 @router_admin.get("/config")
 async def get_admin_config(
     _admin=Depends(get_current_admin),
@@ -431,8 +414,6 @@ async def get_admin_config(
 ) -> dict:
     payload = await _ensure_config(conn)
     return {"ok": True, "data": jsonable_encoder(payload)}
-
-
 @router_admin.put("/config")
 async def update_admin_config(
     payload: AppConfigUpdate,

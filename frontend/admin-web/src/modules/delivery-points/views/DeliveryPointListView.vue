@@ -2,17 +2,14 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
-
 import { dictsApi } from '@/api/modules/dicts'
 import { deliveryPointsApi, type DeliveryPointCreate, type DeliveryPointUpdate } from '@/api/modules/deliveryPoints'
 import type { DeliveryPoint, DictOption } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
-
 const loading = ref(false)
 const rows = ref<DeliveryPoint[]>([])
 const { can } = usePermissions()
 const canManage = computed(() => can('delivery-point:manage'))
-
 const statusOptions = ref<DictOption[]>([])
 const statusAllOption = ref<DictOption | null>(null)
 const statusMap = computed(() => {
@@ -25,11 +22,9 @@ const statusMap = computed(() => {
 const statusFilterOptions = computed(() => {
   return statusAllOption.value ? [statusAllOption.value, ...statusOptions.value] : statusOptions.value
 })
-
 const filters = reactive({
   status: '',
 })
-
 const dialogOpen = ref(false)
 const dialogTitle = ref('新建配送点')
 const editingId = ref<number | null>(null)
@@ -43,10 +38,8 @@ const form = reactive<DeliveryPointCreate>({
   temperature_max: 8,
   status: 'active',
 })
-
 const statusText = (status: string) => statusMap.value[status]?.label ?? status
 const statusTag = (status: string) => statusMap.value[status]?.tag ?? 'info'
-
 function resetForm() {
   form.name = ''
   form.address = ''
@@ -57,7 +50,6 @@ function resetForm() {
   form.temperature_max = 8
   form.status = statusOptions.value[0]?.value || 'active'
 }
-
 async function loadDicts() {
   if (!canManage.value) return
   try {
@@ -71,7 +63,6 @@ async function loadDicts() {
     ElMessage.error(e?.response?.data?.detail || '加载状态字典失败')
   }
 }
-
 async function load() {
   if (!canManage.value) {
     rows.value = []
@@ -88,7 +79,6 @@ async function load() {
     loading.value = false
   }
 }
-
 function openCreate() {
   if (!canManage.value) {
     ElMessage.warning('当前账号没有配送点维护权限')
@@ -99,7 +89,6 @@ function openCreate() {
   dialogTitle.value = '新建配送点'
   dialogOpen.value = true
 }
-
 function openEdit(row: DeliveryPoint) {
   if (!canManage.value) {
     ElMessage.warning('当前账号没有配送点维护权限')
@@ -117,7 +106,6 @@ function openEdit(row: DeliveryPoint) {
   form.status = row.status
   dialogOpen.value = true
 }
-
 async function submit() {
   if (!canManage.value) {
     ElMessage.warning('当前账号没有配送点维护权限')
@@ -155,13 +143,11 @@ async function submit() {
     ElMessage.error(e?.response?.data?.detail || '提交失败')
   }
 }
-
 onMounted(async () => {
   await loadDicts()
   await load()
 })
 </script>
-
 <template>
   <div class="page-container">
     <el-card class="card">
@@ -177,7 +163,6 @@ onMounted(async () => {
         </div>
       </div>
     </template>
-
       <el-table :data="rows" v-loading="loading" stripe class="table">
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="name" label="名称" width="160" />
@@ -205,7 +190,6 @@ onMounted(async () => {
       </el-table-column>
       </el-table>
     </el-card>
-
     <el-dialog v-model="dialogOpen" :title="dialogTitle" width="640px" append-to-body align-center>
       <el-form label-width="90px">
         <el-form-item label="名称">
@@ -236,7 +220,6 @@ onMounted(async () => {
         </el-form-item>
         <div class="hint">坐标用于地图调度与配送范围计算。</div>
       </el-form>
-
       <template #footer>
         <el-button @click="dialogOpen = false">取消</el-button>
         <el-button type="primary" @click="submit">提交</el-button>
@@ -244,7 +227,6 @@ onMounted(async () => {
     </el-dialog>
   </div>
 </template>
-
 <style scoped lang="scss">
 .page-container {
   display: flex;
@@ -284,4 +266,3 @@ onMounted(async () => {
   font-size: 12px;
 }
 </style>
-

@@ -2,21 +2,17 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
-
 import { dictsApi } from '@/api/modules/dicts'
 import { dronesApi, type DroneCreate } from '@/api/modules/drones'
 import type { DictOption, Drone } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
-
 const router = useRouter()
 const { can } = usePermissions()
-
 const loading = ref(false)
 const rows = ref<Drone[]>([])
 const dialogOpen = ref(false)
 const dialogTitle = ref('新增无人机')
 const creating = ref(false)
-
 const statusOptions = ref<DictOption[]>([])
 const statusMap = computed(() => {
   const map: Record<string, DictOption> = {}
@@ -27,7 +23,6 @@ const statusMap = computed(() => {
 })
 const statusLabel = (v: string) => statusMap.value[v]?.label ?? v
 const statusTag = (v: string) => statusMap.value[v]?.tag ?? 'info'
-
 const form = reactive<DroneCreate>({
   drone_code: '',
   sn_code: '',
@@ -35,10 +30,8 @@ const form = reactive<DroneCreate>({
   battery_pct: 100,
   payload_capacity_kg: 2,
 })
-
 const canRead = computed(() => can('drone:read'))
 const canCreate = computed(() => can('drone:create'))
-
 function resetForm() {
   form.drone_code = ''
   form.sn_code = ''
@@ -46,7 +39,6 @@ function resetForm() {
   form.battery_pct = 100
   form.payload_capacity_kg = 2
 }
-
 async function loadDicts() {
   if (!canRead.value) return
   try {
@@ -56,7 +48,6 @@ async function loadDicts() {
     ElMessage.error(e?.response?.data?.detail || '加载状态字典失败')
   }
 }
-
 async function load() {
   if (!canRead.value) {
     rows.value = []
@@ -71,11 +62,9 @@ async function load() {
     loading.value = false
   }
 }
-
 function openDetail(row: Drone) {
   router.push({ name: 'droneDetail', params: { id: String(row.id) } })
 }
-
 function openCreate() {
   if (!canCreate.value) {
     ElMessage.warning('当前账号没有新增权限')
@@ -85,7 +74,6 @@ function openCreate() {
   dialogTitle.value = '新增无人机'
   dialogOpen.value = true
 }
-
 async function submit() {
   if (!form.drone_code.trim()) {
     ElMessage.warning('请输入无人机编号')
@@ -117,13 +105,11 @@ async function submit() {
     creating.value = false
   }
 }
-
 onMounted(() => {
   loadDicts()
   load()
 })
 </script>
-
 <template>
   <el-card class="card">
     <template #header>
@@ -135,7 +121,6 @@ onMounted(() => {
         </div>
       </div>
     </template>
-
     <el-table :data="rows" v-loading="loading" stripe height="calc(100vh - 220px)" @row-dblclick="openDetail">
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="drone_code" label="编号" width="140" />
@@ -167,7 +152,6 @@ onMounted(() => {
       </el-table-column>
     </el-table>
   </el-card>
-
   <el-dialog v-model="dialogOpen" :title="dialogTitle" width="520px" append-to-body align-center>
     <el-form label-width="90px">
       <el-form-item label="无人机编号">
@@ -188,14 +172,12 @@ onMounted(() => {
         <el-input-number v-model="form.payload_capacity_kg" :min="0" :precision="2" controls-position="right" style="width: 100%" />
       </el-form-item>
     </el-form>
-
     <template #footer>
       <el-button @click="dialogOpen = false">取消</el-button>
       <el-button type="primary" :loading="creating" @click="submit">提交</el-button>
     </template>
   </el-dialog>
 </template>
-
 <style scoped lang="scss">
 .card {
   border-radius: 14px;
@@ -215,4 +197,3 @@ onMounted(() => {
   gap: 8px;
 }
 </style>
-

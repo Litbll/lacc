@@ -1,8 +1,5 @@
 from datetime import date, datetime
-
 from pydantic import BaseModel
-
-
 class AppointmentSlotOut(BaseModel):
     id: int
     slot_date: date
@@ -11,11 +8,8 @@ class AppointmentSlotOut(BaseModel):
     capacity: int
     remaining: int
     recommended: str
-
     class Config:
         from_attributes = True
-
-
 class AppointmentAvailabilityOut(BaseModel):
     date: date
     slots: list[AppointmentSlotOut]

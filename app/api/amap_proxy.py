@@ -2,15 +2,10 @@
 AMap (高德) API Proxy – bypasses H5 CORS restrictions.
 The consumer‑app calls our backend, which relays to restapi.amap.com.
 """
-
 from fastapi import APIRouter, Query
 import httpx
-
 router = APIRouter(prefix="/amap", tags=["AMap Proxy"])
-
 AMAP_KEY = "66bb08e87324b18d2ee73528ac479815"
-
-
 @router.get("/inputtips")
 async def input_tips(
     keywords: str = Query(..., min_length=1),

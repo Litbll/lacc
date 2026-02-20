@@ -1,20 +1,14 @@
 ﻿from __future__ import annotations
-
 import json
-
 from fastapi import APIRouter, Depends
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncConnection
-
 from app.core.rbac import require_permissions
 from app.db.session import get_db
 from app.db.tables import feedback, order_items, products, users
-
 router = APIRouter(prefix="/feedback", tags=["评价"])
 router_admin = APIRouter(prefix="/admin/feedback", tags=["评价管理"])
-
-
 @router.get("/public")
 async def list_public_feedback(
     product_id: int | None = None,
@@ -42,7 +36,6 @@ async def list_public_feedback(
             feedback.join(order_items, order_items.c.order_id == feedback.c.order_id)
             .join(users, users.c.id == feedback.c.user_id)
         ).where(order_items.c.product_id == product_id)
-
     rows = (await conn.execute(query.offset(offset).limit(limit))).mappings().all()
     data = []
     for r in rows:
@@ -54,8 +47,6 @@ async def list_public_feedback(
                 photos = []
         data.append({**dict(r), "photos": photos})
     return {"ok": True, "data": jsonable_encoder(data)}
-
-
 @router_admin.get("")
 async def list_feedback_admin(
     product_id: int | None = None,
@@ -88,7 +79,6 @@ async def list_feedback_admin(
         )
         .order_by(desc(feedback.c.created_at))
     )
-
     if product_id is not None:
         query = query.where(order_items.c.product_id == product_id)
     if user_id is not None:
@@ -97,7 +87,6 @@ async def list_feedback_admin(
         query = query.where(feedback.c.rating >= rating)
     if is_public is not None:
         query = query.where(feedback.c.is_public == is_public)
-
     rows = (await conn.execute(query.offset(offset).limit(limit))).mappings().all()
     grouped: dict[int, dict] = {}
     for row in rows:
@@ -124,5 +113,4 @@ async def list_feedback_admin(
             }
             grouped[fb_id] = item
         item["products"].append({"id": row["product_id"], "name": row["product_name"]})
-
     return {"ok": True, "data": jsonable_encoder(list(grouped.values()))}

@@ -1,7 +1,6 @@
 ﻿<script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-
 import { dictsApi } from '@/api/modules/dicts'
 import { procurementApi } from '@/api/modules/procurement'
 import { productsApi } from '@/api/modules/products'
@@ -18,27 +17,21 @@ import type {
   Product,
 } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
-
 const { can } = usePermissions()
-
 const activeTab = ref('rules')
-
 const categoryRules = ref<ProcurementCategoryRule[]>([])
 const categoryOptions = ref<ProcurementCategoryOption[]>([])
 const alerts = ref<ProcurementAlert[]>([])
 const requests = ref<ProcurementRequest[]>([])
 const orders = ref<ProcurementOrder[]>([])
 const receipts = ref<ProcurementReceipt[]>([])
-
 const employees = ref<EmployeeOption[]>([])
 const products = ref<Product[]>([])
 const deliveryPoints = ref<DeliveryPointOption[]>([])
-
 const alertStatusOptions = ref<DictOption[]>([])
 const requestStatusOptions = ref<DictOption[]>([])
 const orderStatusOptions = ref<DictOption[]>([])
 const receiptStatusOptions = ref<DictOption[]>([])
-
 const loading = reactive({
   rules: false,
   alerts: false,
@@ -46,14 +39,12 @@ const loading = reactive({
   orders: false,
   receipts: false,
 })
-
 const filters = reactive({
   alertStatus: '',
   requestStatus: '',
   orderStatus: '',
   receiptStatus: '',
 })
-
 const canRuleManage = computed(() => can('procurement:rule:manage'))
 const canAlertRead = computed(() => can('procurement:alert:read'))
 const canRequestCreate = computed(() => can('procurement:request:create'))
@@ -61,19 +52,15 @@ const canRequestApprove = computed(() => can('procurement:request:approve'))
 const canOrderManage = computed(() => can('procurement:order:manage'))
 const canOrderApprove = computed(() => can('procurement:order:approve'))
 const canReceiptVerify = computed(() => can('procurement:receipt:verify'))
-
 const filteredProducts = computed(() => {
   const code = requestForm.category_code
   if (!code) return []
   return products.value.filter((p) => p.category === code)
 })
-
 const managerOptions = computed(() =>
   employees.value.map((e) => ({ label: e.display_name || e.username, value: e.id })),
 )
-
 const staffOptions = managerOptions
-
 async function loadBase() {
   const employeePromise = canRuleManage.value
     ? procurementApi.listStaffOptions()
@@ -100,7 +87,6 @@ async function loadBase() {
   orderStatusOptions.value = dicts.procurement_order_status || []
   receiptStatusOptions.value = dicts.procurement_receipt_status || []
 }
-
 async function loadRules() {
   if (!canRuleManage.value) return
   loading.rules = true
@@ -112,7 +98,6 @@ async function loadRules() {
     loading.rules = false
   }
 }
-
 async function loadAlerts() {
   if (!canAlertRead.value) return
   loading.alerts = true
@@ -124,7 +109,6 @@ async function loadAlerts() {
     loading.alerts = false
   }
 }
-
 async function loadRequests() {
   if (!canRequestCreate.value && !canRequestApprove.value) return
   loading.requests = true
@@ -136,7 +120,6 @@ async function loadRequests() {
     loading.requests = false
   }
 }
-
 async function loadOrders() {
   if (!canOrderManage.value && !canOrderApprove.value) return
   loading.orders = true
@@ -148,7 +131,6 @@ async function loadOrders() {
     loading.orders = false
   }
 }
-
 async function loadReceipts() {
   if (!canReceiptVerify.value) return
   loading.receipts = true
@@ -160,7 +142,6 @@ async function loadReceipts() {
     loading.receipts = false
   }
 }
-
 async function refreshAll() {
   await loadRules()
   await loadAlerts()
@@ -168,7 +149,6 @@ async function refreshAll() {
   await loadOrders()
   await loadReceipts()
 }
-
 async function saveRule(row: ProcurementCategoryRule) {
   if (!canRuleManage.value) return
   try {
@@ -181,7 +161,6 @@ async function saveRule(row: ProcurementCategoryRule) {
     ElMessage.error(e?.response?.data?.detail || '保存失败')
   }
 }
-
 async function saveStaff(row: ProcurementCategoryRule, staffIds: number[]) {
   if (!canRuleManage.value) return
   try {
@@ -191,18 +170,15 @@ async function saveStaff(row: ProcurementCategoryRule, staffIds: number[]) {
     ElMessage.error(e?.response?.data?.detail || '更新失败')
   }
 }
-
 const alertDialogOpen = ref(false)
 const alertTarget = ref<ProcurementAlert | null>(null)
 const alertForm = reactive({ quantity: 1, remark: '' })
-
 function openAlertRequest(row: ProcurementAlert) {
   alertTarget.value = row
   alertForm.quantity = Math.max(Number(row.threshold) - Number(row.current_stock), 1)
   alertForm.remark = ''
   alertDialogOpen.value = true
 }
-
 async function submitAlertRequest() {
   if (!alertTarget.value) return
   try {
@@ -218,7 +194,6 @@ async function submitAlertRequest() {
     ElMessage.error(e?.response?.data?.detail || '发起失败')
   }
 }
-
 async function ackAlert(row: ProcurementAlert) {
   try {
     await procurementApi.acknowledgeAlert(row.id)
@@ -228,14 +203,12 @@ async function ackAlert(row: ProcurementAlert) {
     ElMessage.error(e?.response?.data?.detail || '操作失败')
   }
 }
-
 const requestDialogOpen = ref(false)
 const requestForm = reactive({
   category_code: '',
   remark: '',
   items: [{ product_id: 0, quantity: 1 }],
 })
-
 function openRequestCreate() {
   requestForm.category_code = categoryOptions.value[0]?.code || ''
   requestForm.remark = ''
@@ -243,16 +216,13 @@ function openRequestCreate() {
   requestForm.items = [{ product_id: firstProductId, quantity: 1 }]
   requestDialogOpen.value = true
 }
-
 function addRequestItem() {
   const firstProductId = filteredProducts.value[0]?.id || 0
   requestForm.items.push({ product_id: firstProductId, quantity: 1 })
 }
-
 function removeRequestItem(index: number) {
   requestForm.items.splice(index, 1)
 }
-
 async function submitRequest() {
   if (!requestForm.category_code) {
     ElMessage.warning('请选择采购门类')
@@ -279,7 +249,6 @@ async function submitRequest() {
     ElMessage.error(e?.response?.data?.detail || '提交失败')
   }
 }
-
 async function approveRequest(row: ProcurementRequest) {
   try {
     await procurementApi.approveRequest(row.id)
@@ -290,7 +259,6 @@ async function approveRequest(row: ProcurementRequest) {
     ElMessage.error(e?.response?.data?.detail || '审批失败')
   }
 }
-
 async function rejectRequest(row: ProcurementRequest) {
   try {
     await procurementApi.rejectRequest(row.id)
@@ -300,7 +268,6 @@ async function rejectRequest(row: ProcurementRequest) {
     ElMessage.error(e?.response?.data?.detail || '驳回失败')
   }
 }
-
 async function approveOrder(row: ProcurementOrder) {
   try {
     await procurementApi.approveOrder(row.id)
@@ -310,7 +277,6 @@ async function approveOrder(row: ProcurementOrder) {
     ElMessage.error(e?.response?.data?.detail || '审批失败')
   }
 }
-
 async function markOrdered(row: ProcurementOrder) {
   try {
     await procurementApi.markOrdered(row.id)
@@ -320,14 +286,12 @@ async function markOrdered(row: ProcurementOrder) {
     ElMessage.error(e?.response?.data?.detail || '操作失败')
   }
 }
-
 const receiptDialogOpen = ref(false)
 const receiptTarget = ref<ProcurementOrder | null>(null)
 const receiptForm = reactive({
   delivery_point_id: null as number | null,
   items: [] as Array<{ product_id: number; product_name: string; expected_qty: number; actual_qty: number }>,
 })
-
 function openReceiptCreate(row: ProcurementOrder) {
   receiptTarget.value = row
   receiptForm.delivery_point_id = deliveryPoints.value[0]?.id || null
@@ -339,7 +303,6 @@ function openReceiptCreate(row: ProcurementOrder) {
   }))
   receiptDialogOpen.value = true
 }
-
 async function submitReceipt() {
   if (!receiptTarget.value) return
   try {
@@ -355,7 +318,6 @@ async function submitReceipt() {
     ElMessage.error(e?.response?.data?.detail || '提交失败')
   }
 }
-
 async function verifyReceipt(row: ProcurementReceipt, approved: boolean) {
   try {
     await procurementApi.verifyReceipt(row.id, approved)
@@ -365,7 +327,6 @@ async function verifyReceipt(row: ProcurementReceipt, approved: boolean) {
     ElMessage.error(e?.response?.data?.detail || '操作失败')
   }
 }
-
 onMounted(async () => {
   try {
     await loadBase()
@@ -374,7 +335,6 @@ onMounted(async () => {
     ElMessage.error(e?.response?.data?.detail || '初始化失败')
   }
 })
-
 watch(
   () => requestForm.category_code,
   (code) => {
@@ -388,7 +348,6 @@ watch(
   },
 )
 </script>
-
 <template>
   <div class="page">
     <el-card shadow="never" class="card">
@@ -400,7 +359,6 @@ watch(
           </div>
         </div>
       </template>
-
       <el-tabs v-model="activeTab" class="tabs">
         <el-tab-pane label="门类规则" name="rules">
           <el-table :data="categoryRules" v-loading="loading.rules" stripe>
@@ -440,7 +398,6 @@ watch(
             </el-table-column>
           </el-table>
         </el-tab-pane>
-
         <el-tab-pane label="库存提醒" name="alerts">
           <div class="filter-bar">
             <el-select v-model="filters.alertStatus" placeholder="状态筛选" style="width: 180px" @change="loadAlerts">
@@ -472,7 +429,6 @@ watch(
             </el-table-column>
           </el-table>
         </el-tab-pane>
-
         <el-tab-pane label="采购申请" name="requests">
           <div class="filter-bar">
             <el-select v-model="filters.requestStatus" placeholder="状态筛选" style="width: 180px" @change="loadRequests">
@@ -510,7 +466,6 @@ watch(
             </el-table-column>
           </el-table>
         </el-tab-pane>
-
         <el-tab-pane label="采购单" name="orders">
           <div class="filter-bar">
             <el-select v-model="filters.orderStatus" placeholder="状态筛选" style="width: 180px" @change="loadOrders">
@@ -554,7 +509,6 @@ watch(
             </el-table-column>
           </el-table>
         </el-tab-pane>
-
         <el-tab-pane label="入库单" name="receipts">
           <div class="filter-bar">
             <el-select v-model="filters.receiptStatus" placeholder="状态筛选" style="width: 180px" @change="loadReceipts">
@@ -593,7 +547,6 @@ watch(
       </el-tabs>
     </el-card>
   </div>
-
   <el-dialog v-model="alertDialogOpen" title="发起采购" width="520px" append-to-body align-center>
     <el-form label-width="90px">
       <el-form-item label="补货数量">
@@ -608,7 +561,6 @@ watch(
       <el-button type="primary" @click="submitAlertRequest">提交</el-button>
     </template>
   </el-dialog>
-
   <el-dialog v-model="requestDialogOpen" title="新建采购申请" width="720px" append-to-body align-center>
     <el-form label-width="90px">
       <el-form-item label="门类">
@@ -637,7 +589,6 @@ watch(
       <el-button type="primary" @click="submitRequest">提交</el-button>
     </template>
   </el-dialog>
-
   <el-dialog v-model="receiptDialogOpen" title="新建入库单" width="720px" append-to-body align-center>
     <el-form label-width="90px">
       <el-form-item label="入库站点">
@@ -661,7 +612,6 @@ watch(
     </template>
   </el-dialog>
 </template>
-
 <style scoped lang="scss">
 .card {
   border-radius: 14px;

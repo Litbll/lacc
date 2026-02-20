@@ -1,5 +1,4 @@
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap');
-
 :root {
   --bg: #0c1b20;
   --bg-alt: #122c34;
@@ -11,11 +10,9 @@
   --border: rgba(255, 255, 255, 0.08);
   --success: #4ade80;
 }
-
 * {
   box-sizing: border-box;
 }
-
 body {
   margin: 0;
   font-family: 'Space Grotesk', sans-serif;
@@ -27,7 +24,6 @@ body {
     linear-gradient(120deg, var(--bg), var(--bg-alt));
   min-height: 100vh;
 }
-
 .app {
   max-width: 1200px;
   margin: 0 auto;
@@ -36,7 +32,6 @@ body {
   flex-direction: column;
   gap: 24px;
 }
-
 .hero {
   display: flex;
   justify-content: space-between;
@@ -44,7 +39,6 @@ body {
   gap: 16px;
   padding: 12px 4px;
 }
-
 .eyebrow {
   text-transform: uppercase;
   letter-spacing: 0.2em;
@@ -52,17 +46,14 @@ body {
   color: var(--muted);
   margin: 0 0 8px;
 }
-
 .hero h1 {
   margin: 0;
   font-size: 40px;
 }
-
 .subtitle {
   margin: 8px 0 0;
   color: var(--muted);
 }
-
 .status-pill {
   display: flex;
   align-items: center;
@@ -73,7 +64,6 @@ body {
   border-radius: 999px;
   font-size: 14px;
 }
-
 .dot {
   width: 10px;
   height: 10px;
@@ -81,13 +71,11 @@ body {
   background: var(--success);
   box-shadow: 0 0 12px rgba(74, 222, 128, 0.7);
 }
-
 .metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
 }
-
 .card {
   padding: 18px;
   border-radius: 16px;
@@ -96,28 +84,23 @@ body {
   backdrop-filter: blur(10px);
   animation: rise 0.6s ease forwards;
 }
-
 .card p {
   margin: 0;
   color: var(--muted);
 }
-
 .card h2 {
   margin: 12px 0 6px;
   font-size: 28px;
 }
-
 .trend {
   font-size: 13px;
   color: var(--accent);
 }
-
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 16px;
 }
-
 .panel {
   padding: 20px;
   border-radius: 20px;
@@ -127,19 +110,16 @@ body {
   position: relative;
   overflow: hidden;
 }
-
 .panel-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
 }
-
 .panel h3 {
   margin: 0;
   font-size: 18px;
 }
-
 .panel-tag {
   padding: 6px 12px;
   background: var(--accent-soft);
@@ -147,7 +127,6 @@ body {
   font-size: 12px;
   color: var(--accent);
 }
-
 .map-sim {
   position: relative;
   height: 200px;
@@ -155,7 +134,6 @@ body {
   background: linear-gradient(135deg, rgba(12, 28, 32, 0.9), rgba(26, 62, 70, 0.9));
   border: 1px dashed rgba(255, 255, 255, 0.12);
 }
-
 .map-pulse {
   position: absolute;
   inset: 40% 40%;
@@ -163,7 +141,6 @@ body {
   background: rgba(255, 181, 71, 0.2);
   animation: pulse 2.5s infinite;
 }
-
 .map-point {
   position: absolute;
   width: 14px;
@@ -174,21 +151,18 @@ body {
   left: 40%;
   box-shadow: 0 0 12px rgba(74, 222, 128, 0.6);
 }
-
 .map-point.secondary {
   top: 55%;
   left: 65%;
   background: var(--accent);
   box-shadow: 0 0 12px rgba(255, 181, 71, 0.6);
 }
-
 .map-point.tertiary {
   top: 70%;
   left: 30%;
   background: #60a5fa;
   box-shadow: 0 0 12px rgba(96, 165, 250, 0.6);
 }
-
 .feed-list {
   list-style: none;
   padding: 0;
@@ -199,7 +173,6 @@ body {
   max-height: 220px;
   overflow-y: auto;
 }
-
 .feed-list li {
   padding: 12px;
   border-radius: 12px;
@@ -208,7 +181,6 @@ body {
   font-size: 13px;
   color: var(--muted);
 }
-
 @keyframes pulse {
   0% {
     transform: scale(0.9);
@@ -223,7 +195,6 @@ body {
     opacity: 0.6;
   }
 }
-
 @keyframes rise {
   from {
     transform: translateY(12px);
@@ -234,7 +205,6 @@ body {
     opacity: 1;
   }
 }
-
 @media (max-width: 720px) {
   .hero {
     flex-direction: column;

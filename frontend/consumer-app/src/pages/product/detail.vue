@@ -1,13 +1,10 @@
 <template>
   <view class="detail-page" v-if="product">
-    <!-- Custom Top Nav (Floating) -->
     <view class="floating-nav" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="nav-back" @tap="goBack">
         <text class="icon-back">‹</text>
       </view>
     </view>
-
-    <!-- Hero Image Area -->
     <view class="hero-section">
       <view class="lg-parallax-wrap">
         <image 
@@ -20,15 +17,11 @@
       </view>
       <view class="hero-overlay"></view>
       <view class="water-glass-overlay"></view>
-      
       <view class="soldout-badge" v-if="product.stock <= 0">
         <text>补货进行中</text>
       </view>
     </view>
-
-    <!-- Main Content Flow -->
     <view class="content-flow">
-      <!-- Info Card: Glassmorphism -->
       <view class="glass-card main-info">
         <view class="price-row">
           <view class="price-box">
@@ -46,9 +39,7 @@
             </view>
           </view>
         </view>
-
         <text class="product-title">{{ product.name }}</text>
-        
         <view class="delivery-highlight">
           <view class="dh-item">
             <text class="dh-icon">🚁</text>
@@ -61,8 +52,6 @@
           </view>
         </view>
       </view>
-
-      <!-- Delivery Path: Service UI -->
       <view class="glass-card journey-section">
         <view class="section-title">
           <text class="title-bar"></text>
@@ -88,8 +77,6 @@
           </view>
         </view>
       </view>
-
-      <!-- Specs Card -->
       <view class="glass-card specs-section">
         <view class="section-title">
           <text class="title-bar"></text>
@@ -114,8 +101,6 @@
           </view>
         </view>
       </view>
-
-      <!-- Description Card -->
       <view class="glass-card desc-section">
         <view class="section-title">
           <text class="title-bar"></text>
@@ -125,8 +110,6 @@
           <text class="desc-content">{{ product.description || '精选货源，产地直供，确保每一份极致新鲜。' }}</text>
         </view>
       </view>
-
-      <!-- Reviews Section -->
       <view class="glass-card reviews-section" v-if="reviews.length">
         <view class="section-header">
           <view class="section-title">
@@ -135,7 +118,6 @@
           </view>
           <text class="more-link">全部 ({{ reviews.length }}) ›</text>
         </view>
-        
         <view class="review-list">
           <view v-for="(r, idx) in reviews" :key="r.id" class="review-item">
             <view class="user-info">
@@ -154,11 +136,8 @@
           </view>
         </view>
       </view>
-
       <view class="bottom-spacer"></view>
     </view>
-
-    <!-- Floating Action Bar -->
     <view class="action-bar-wrap">
       <view class="action-bar glass-pill">
         <view class="cart-entry" @tap="goCart">
@@ -168,7 +147,6 @@
           </view>
           <text class="label">购物车</text>
         </view>
-        
         <view class="btn-group">
           <view class="btn-item add-cart" @tap="addToCart" v-if="product.stock > 0">
             <text>加入购物车</text>
@@ -183,22 +161,18 @@
       </view>
     </view>
   </view>
-
-  <!-- Loading Placeholder -->
   <view class="loading-state" v-else>
     <view class="skeleton-hero"></view>
     <view class="skeleton-card"></view>
     <view class="skeleton-card"></view>
   </view>
 </template>
-
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { request } from '../../utils/request'
 import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
-
 const cartStore = useCartStore()
 const userStore = useUserStore()
 const product = ref<any>(null)
@@ -208,33 +182,25 @@ const statusBarHeight = ref(44)
 const parallaxOffset = ref(0)
 const activeStep = ref(0)
 const avatarColors = ['#E0F2FE', '#FFEDD5', '#DCFCE7', '#FEE2E2']
-
 const cartCount = computed(() => cartStore.totalCount)
-
 onLoad((query: any) => {
   productId.value = Number(query?.id || 0)
   uni.getSystemInfo({ success: (i: any) => { statusBarHeight.value = i.statusBarHeight || 44 } })
   loadProduct()
 })
-
 import { onPageScroll } from '@dcloudio/uni-app'
 onPageScroll((e: any) => {
-  // Parallax factor: 0.3 means image moves at 30% speed of scroll
   parallaxOffset.value = e.scrollTop * 0.3
 })
-
 onMounted(() => {
-  // Cycle the active delivery step for visual flair
   setInterval(() => {
     activeStep.value = (activeStep.value + 1) % 3
   }, 3000)
 })
-
 async function loadProduct() {
   try {
     const res: any = await request({ url: `/products/${productId.value}` })
     product.value = res?.data
-    // Mock reviews if empty to showcase design
     try {
       const rRes: any = await request({ url: `/feedback/public?product_id=${productId.value}&limit=3`, showError: false })
       reviews.value = rRes?.data || []
@@ -245,7 +211,6 @@ async function loadProduct() {
     uni.showToast({ title: '商品不存在', icon: 'none' })
   }
 }
-
 async function addToCart() {
   if (!product.value || product.value.stock <= 0) return
   if (!userStore.requireLogin()) return
@@ -256,7 +221,6 @@ async function addToCart() {
     uni.showToast({ title: '操作失败', icon: 'none' })
   }
 }
-
 function buyNow() {
   if (!product.value || product.value.stock <= 0) return
   if (!userStore.requireLogin()) return
@@ -264,20 +228,16 @@ function buyNow() {
     uni.switchTab({ url: '/pages/cart/cart' })
   })
 }
-
 function goCart() { uni.switchTab({ url: '/pages/cart/cart' }) }
 function goBack() { uni.navigateBack() }
 function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
 </script>
-
 <style scoped>
 .detail-page {
   min-height: 100vh;
   background: linear-gradient(145deg, #e8edf5 0%, #dce3ed 35%, #e4ecf4 65%, #f0f4f8 100%);
   position: relative;
 }
-
-/* Floating Nav */
 .floating-nav {
   position: fixed;
   top: 0; left: 0; right: 0;
@@ -298,8 +258,6 @@ function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
   box-shadow: 0 0 24rpx rgba(255,255,255,0.3);
 }
 .icon-back { color: #fff; font-size: 50rpx; margin-top: -6rpx; }
-
-/* Hero Section */
 .hero-section {
   position: relative;
   width: 100%;
@@ -319,7 +277,6 @@ function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
   0% { opacity: 0.3; transform: scale(1); }
   100% { opacity: 0.6; transform: scale(1.2); }
 }
-
 .soldout-badge {
   position: absolute; top: 200rpx; left: 50%;
   transform: translateX(-50%);
@@ -329,14 +286,11 @@ function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
   border-radius: 40rpx; font-size: 24rpx; font-weight: 700;
   border: 1px solid rgba(255,255,255,0.1);
 }
-
-/* Content Flow */
 .content-flow {
   position: relative;
   margin-top: -100rpx;
   padding: 0 24rpx 180rpx;
 }
-
 .glass-card {
   background: rgba(255,255,255,0.55);
   backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
@@ -353,8 +307,6 @@ function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
   position: absolute; top: 0; left: 0; right: 0; height: 2rpx;
   background: linear-gradient(90deg, transparent 5%, rgba(255,255,255,0.9) 50%, transparent 95%);
 }
-
-/* Info Card */
 .main-info .price-row {
   display: flex; justify-content: space-between; align-items: flex-end;
 }
@@ -362,7 +314,6 @@ function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
 .price-box .symbol { font-size: 32rpx; font-weight: 700; }
 .price-box .integer { font-size: 60rpx; font-weight: 800; }
 .price-box .decimal { font-size: 36rpx; font-weight: 700; }
-
 .stats-box { display: flex; gap: 16rpx; }
 .stat-tag {
   background: rgba(255,255,255,0.5);
@@ -373,12 +324,10 @@ function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
   border: 1px solid rgba(255,255,255,0.4);
 }
 .stat-tag.rating { color: #f59e0b; display: flex; align-items: center; gap: 4rpx; }
-
 .product-title {
   display: block; font-size: 38rpx; font-weight: 800;
   color: #1e293b; margin: 24rpx 0; line-height: 1.4;
 }
-
 .delivery-highlight {
   display: flex; align-items: center; gap: 30rpx;
   background: rgba(59, 130, 246, 0.06);
@@ -390,14 +339,11 @@ function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
 .dh-icon { font-size: 30rpx; }
 .dh-text { font-size: 24rpx; font-weight: 700; color: #3b82f6; }
 .dh-divider { width: 1px; height: 30rpx; background: rgba(59, 130, 246, 0.15); }
-
-/* Journey Section */
 .section-title {
   display: flex; align-items: center; gap: 12rpx; margin-bottom: 30rpx;
 }
 .title-bar { width: 8rpx; height: 32rpx; background: linear-gradient(180deg, #3b82f6, #6366f1); border-radius: 4rpx; box-shadow: 0 0 10rpx rgba(59,130,246,0.3); }
 .section-title text { font-size: 30rpx; font-weight: 800; color: #1e293b; }
-
 .journey-flow {
   display: flex; align-items: center; justify-content: space-between; padding: 40rpx 20rpx;
 }
@@ -413,7 +359,6 @@ function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
   transform: scale(1.2);
 }
 .node.active .node-dot-h.finish { background: #10b981; box-shadow: 0 0 20rpx rgba(16, 185, 129, 0.6); }
-
 .drone-box { position: relative; width: 60rpx; height: 60rpx; display: flex; align-items: center; justify-content: center; transition: all 0.5s; opacity: 0.4; filter: grayscale(1); }
 .node.active .drone-box { opacity: 1; filter: grayscale(0); transform: scale(1.3); }
 .drone-icon { font-size: 48rpx; animation: drone-hover 2s infinite ease-in-out; }
@@ -422,30 +367,21 @@ function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
   right: 100%; top: 50%; transform: translateY(-50%);
   animation: trail-animate 1.5s infinite;
 }
-
 @keyframes drone-hover { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-10rpx) rotate(5deg); } }
 @keyframes trail-animate { 0% { opacity: 1; width: 0; } 100% { opacity: 0; width: 100rpx; } }
-
 .node-label { font-size: 22rpx; color: #94a3b8; font-weight: 600; transition: color 0.5s; }
 .node.active .node-label { color: #1e293b; font-weight: 800; }
-
 .node-line-h { flex: 1; height: 4rpx; background: rgba(203, 213, 225, 0.3); margin: 0 10rpx; margin-top: -40rpx; border-radius: 4rpx; position: relative; overflow: hidden; }
 .node-line-h.dash { background: transparent; border-top: 4rpx dashed rgba(203, 213, 225, 0.5); }
 .node-line-h.line-active::after {
   content: ''; position: absolute; inset: 0; background: #3b82f6; width: 0; animation: line-glow 1s forwards;
 }
 @keyframes line-glow { to { width: 100%; } }
-
-/* Specs Grid */
 .specs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30rpx; }
 .spec-item { display: flex; flex-direction: column; gap: 6rpx; }
 .spec-label { font-size: 22rpx; color: #94a3b8; font-weight: 500; }
 .spec-val { font-size: 26rpx; color: #334155; font-weight: 700; }
-
-/* Description */
 .desc-content { font-size: 28rpx; color: #64748b; line-height: 1.8; }
-
-/* Reviews */
 .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24rpx; }
 .more-link { font-size: 22rpx; color: #94a3b8; }
 .review-item { margin-bottom: 32rpx; }
@@ -458,8 +394,6 @@ function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
 .star-row .yellow { color: #f59e0b; }
 .review-date { font-size: 20rpx; color: #94a3b8; }
 .review-text { font-size: 26rpx; color: #64748b; line-height: 1.6; padding-left: 84rpx; }
-
-/* Action Bar (Glass) */
 .action-bar-wrap {
   position: fixed; bottom: 40rpx; left: 30rpx; right: 30rpx; z-index: 1000;
 }
@@ -491,7 +425,6 @@ function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
   padding: 2rpx 10rpx; border-radius: 20rpx; border: 2rpx solid rgba(255,255,255,0.8);
 }
 .cart-entry .label { font-size: 18rpx; color: #64748b; font-weight: 600; }
-
 .btn-group { flex: 1; display: flex; gap: 16rpx; padding-left: 20rpx; }
 .btn-item {
   flex: 1; height: 96rpx; border-radius: 100rpx !important;
@@ -511,11 +444,8 @@ function formatDate(d: string) { return d ? d.substring(0, 10) : '' }
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   color: #94a3b8;
 }
-
-/* Skeletons */
 .loading-state { padding: 40rpx; }
 .skeleton-hero { width: 100%; height: 600rpx; background: rgba(226,232,240,0.5); border-radius: 40rpx; margin-bottom: 40rpx; }
 .skeleton-card { width: 100%; height: 200rpx; background: rgba(226,232,240,0.5); border-radius: 32rpx; margin-bottom: 24rpx; }
-
 .text-ellipsis-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-clamp: 2; }
 </style>

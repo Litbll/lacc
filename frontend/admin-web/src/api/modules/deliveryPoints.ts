@@ -1,15 +1,12 @@
 import { http } from '@/api/http'
 import type { ApiEnvelope, DeliveryPoint } from '@/api/types'
-
 export type DeliveryPointCreate = Omit<
   DeliveryPoint,
   'id' | 'created_at' | 'updated_at'
 >
-
 export type DeliveryPointUpdate = Partial<
   Omit<DeliveryPointCreate, never>
 >
-
 export const deliveryPointsApi = {
   async list(params?: { status?: string; limit?: number; offset?: number }): Promise<DeliveryPoint[]> {
     const resp = await http.get<ApiEnvelope<DeliveryPoint[]>>('/api/v1/delivery-points/list', { params })
@@ -28,4 +25,3 @@ export const deliveryPointsApi = {
     return resp.data.data
   },
 }
-

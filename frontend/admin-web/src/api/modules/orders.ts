@@ -1,6 +1,5 @@
 import { http } from '@/api/http'
 import type { ApiEnvelope, Order, OrderDetail } from '@/api/types'
-
 export const ordersApi = {
   async list(params: { status?: string; limit?: number; offset?: number }): Promise<Order[]> {
     const resp = await http.get<ApiEnvelope<Order[]>>('/api/v1/orders', { params })

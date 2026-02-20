@@ -1,23 +1,16 @@
 from __future__ import annotations
-
 from datetime import date, datetime, time, timedelta
-
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
-
 from app.core.rbac import require_permissions
 from app.core.security import get_current_admin
 from app.db.session import get_db
 from app.db.tables import finance_entries, finance_reconciliations, payments
-
 router = APIRouter(prefix="/admin/finance", tags=["财务管理"])
-
 VALID_ENTRY_TYPES = {"income", "cost", "adjustment"}
-
-
 class FinanceEntryCreate(BaseModel):
     entry_type: str = Field(..., max_length=16)
     amount: float
@@ -25,18 +18,12 @@ class FinanceEntryCreate(BaseModel):
     notes: str | None = Field(None, max_length=255)
     source_type: str | None = Field(None, max_length=32)
     source_id: int | None = None
-
-
 class FinanceReconciliationCreate(BaseModel):
     period_start: date
     period_end: date
     notes: str | None = Field(None, max_length=255)
-
-
 class FinanceReconciliationClose(BaseModel):
     notes: str | None = Field(None, max_length=255)
-
-
 def _normalize_range(start: date | None, end: date | None) -> tuple[date, date, datetime, datetime]:
     today = date.today()
     if end is None:
@@ -48,8 +35,6 @@ def _normalize_range(start: date | None, end: date | None) -> tuple[date, date, 
     start_dt = datetime.combine(start, time.min)
     end_dt = datetime.combine(end, time.max)
     return start, end, start_dt, end_dt
-
-
 async def _calc_totals(
     conn: AsyncConnection, start_dt: datetime, end_dt: datetime
 ) -> tuple[float, float, float, float]:
@@ -104,8 +89,6 @@ async def _calc_totals(
     income_total = income_from_payments + manual_income
     profit_total = income_total - cost_total + adjustment_total
     return income_total, cost_total, adjustment_total, profit_total
-
-
 @router.get("/summary")
 async def finance_summary(
     start: date | None = Query(None),
@@ -115,7 +98,6 @@ async def finance_summary(
 ) -> dict:
     start_date, end_date, start_dt, end_dt = _normalize_range(start, end)
     income_total, cost_total, adjustment_total, profit_total = await _calc_totals(conn, start_dt, end_dt)
-
     payment_rows = await conn.execute(
         select(func.date(payments.c.updated_at).label("day"), func.sum(payments.c.amount).label("income"))
         .where(
@@ -126,7 +108,6 @@ async def finance_summary(
         .group_by("day")
     )
     payment_map = {str(r["day"]): float(r["income"] or 0.0) for r in payment_rows.mappings().all()}
-
     entry_rows = await conn.execute(
         select(
             func.date(finance_entries.c.occurred_at).label("day"),
@@ -143,7 +124,6 @@ async def finance_summary(
     for row in entry_rows.mappings().all():
         day_key = str(row["day"])
         entry_map.setdefault(day_key, {})[str(row["entry_type"])] = float(row["amount"] or 0.0)
-
     daily = []
     cursor = start_date
     while cursor <= end_date:
@@ -162,7 +142,6 @@ async def finance_summary(
             }
         )
         cursor += timedelta(days=1)
-
     data = {
         "range": {"start": start_date, "end": end_date},
         "totals": {
@@ -174,8 +153,6 @@ async def finance_summary(
         "daily": daily,
     }
     return {"ok": True, "data": jsonable_encoder(data)}
-
-
 @router.get("/entries")
 async def list_entries(
     entry_type: str | None = None,
@@ -199,8 +176,6 @@ async def list_entries(
         )
     ).mappings().all()
     return {"ok": True, "data": jsonable_encoder(rows)}
-
-
 @router.post("/entries")
 async def create_entry(
     payload: FinanceEntryCreate,
@@ -230,8 +205,6 @@ async def create_entry(
         await conn.execute(select(finance_entries).where(finance_entries.c.id == res.lastrowid))
     ).mappings().first()
     return {"ok": True, "data": jsonable_encoder(row)}
-
-
 @router.get("/reconciliations")
 async def list_reconciliations(
     status: str | None = None,
@@ -249,8 +222,6 @@ async def list_reconciliations(
         )
     ).mappings().all()
     return {"ok": True, "data": jsonable_encoder(rows)}
-
-
 @router.post("/reconciliations")
 async def create_reconciliation(
     payload: FinanceReconciliationCreate,
@@ -260,7 +231,6 @@ async def create_reconciliation(
 ) -> dict:
     if payload.period_start > payload.period_end:
         raise HTTPException(status_code=400, detail="日期区间不合法")
-
     exists = (
         await conn.execute(
             select(finance_reconciliations.c.id).where(
@@ -271,11 +241,9 @@ async def create_reconciliation(
     ).first()
     if exists:
         raise HTTPException(status_code=409, detail="该周期已存在对账记录")
-
     start_dt = datetime.combine(payload.period_start, time.min)
     end_dt = datetime.combine(payload.period_end, time.max)
     income_total, cost_total, adjustment_total, profit_total = await _calc_totals(conn, start_dt, end_dt)
-
     now = datetime.utcnow()
     res = await conn.execute(
         insert(finance_reconciliations).values(
@@ -297,8 +265,6 @@ async def create_reconciliation(
         await conn.execute(select(finance_reconciliations).where(finance_reconciliations.c.id == res.lastrowid))
     ).mappings().first()
     return {"ok": True, "data": jsonable_encoder(row)}
-
-
 @router.post("/reconciliations/{recon_id}/close")
 async def close_reconciliation(
     recon_id: int,
@@ -316,7 +282,6 @@ async def close_reconciliation(
         raise HTTPException(status_code=404, detail="对账记录不存在")
     if row["status"] == "closed":
         raise HTTPException(status_code=409, detail="对账记录已关闭")
-
     now = datetime.utcnow()
     await conn.execute(
         update(finance_reconciliations)

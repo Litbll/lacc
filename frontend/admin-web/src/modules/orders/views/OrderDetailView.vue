@@ -3,14 +3,12 @@ import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import dayjs from 'dayjs'
-
 import { dictsApi } from '@/api/modules/dicts'
 import { deliveryPointsApi } from '@/api/modules/deliveryPoints'
 import { ordersApi } from '@/api/modules/orders'
 import { paymentsApi } from '@/api/modules/payments'
 import type { DictOption, OrderDetail } from '@/api/types'
 import { usePermissions } from '@/composables/usePermissions'
-
 const route = useRoute()
 const router = useRouter()
 const { can } = usePermissions()
@@ -18,14 +16,12 @@ const canRead = computed(() => can('order:read'))
 const canDispatch = computed(() => can('order:dispatch'))
 const canStatus = computed(() => can('order:status'))
 const canFinance = computed(() => can('finance:manage'))
-
 const loading = ref(false)
 const order = ref<OrderDetail | null>(null)
 const tracking = ref<any>(null)
 const deliveryPoints = ref<Array<{ id: number; name: string }>>([])
 const dispatchPointId = ref<number | null>(null)
 const paymentId = ref<number | null>(null)
-
 const statusOptions = ref<DictOption[]>([])
 const statusMap = computed(() => {
   const map: Record<string, DictOption> = {}
@@ -34,13 +30,11 @@ const statusMap = computed(() => {
   }
   return map
 })
-
 const orderId = computed(() => Number(route.params.id))
 const requiresPrepay = computed(() => {
   const method = order.value?.payment_method
   return method ? !['cod', 'cash', 'offline'].includes(method) : true
 })
-
 function statusMeta(status: string): { text: string; type: 'success' | 'warning' | 'info' | 'danger' } {
   const meta = statusMap.value[status]
   if (meta) {
@@ -48,7 +42,6 @@ function statusMeta(status: string): { text: string; type: 'success' | 'warning'
   }
   return { text: status, type: 'info' }
 }
-
 async function loadDicts() {
   if (!canRead.value) return
   try {
@@ -58,7 +51,6 @@ async function loadDicts() {
     ElMessage.error(e?.response?.data?.detail || '加载状态字典失败')
   }
 }
-
 async function load() {
   if (!canRead.value) {
     order.value = null
@@ -82,7 +74,6 @@ async function load() {
     loading.value = false
   }
 }
-
 async function confirmPayment() {
   if (!canFinance.value) {
     ElMessage.warning('当前账号没有财务处理权限')
@@ -103,7 +94,6 @@ async function confirmPayment() {
     ElMessage.error(e?.response?.data?.detail || '支付确认失败')
   }
 }
-
 async function dispatch() {
   if (!canDispatch.value) {
     ElMessage.warning('当前账号没有派单权限')
@@ -117,7 +107,6 @@ async function dispatch() {
     ElMessage.error(e?.response?.data?.detail || '派单失败')
   }
 }
-
 async function setStatus(status: string) {
   if (!canStatus.value) {
     ElMessage.warning('当前账号没有更新状态权限')
@@ -131,13 +120,11 @@ async function setStatus(status: string) {
     ElMessage.error(e?.response?.data?.detail || '更新失败')
   }
 }
-
 onMounted(() => {
   loadDicts()
   load()
 })
 </script>
-
 <template>
   <el-card class="card" v-loading="loading">
     <template #header>
@@ -173,7 +160,6 @@ onMounted(() => {
         </div>
       </div>
     </template>
-
     <el-descriptions v-if="order" :column="2" border>
       <el-descriptions-item label="订单号">{{ order.order_no }}</el-descriptions-item>
       <el-descriptions-item label="状态">
@@ -192,9 +178,7 @@ onMounted(() => {
         {{ order.ship_city }}{{ order.ship_district }}{{ order.ship_detail }}
       </el-descriptions-item>
     </el-descriptions>
-
     <div class="split" />
-
     <el-card shadow="never" class="sub">
       <template #header>
         <div class="sub__title">实时追踪（接口返回原样展示）</div>
@@ -203,7 +187,6 @@ onMounted(() => {
     </el-card>
   </el-card>
 </template>
-
 <style scoped lang="scss">
 .card {
   border-radius: 14px;
@@ -240,4 +223,3 @@ onMounted(() => {
   max-height: 420px;
 }
 </style>
-

@@ -1,8 +1,5 @@
 let BASE_URL = '/api/v1'
-// #ifdef MP-WEIXIN
 BASE_URL = 'http://192.168.0.106:8000/api/v1'
-// #endif
-
 interface RequestOptions {
     url: string
     method?: string
@@ -11,26 +8,21 @@ interface RequestOptions {
     showError?: boolean
     skipToken?: boolean
 }
-
 export function getToken(): string {
     return uni.getStorageSync('token') || ''
 }
-
 export function setToken(token: string) {
     uni.setStorageSync('token', token)
 }
-
 export function clearToken() {
     uni.removeStorageSync('token')
 }
-
 export function request<T = any>(options: RequestOptions): Promise<T> {
     const { url, method = 'GET', data, header = {}, showError = true, skipToken = false } = options
     const token = getToken()
     if (token && !skipToken) {
         header['Authorization'] = `Bearer ${token}`
     }
-
     return new Promise((resolve, reject) => {
         uni.request({
             url: `${BASE_URL}${url}`,
@@ -52,15 +44,12 @@ export function request<T = any>(options: RequestOptions): Promise<T> {
                 }
                 if (res.statusCode >= 400) {
                     let msg = res.data?.detail || '请求失败'
-                    // Handle Pydantic array errors
                     if (Array.isArray(msg)) {
                         msg = msg.map((m: any) => m.msg || JSON.stringify(m)).join('; ')
                     }
-                    // Ensure msg is a string
                     if (typeof msg !== 'string') {
                         msg = JSON.stringify(msg)
                     }
-
                     if (showError) {
                         uni.showToast({ title: msg, icon: 'none' })
                     }

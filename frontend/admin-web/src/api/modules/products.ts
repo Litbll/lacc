@@ -1,6 +1,5 @@
 import { http } from '@/api/http'
 import type { ApiEnvelope, Product } from '@/api/types'
-
 export type ProductCreate = {
   name: string
   category: string
@@ -10,9 +9,7 @@ export type ProductCreate = {
   description: string
   image_url: string | null
 }
-
 export type ProductUpdate = Partial<ProductCreate>
-
 export const productsApi = {
   async list(params: {
     category?: string

@@ -2,35 +2,27 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as Icons from '@element-plus/icons-vue'
-
 import { systemApi } from '@/api/modules/system'
 import { useAuthStore } from '@/stores/auth'
-
 const auth = useAuthStore()
-
 const loading = ref(false)
 const saving = ref(false)
 const passwordSaving = ref(false)
-
 const account = computed(() => auth.account)
-
 const profileForm = reactive({
   display_name: '',
 })
-
 const passwordForm = reactive({
   current_password: '',
   new_password: '',
   confirm_password: '',
 })
-
 function formatTime(value?: string | null) {
   if (!value) return '—'
   const dt = new Date(value)
   if (Number.isNaN(dt.getTime())) return value
   return dt.toLocaleString()
 }
-
 async function loadProfile() {
   loading.value = true
   try {
@@ -42,7 +34,6 @@ async function loadProfile() {
     loading.value = false
   }
 }
-
 async function saveProfile() {
   if (!profileForm.display_name.trim()) {
     ElMessage.warning('请输入姓名')
@@ -59,7 +50,6 @@ async function saveProfile() {
     saving.value = false
   }
 }
-
 async function savePassword() {
   if (!passwordForm.current_password || !passwordForm.new_password) {
     ElMessage.warning('请完整填写密码信息')
@@ -89,10 +79,8 @@ async function savePassword() {
     passwordSaving.value = false
   }
 }
-
 onMounted(loadProfile)
 </script>
-
 <template>
   <div class="page">
     <el-row :gutter="20">
@@ -131,7 +119,6 @@ onMounted(loadProfile)
           </div>
         </el-card>
       </el-col>
-
       <el-col :xs="24" :lg="12">
         <el-card shadow="never" class="card">
           <template #header>
@@ -159,7 +146,6 @@ onMounted(loadProfile)
     </el-row>
   </div>
 </template>
-
 <style scoped lang="scss">
 .card-title {
   display: flex;
@@ -167,12 +153,10 @@ onMounted(loadProfile)
   gap: 8px;
   font-weight: 600;
 }
-
 .card-actions {
   display: flex;
   justify-content: flex-end;
 }
-
 .tag-list {
   display: flex;
   flex-wrap: wrap;

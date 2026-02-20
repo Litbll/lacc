@@ -1,7 +1,6 @@
 import asyncio
 from sqlalchemy.ext.asyncio import create_async_engine
 from app.core.config import settings
-
 async def test_db():
     print(f"Testing connection to: {settings.database_url}")
     try:
@@ -14,6 +13,5 @@ async def test_db():
         import traceback
         print(f"Connection failed: {e}")
         traceback.print_exc()
-
 if __name__ == "__main__":
     asyncio.run(test_db())
