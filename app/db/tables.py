@@ -334,6 +334,14 @@ routes = Table(
     Column("updated_at", DateTime, nullable=False),
 )
 
+route_orders = Table(
+    "route_orders",
+    metadata,
+    Column("route_id", Integer, primary_key=True),
+    Column("order_id", Integer, primary_key=True),
+    Column("seq", Integer, nullable=False, default=1),  # Delivery sequence
+)
+
 payments = Table(
     "payments",
     metadata,

@@ -2,7 +2,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api import admin, admin_metrics, admin_rbac, addresses, alerts, amap_proxy, app_config, appointments, auth, cart, delivery_points, dicts, drones, feedbacks, files, finance, health, inventory, marketing, memberships, orders, payments, procurement, product_categories, products, routes, users
+from app.api import admin, admin_metrics, admin_rbac, addresses, alerts, amap_proxy, app_config, appointments, auth, cart, delivery_points, dicts, drones, feedbacks, files, finance, health, inventory, marketing, memberships, orders, payments, procurement, product_categories, products, routes, users, scheduler
 from app.core.config import settings
 from app.realtime.manager import drone_hub, order_hub
 from app.services.simulation_service import start_background_tasks, stop_background_tasks
@@ -49,6 +49,7 @@ app.include_router(feedbacks.router, prefix=settings.api_v1_prefix)
 app.include_router(feedbacks.router_admin, prefix=settings.api_v1_prefix)
 app.include_router(marketing.router, prefix=settings.api_v1_prefix)
 app.include_router(amap_proxy.router, prefix=settings.api_v1_prefix)
+app.include_router(scheduler.router, prefix=settings.api_v1_prefix)
 
 
 @app.on_event("startup")
