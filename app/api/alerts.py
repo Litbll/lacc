@@ -46,7 +46,7 @@ async def acknowledge(
     result = await conn.execute(select(cold_chain_alerts).where(cold_chain_alerts.c.id == alert_id))
     alert = result.mappings().first()
     if not alert:
-        raise HTTPException(status_code=404, detail="Alert not found")
+        raise HTTPException(status_code=404, detail="告警信息不存在")
     if alert.get("resolved_at") is None:
         await conn.execute(
             update(cold_chain_alerts)

@@ -28,7 +28,7 @@ async def ingest(drone_id: int, payload: TelemetryIn) -> dict[str, Any]:
     async with engine.begin() as conn:
         drone_exists = (await conn.execute(text("SELECT id FROM drones WHERE id = :id"), {"id": drone_id})).mappings().first()
         if not drone_exists:
-            raise HTTPException(status_code=404, detail="Drone not found")
+            raise HTTPException(status_code=404, detail="无人机不存在")
         await conn.execute(
             text(
                 """

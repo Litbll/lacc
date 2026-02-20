@@ -51,7 +51,7 @@ async def get_delivery_point(
     result = await conn.execute(select(delivery_points).where(delivery_points.c.id == point_id))
     row = result.mappings().first()
     if not row:
-        raise HTTPException(status_code=404, detail="Delivery point not found")
+        raise HTTPException(status_code=404, detail="配送点不存在")
     return {"ok": True, "data": jsonable_encoder(row)}
 @router.post("/create")
 async def create_delivery_point(
@@ -88,7 +88,7 @@ async def update_delivery_point(
 ) -> dict:
     result = await conn.execute(select(delivery_points.c.id).where(delivery_points.c.id == point_id))
     if not result.first():
-        raise HTTPException(status_code=404, detail="Delivery point not found")
+        raise HTTPException(status_code=404, detail="配送点不存在")
     values = payload.model_dump(exclude_none=True)
     if values:
         values["updated_at"] = datetime.utcnow()

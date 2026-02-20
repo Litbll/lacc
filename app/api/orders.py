@@ -96,7 +96,7 @@ async def load_order(conn: AsyncConnection, order_id: int) -> dict:
     result = await conn.execute(select(orders).where(orders.c.id == order_id))
     order = result.mappings().first()
     if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
+        raise HTTPException(status_code=404, detail="订单不存在")
     return order
 async def ensure_order_paid(conn: AsyncConnection, order: dict) -> None:
     if order["payment_method"] in NO_PREPAY_METHODS:
@@ -110,7 +110,7 @@ async def ensure_order_paid(conn: AsyncConnection, order: dict) -> None:
     )
     payment = result.mappings().first()
     if not payment or payment["status"] != "paid":
-        raise HTTPException(status_code=409, detail="Payment required before dispatch")
+        raise HTTPException(status_code=409, detail="派遣前需要先支付")
 @router.get("")
 async def list_orders(
     status: str | None = None,
@@ -146,7 +146,7 @@ async def get_my_order(
 ) -> dict:
     order = await load_order(conn, order_id)
     if int(order["user_id"]) != int(current_user["id"]):
-        raise HTTPException(status_code=404, detail="Order not found")
+        raise HTTPException(status_code=404, detail="订单不存在")
     items_result = await conn.execute(
         select(order_items)
         .where(order_items.c.order_id == order_id)
@@ -166,24 +166,24 @@ async def create_order_endpoint(
     )
     address_row = addr_res.mappings().first()
     if not address_row:
-        raise HTTPException(status_code=404, detail="Address not found")
+        raise HTTPException(status_code=404, detail="地址不存在")
     if int(address_row["user_id"]) != user_id:
-        raise HTTPException(status_code=403, detail="Address not owned by user")
+        raise HTTPException(status_code=403, detail="该地址不属于当前用户")
     address_dict = dict(address_row)
     for item in payload.items:
         prod = (
             await conn.execute(select(products.c.stock).where(products.c.id == item.product_id))
         ).mappings().first()
         if not prod:
-            raise HTTPException(status_code=404, detail=f"Product {item.product_id} not found")
+            raise HTTPException(status_code=404, detail=f"商品 {item.product_id} 不存在")
         if prod["stock"] < item.quantity:
-            raise HTTPException(status_code=409, detail=f"Product {item.product_id} is out of stock")
+            raise HTTPException(status_code=409, detail=f"商品 {item.product_id} 库存不足")
     try:
         slot = await reserve_slot(conn, payload.appointment_slot_id)
     except ValueError as err:
         if str(err) == "slot_full":
-            raise HTTPException(status_code=409, detail="Slot full")
-        raise HTTPException(status_code=404, detail="Slot not found")
+            raise HTTPException(status_code=409, detail="该预约时段已满")
+        raise HTTPException(status_code=404, detail="预约时段不存在")
     try:
         order = await create_order(
             conn=conn,
@@ -216,7 +216,7 @@ async def create_order_endpoint(
         {"type": "order_created", "order_id": order["id"], "status": order["status"]},
     )
     await order_hub.broadcast(
-        "orders", {"type": "order_event", "summary": f"Order {order['order_no']} created"}
+        "orders", {"type": "order_event", "summary": f"订单 {order['order_no']} 已创建"}
     )
     return {"ok": True, "data": jsonable_encoder(order)}
 @router.get("/{order_id}")
@@ -341,7 +341,7 @@ async def update_status(
     await order_hub.broadcast(str(order_id), {"type": "status_update", "order_id": order_id, "status": order["status"]})
     await order_hub.broadcast(
         "orders",
-        {"type": "order_event", "summary": f"Order {order['order_no']} status: {order['status']}"},
+        {"type": "order_event", "summary": f"订单 {order['order_no']} 状态: {order['status']}"},
     )
     return {"ok": True, "data": jsonable_encoder(order)}
 @router.post("/{order_id}/proof")
@@ -411,7 +411,7 @@ async def confirm_delivery_with_proof(
     )
     await order_hub.broadcast(
         "orders",
-        {"type": "order_event", "summary": f"Order {order['order_no']} delivered with proof photo"},
+        {"type": "order_event", "summary": f"订单 {order['order_no']} 已送达（附凭证照片）"},
     )
     return {"ok": True, "data": jsonable_encoder(order)}
 @router.post("/{order_id}/confirm")
@@ -422,9 +422,9 @@ async def confirm_order(
 ) -> dict:
     order = await load_order(conn, order_id)
     if int(order["user_id"]) != int(current_user["id"]):
-        raise HTTPException(status_code=404, detail="Order not found")
+        raise HTTPException(status_code=404, detail="订单不存在")
     if order["status"] != "delivered":
-        raise HTTPException(status_code=409, detail="Order not delivered")
+        raise HTTPException(status_code=409, detail="订单未送达")
     if order.get("confirmed_at") is None:
         await conn.execute(
             update(orders)
@@ -535,7 +535,7 @@ async def get_tracking(order_id: int, conn: AsyncConnection = Depends(get_db)) -
 async def update_tracking(order_id: int, payload: TrackingUpdateRequest, conn: AsyncConnection = Depends(get_db)) -> dict:
     order = await load_order(conn, order_id)
     if not order.get("drone_id"):
-        raise HTTPException(status_code=409, detail="Order not assigned")
+        raise HTTPException(status_code=409, detail="订单尚未分配无人机")
     if order["status"] == "dispatched":
         await conn.execute(update(orders).where(orders.c.id == order_id).values(status="in_transit"))
         order = await load_order(conn, order_id)
@@ -591,7 +591,7 @@ async def update_order_address(
         if value is not None:
             updates[field] = value
     if not updates:
-        raise HTTPException(status_code=400, detail="No address changes")
+        raise HTTPException(status_code=400, detail="地址未发生变更")
     updates["updated_at"] = datetime.utcnow()
     await conn.execute(update(orders).where(orders.c.id == order_id).values(**updates))
     order = await load_order(conn, order_id)
@@ -639,14 +639,14 @@ async def update_order_address(
         )
         await order_hub.broadcast(
             "orders",
-            {"type": "order_event", "summary": f"Order {order['order_no']} address updated, route replanned"},
+            {"type": "order_event", "summary": f"订单 {order['order_no']} 地址已更新，航线已重新规划"},
         )
     return {"ok": True, "data": jsonable_encoder(order)}
 @router.post("/{order_id}/feedback")
 async def submit_feedback(order_id: int, payload: FeedbackCreate, conn: AsyncConnection = Depends(get_db)) -> dict:
     order = await load_order(conn, order_id)
     if order["status"] != "delivered" or order.get("confirmed_at") is None:
-        raise HTTPException(status_code=409, detail="Order not confirmed")
+        raise HTTPException(status_code=409, detail="订单未确认")
     import json
     fb_payload = {
         "order_id": order_id,
@@ -689,9 +689,9 @@ async def pay_order(
 ) -> dict:
     order = await load_order(conn, order_id)
     if int(order["user_id"]) != int(current_user["id"]):
-        raise HTTPException(status_code=404, detail="Order not found")
+        raise HTTPException(status_code=404, detail="订单不存在")
     if order["status"] != "created":
-        raise HTTPException(status_code=409, detail="Order cannot be paid")
+        raise HTTPException(status_code=409, detail="该订单当前状态无法支付")
     now = datetime.utcnow()
     await conn.execute(
         update(orders)

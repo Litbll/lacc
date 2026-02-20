@@ -34,9 +34,9 @@ async def plan_route(order_ids: str = Query(..., description="Comma separated or
         try:
             ids.append(int(part))
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail="Invalid order_ids") from exc
+            raise HTTPException(status_code=400, detail="无效的订单 ID") from exc
     if not ids:
-        raise HTTPException(status_code=400, detail="order_ids required")
+        raise HTTPException(status_code=400, detail="需要订单 ID")
     async with engine.connect() as conn:
         order_row = (await conn.execute(
             text(
@@ -49,7 +49,7 @@ async def plan_route(order_ids: str = Query(..., description="Comma separated or
             {"id": ids[0]},
         )).mappings().first()
         if not order_row:
-            raise HTTPException(status_code=404, detail=f"Order {ids[0]} not found")
+            raise HTTPException(status_code=404, detail=f"订单 {ids[0]} 不存在")
         origin = None
         if order_row["origin_delivery_point_id"] is not None:
             origin = (await conn.execute(

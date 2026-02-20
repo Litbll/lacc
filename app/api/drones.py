@@ -44,7 +44,7 @@ async def get_drone(
     result = await conn.execute(select(drones).where(drones.c.id == drone_id))
     drone = result.mappings().first()
     if not drone:
-        raise HTTPException(status_code=404, detail="Drone not found")
+        raise HTTPException(status_code=404, detail="无人机不存在")
     return {"ok": True, "data": jsonable_encoder(drone)}
 @router.patch("/{drone_id}")
 async def update_drone(
@@ -55,7 +55,7 @@ async def update_drone(
 ) -> dict:
     result = await conn.execute(select(drones.c.id).where(drones.c.id == drone_id))
     if not result.first():
-        raise HTTPException(status_code=404, detail="Drone not found")
+        raise HTTPException(status_code=404, detail="无人机不存在")
     values = payload.model_dump(exclude_none=True)
     values["last_seen_at"] = datetime.utcnow()
     await conn.execute(update(drones).where(drones.c.id == drone_id).values(**values))
@@ -68,7 +68,7 @@ async def add_telemetry(
     result = await conn.execute(select(drones).where(drones.c.id == drone_id))
     drone = result.mappings().first()
     if not drone:
-        raise HTTPException(status_code=404, detail="Drone not found")
+        raise HTTPException(status_code=404, detail="无人机不存在")
     telemetry_payload = {
         "drone_id": drone_id,
         "order_id": payload.order_id,
@@ -143,7 +143,7 @@ async def manual_dispatch(
     result = await conn.execute(select(drones).where(drones.c.id == drone_id))
     drone = result.mappings().first()
     if not drone:
-        raise HTTPException(status_code=404, detail="Drone not found")
+        raise HTTPException(status_code=404, detail="无人机不存在")
     now = datetime.utcnow()
     order_no = f"MANUAL_{drone_id}_{int(now.timestamp())}"
     manual_order = {

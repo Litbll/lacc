@@ -58,9 +58,9 @@ async def login(payload: AdminLoginRequest, conn: AsyncConnection = Depends(get_
     result = await conn.execute(select(admin_accounts).where(admin_accounts.c.username == payload.username))
     admin = result.mappings().first()
     if not admin or not admin["is_active"]:
-        raise HTTPException(status_code=401, detail="Invalid credentials")
+        raise HTTPException(status_code=401, detail="证明凭据无效")
     if not verify_password(payload.password, admin["hashed_password"]):
-        raise HTTPException(status_code=401, detail="Invalid credentials")
+        raise HTTPException(status_code=401, detail="证明凭据无效")
     await conn.execute(
         update(admin_accounts)
         .where(admin_accounts.c.id == admin["id"])

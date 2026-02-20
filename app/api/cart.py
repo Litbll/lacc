@@ -30,7 +30,7 @@ async def add_to_cart(
     user_id = int(current_user["id"])
     result = await conn.execute(select(products.c.id).where(products.c.id == payload.product_id))
     if not result.first():
-        raise HTTPException(status_code=404, detail="Product not found")
+        raise HTTPException(status_code=404, detail="商品不存在")
     cart = await get_or_create_cart(conn, user_id)
     result = await conn.execute(
         select(cart_items)

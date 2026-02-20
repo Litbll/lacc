@@ -21,9 +21,9 @@ async def initiate_payment(
     result = await conn.execute(select(orders).where(orders.c.id == payload.order_id).limit(1))
     order = result.mappings().first()
     if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
+        raise HTTPException(status_code=404, detail="订单不存在")
     if payload.method != order["payment_method"]:
-        raise HTTPException(status_code=409, detail="Payment method mismatch")
+        raise HTTPException(status_code=409, detail="支付方式不匹配")
     payment = await create_payment(
         conn,
         order_id=payload.order_id,
@@ -42,7 +42,7 @@ async def confirm_payment_endpoint(
         payment = await confirm_payment(conn, payment_id)
     except ValueError as err:
         if str(err) == "payment_not_found":
-            raise HTTPException(status_code=404, detail="Payment not found")
+            raise HTTPException(status_code=404, detail="支付记录不存在")
         raise
     return {"ok": True, "data": jsonable_encoder(payment)}
 @router.post("/{payment_id}/refund")
@@ -55,6 +55,6 @@ async def refund_payment_endpoint(
         payment = await refund_payment(conn, payment_id)
     except ValueError as err:
         if str(err) == "payment_not_found":
-            raise HTTPException(status_code=404, detail="Payment not found")
+            raise HTTPException(status_code=404, detail="支付记录不存在")
         raise
     return {"ok": True, "data": jsonable_encoder(payment)}

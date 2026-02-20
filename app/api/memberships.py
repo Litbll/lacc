@@ -108,7 +108,7 @@ async def get_membership_data(conn: AsyncConnection, user_id: int) -> dict | Non
         return payload
     except Exception as e:
         logger.exception(f"Error in get_membership_data for user {user_id}: {str(e)}")
-        raise HTTPException(status_code=500, detail="Internal error calculating membership")
+        raise HTTPException(status_code=500, detail="会员级别计算内部错误")
 @router.get("/tiers")
 async def list_membership_tiers(conn: AsyncConnection = Depends(get_db)) -> dict:
     rows = (await conn.execute(select(membership_tiers).order_by(membership_tiers.c.level.asc()))).mappings().all()

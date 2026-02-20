@@ -15,7 +15,7 @@ class UserCreate(BaseModel):
 async def create_user(payload: UserCreate, conn: AsyncConnection = Depends(get_db)) -> dict:
     result = await conn.execute(select(users.c.id).where(users.c.phone == payload.phone))
     if result.first():
-        raise HTTPException(status_code=409, detail="User already exists")
+        raise HTTPException(status_code=409, detail="用户已存在")
     res = await conn.execute(
         insert(users).values(
             name=payload.name,
@@ -34,7 +34,7 @@ async def get_user(user_id: int, conn: AsyncConnection = Depends(get_db)) -> dic
     result = await conn.execute(select(users).where(users.c.id == user_id))
     user = result.mappings().first()
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="用户不存在")
     return {"ok": True, "data": jsonable_encoder(user)}
 @router.get("/me/summary")
 async def get_my_summary(

@@ -70,7 +70,7 @@ async def get_product_inventory(
     result = await conn.execute(select(products.c.id, products.c.name).where(products.c.id == product_id).limit(1))
     product = result.mappings().first()
     if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
+        raise HTTPException(status_code=404, detail="商品不存在")
     result = await conn.execute(
         select(
             delivery_point_inventory.c.delivery_point_id,
@@ -109,9 +109,9 @@ async def adjust_inventory(
 ) -> dict:
     result = await conn.execute(select(products.c.id).where(products.c.id == payload.product_id))
     if not result.first():
-        raise HTTPException(status_code=404, detail="Product not found")
+        raise HTTPException(status_code=404, detail="商品不存在")
     if payload.type not in {"in", "out", "adjust"}:
-        raise HTTPException(status_code=422, detail="Invalid type")
+        raise HTTPException(status_code=422, detail="无效的类型")
     if payload.type == "in":
         delta = InventoryDelta(on_hand_delta=payload.quantity, reserved_delta=0)
         flow_type = "in"

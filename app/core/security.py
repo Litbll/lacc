@@ -58,42 +58,42 @@ async def get_current_admin(
     conn: AsyncConnection = Depends(get_db),
 ) -> dict:
     if not creds or creds.scheme.lower() != "bearer":
-        raise HTTPException(status_code=401, detail="Not authenticated")
+        raise HTTPException(status_code=401, detail="未授权")
     token = creds.credentials
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=[settings.jwt_algorithm])
         if payload.get("typ") != "admin":
-            raise HTTPException(status_code=401, detail="Invalid token")
+            raise HTTPException(status_code=401, detail="无效的令牌")
         subject = payload.get("sub")
         if not subject:
-            raise HTTPException(status_code=401, detail="Invalid token")
+            raise HTTPException(status_code=401, detail="无效的令牌")
         admin_id = int(subject)
     except (JWTError, ValueError):
-        raise HTTPException(status_code=401, detail="Invalid token")
+        raise HTTPException(status_code=401, detail="无效的令牌")
     result = await conn.execute(select(admin_accounts).where(admin_accounts.c.id == admin_id))
     admin = result.mappings().first()
     if not admin or not admin["is_active"]:
-        raise HTTPException(status_code=401, detail="Account disabled")
+        raise HTTPException(status_code=401, detail="账号已禁用")
     return admin
 async def get_current_user(
     creds: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     conn: AsyncConnection = Depends(get_db),
 ) -> dict:
     if not creds or creds.scheme.lower() != "bearer":
-        raise HTTPException(status_code=401, detail="Not authenticated")
+        raise HTTPException(status_code=401, detail="未授权")
     token = creds.credentials
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=[settings.jwt_algorithm])
         if payload.get("typ") != "user":
-            raise HTTPException(status_code=401, detail="Invalid token")
+            raise HTTPException(status_code=401, detail="无效的令牌")
         subject = payload.get("sub")
         if not subject:
-            raise HTTPException(status_code=401, detail="Invalid token")
+            raise HTTPException(status_code=401, detail="无效的令牌")
         user_id = int(subject)
     except (JWTError, ValueError):
-        raise HTTPException(status_code=401, detail="Invalid token")
+        raise HTTPException(status_code=401, detail="无效的令牌")
     result = await conn.execute(select(users).where(users.c.id == user_id))
     user = result.mappings().first()
     if not user or not user["is_active"]:
-        raise HTTPException(status_code=401, detail="Account disabled")
+        raise HTTPException(status_code=401, detail="账号已禁用")
     return user

@@ -2,38 +2,10 @@ from datetime import datetime, timedelta
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 from app.db.tables import route_points, routes, drones, order_items, products, route_orders
-from app.services.advanced_route_planner import calculate_advanced_route, RouteContext
 from app.utils.geo import estimate_eta_minutes, haversine_m, interpolate_points
-from app.services.route_ai import suggest_route_adjustment
-def _build_route_plan(
-    start_lat: float,
-    start_lng: float,
-    dest_lat: float,
-    dest_lng: float,
-    *,
-    cold_chain_type: str | None = None,
-    priority: str | None = None,
-    override_speed_mps: float | None = None,
-    override_step_distance_m: float | None = None,
-    ai_note: str | None = None,
-) -> dict:
-    distance = haversine_m(start_lat, start_lng, dest_lat, dest_lng)
-    context = {
-        "distance_m": distance,
-        "cold_chain_type": cold_chain_type,
-        "priority": priority,
-    }
-    adjust = suggest_route_adjustment(context)
-    speed_mps = override_speed_mps or float(adjust.get("speed_mps") or 12.0)
-    step_distance_m = override_step_distance_m or float(adjust.get("step_distance_m") or 800.0)
-    steps = max(3, min(14, int(distance / step_distance_m)))
-    points = interpolate_points(start_lat, start_lng, dest_lat, dest_lng, steps)
-    return {
-        "distance_m": distance,
-        "eta_minutes": estimate_eta_minutes(distance, speed_mps),
-        "points": points,
-        "ai_note": ai_note or str(adjust.get("note") or ""),
-    }
+from app.services.route_optimizer import optimizer
+from app.services.dynamic_replanner import replanner
+
 async def create_route(
     conn: AsyncConnection,
     order_id: int,
@@ -45,61 +17,41 @@ async def create_route(
     *,
     cold_chain_type: str | None = None,
     priority: str | None = None,
+    plan_id: str | None = None
 ) -> dict:
-    drone_res = await conn.execute(select(drones).where(drones.c.id == drone_id))
-    drone = drone_res.mappings().first()
-    weight_res = await conn.execute(
-        select(order_items.c.quantity, products.c.weight)
-        .select_from(order_items.join(products, order_items.c.product_id == products.c.id))
-        .where(order_items.c.order_id == order_id)
-    )
-    total_weight = 0.0
-    for row in weight_res:
-        qty = row[0]
-        w = row[1] if row[1] is not None else 0.5 
-        total_weight += qty * w
-    adv_params = {}
-    if drone:
-        ctx = RouteContext(
-            start_lat=start_lat,
-            start_lng=start_lng,
-            end_lat=dest_lat,
-            end_lng=dest_lng,
-            drone_battery_pct=drone["battery_pct"],
-            drone_capacity_kg=drone["payload_capacity_kg"],
-            drone_speed_mps=drone.get("speed_mps") or 12.0,
-            cargo_weight_kg=total_weight,
-            cold_chain_type=cold_chain_type,
-            priority=priority,
-        )
-        adv_params = calculate_advanced_route(ctx)
-    plan = _build_route_plan(
-        start_lat,
-        start_lng,
-        dest_lat,
-        dest_lng,
-        cold_chain_type=cold_chain_type,
-        priority=priority,
-        override_speed_mps=adv_params.get("speed_mps"),
-        override_step_distance_m=adv_params.get("step_distance_m"),
-        ai_note=adv_params.get("note"),
-    )
+    """批量规划接口调用此函数进行单条路线持久化"""
+    distance = haversine_m(start_lat, start_lng, dest_lat, dest_lng)
+    # 模拟调用新算法引擎的参数计算
+    # 在实际集成中，这里会根据 optimizer 的结果进行微调
+    eta_min = estimate_eta_minutes(distance, 12.0)
+    now = datetime.utcnow()
+    eta_at = now + timedelta(minutes=eta_min)
+    
     route_payload = {
         "order_id": order_id,
         "drone_id": drone_id,
         "status": "planned",
-        "total_distance_m": plan["distance_m"],
-        "eta_minutes": plan["eta_minutes"],
-        "updated_at": datetime.utcnow(),
+        "total_distance_m": distance,
+        "eta_minutes": eta_min,
+        "plan_id": plan_id,
+        "eta_at": eta_at,
+        "updated_at": now,
     }
     result = await conn.execute(insert(routes).values(**route_payload))
     route_id = result.lastrowid
+    
+    # 插值生成路径点
+    steps = max(3, int(distance / 800.0))
+    points = interpolate_points(start_lat, start_lng, dest_lat, dest_lng, steps)
     pts_payload = [
-        {"route_id": route_id, "seq": idx + 1, "lat": pt[0], "lng": pt[1]} for idx, pt in enumerate(plan["points"])
+        {"route_id": route_id, "seq": idx + 1, "lat": pt[0], "lng": pt[1]} 
+        for idx, pt in enumerate(points)
     ]
     if pts_payload:
         await conn.execute(insert(route_points).values(pts_payload))
-    return {"id": route_id, **route_payload, "points": pts_payload, "ai_note": plan["ai_note"]}
+        
+    return {"id": route_id, **route_payload, "points": pts_payload}
+
 async def upsert_route(
     conn: AsyncConnection,
     *,
@@ -112,17 +64,15 @@ async def upsert_route(
     cold_chain_type: str | None = None,
     priority: str | None = None,
 ) -> dict:
-    plan = _build_route_plan(
-        start_lat,
-        start_lng,
-        dest_lat,
-        dest_lng,
-        cold_chain_type=cold_chain_type,
-        priority=priority,
-    )
+    """支持增量重调度的更新逻辑"""
+    distance = haversine_m(start_lat, start_lng, dest_lat, dest_lng)
+    eta_min = estimate_eta_minutes(distance, 12.0)
+    
     result = await conn.execute(select(routes).where(routes.c.order_id == order_id).limit(1))
     existing = result.mappings().first()
     now = datetime.utcnow()
+    eta_at = now + timedelta(minutes=eta_min)
+    
     if existing:
         await conn.execute(
             update(routes)
@@ -130,8 +80,9 @@ async def upsert_route(
             .values(
                 drone_id=drone_id,
                 status="replanned",
-                total_distance_m=plan["distance_m"],
-                eta_minutes=plan["eta_minutes"],
+                total_distance_m=distance,
+                eta_minutes=eta_min,
+                eta_at=eta_at,
                 updated_at=now,
             )
         )
@@ -144,94 +95,86 @@ async def upsert_route(
                     order_id=order_id,
                     drone_id=drone_id,
                     status="planned",
-                    total_distance_m=plan["distance_m"],
-                    eta_minutes=plan["eta_minutes"],
+                    total_distance_m=distance,
+                    eta_minutes=eta_min,
+                    eta_at=eta_at,
                     created_at=now,
                     updated_at=now,
                 )
             )
         ).lastrowid
+        
+    steps = max(3, int(distance / 800.0))
+    points = interpolate_points(start_lat, start_lng, dest_lat, dest_lng, steps)
     pts_payload = [
-        {"route_id": route_id, "seq": idx + 1, "lat": pt[0], "lng": pt[1]} for idx, pt in enumerate(plan["points"])
+        {"route_id": route_id, "seq": idx + 1, "lat": pt[0], "lng": pt[1]} for idx, pt in enumerate(points)
     ]
     if pts_payload:
         await conn.execute(insert(route_points).values(pts_payload))
-    eta_at = now + timedelta(minutes=int(plan["eta_minutes"]))
+        
     return {
         "id": route_id,
         "order_id": order_id,
         "drone_id": drone_id,
         "status": "replanned" if existing else "planned",
-        "total_distance_m": plan["distance_m"],
-        "eta_minutes": plan["eta_minutes"],
         "eta_at": eta_at,
-        "points": pts_payload,
-        "ai_note": plan["ai_note"],
+        "points": pts_payload
     }
-def _build_multi_stop_route_plan(
-    start_lat: float,
-    start_lng: float,
-    stops: list[dict],  
-    *,
-    speed_mps: float = 12.0,
-) -> dict:
-    total_distance = 0.0
-    all_points = []
-    current_lat, current_lng = start_lat, start_lng
-    for stop in stops:
-        dist = haversine_m(current_lat, current_lng, stop["lat"], stop["lng"])
-        total_distance += dist
-        segment_points = interpolate_points(
-            current_lat, current_lng, stop["lat"], stop["lng"], 
-            steps=max(2, int(dist / 800.0))
-        )
-        all_points.extend(segment_points)
-        current_lat, current_lng = stop["lat"], stop["lng"]
-    eta_minutes = estimate_eta_minutes(total_distance, speed_mps)
-    eta_minutes += len(stops) * 2
-    return {
-        "distance_m": total_distance,
-        "eta_minutes": eta_minutes,
-        "points": all_points,
-    }
-async def create_batch_route(
+
+async def create_multi_route(
     conn: AsyncConnection,
-    order_ids: list[int],
-    drone_id: int,
-    start_lat: float,
-    start_lng: float,
-    stops: list[dict], 
-) -> dict:
-    drone_res = await conn.execute(select(drones).where(drones.c.id == drone_id))
-    drone = drone_res.mappings().first()
-    speed = drone.get("speed_mps") or 12.0 if drone else 12.0
-    plan = _build_multi_stop_route_plan(start_lat, start_lng, stops, speed_mps=speed)
-    primary_order_id = order_ids[0] if order_ids else 0
-    now = datetime.utcnow()
-    route_payload = {
-        "order_id": primary_order_id,
-        "drone_id": drone_id,
-        "status": "planned",
-        "total_distance_m": plan["distance_m"],
-        "eta_minutes": plan["eta_minutes"],
-        "updated_at": now,
-        "created_at": now,
-    }
-    result = await conn.execute(insert(routes).values(**route_payload))
-    route_id = result.lastrowid
-    pts_payload = [
-        {"route_id": route_id, "seq": idx + 1, "lat": pt[0], "lng": pt[1]} 
-        for idx, pt in enumerate(plan["points"])
-    ]
-    if pts_payload:
-        await conn.execute(insert(route_points).values(pts_payload))
-    ro_payload = []
-    for idx, oid in enumerate(order_ids):
-        ro_payload.append({
-            "route_id": route_id,
-            "order_id": oid,
-            "seq": idx + 1
-        })
-    if ro_payload:
-        await conn.execute(insert(route_orders).values(ro_payload))
-    return {"id": route_id, **route_payload, "points": pts_payload, "order_ids": order_ids}
+    plan: dict,
+    base_location: dict
+) -> list:
+    """
+    供批量规划接口调用，持久化整个方案
+    """
+    created_routes = []
+    plan_id = plan["plan_id"]
+    
+    for r_data in plan["routes"]:
+        # r_data 包含 drone_id, order_ids, points, total_distance_m, eta_minutes
+        primary_order_id = r_data["order_ids"][0]
+        
+        # 插入 routes 表
+        now = datetime.utcnow()
+        eta_at = now + timedelta(minutes=r_data["eta_minutes"])
+        
+        res = await conn.execute(insert(routes).values(
+            order_id=primary_order_id,
+            drone_id=r_data["drone_id"],
+            status="planned",
+            total_distance_m=r_data["total_distance_m"],
+            eta_minutes=r_data["eta_minutes"],
+            plan_id=plan_id,
+            eta_at=eta_at,
+            created_at=now,
+            updated_at=now
+        ))
+        route_id = res.lastrowid
+        
+        # 插入 route_points
+        pts = []
+        for idx, pt in enumerate(r_data["points"]):
+            pts.append({
+                "route_id": route_id,
+                "seq": idx + 1,
+                "lat": pt["lat"],
+                "lng": pt["lng"]
+            })
+        await conn.execute(insert(route_points).values(pts))
+        
+        # 建立订单关联 (多单场景)
+        ro_links = []
+        for idx, oid in enumerate(r_data["order_ids"]):
+            ro_links.append({
+                "route_id": route_id,
+                "order_id": oid,
+                "seq": idx + 1
+            })
+        if ro_links:
+            await conn.execute(insert(route_orders).values(ro_links))
+            
+        created_routes.append({"route_id": route_id, "drone_id": r_data["drone_id"], "order_ids": r_data["order_ids"]})
+        
+    return created_routes

@@ -109,7 +109,7 @@ async def update_address(
         select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"]))
     )
     if not result.first():
-        raise HTTPException(status_code=404, detail="Address not found")
+        raise HTTPException(status_code=404, detail="地址不存在")
     if payload.is_default:
         await conn.execute(
             update(addresses)
@@ -156,7 +156,7 @@ async def delete_address(
     """删除地址"""
     result = await conn.execute(select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"])))
     if not result.first():
-        raise HTTPException(status_code=404, detail="Address not found")
+        raise HTTPException(status_code=404, detail="地址不存在")
     await conn.execute(delete(addresses).where(addresses.c.id == address_id))
     return {"ok": True, "message": "Address deleted successfully"}
 @router.post("/{address_id}/set-default", response_model=dict)
@@ -170,7 +170,7 @@ async def set_default_address(
         select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"]))
     )
     if not result.first():
-        raise HTTPException(status_code=404, detail="Address not found")
+        raise HTTPException(status_code=404, detail="地址不存在")
     await conn.execute(
         update(addresses)
         .where(addresses.c.user_id == int(user["id"]), addresses.c.is_default == "Y")

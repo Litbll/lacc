@@ -305,6 +305,8 @@ routes = Table(
     Column("status", String(24), nullable=False),
     Column("total_distance_m", Float, nullable=False),
     Column("eta_minutes", Integer, nullable=False),
+    Column("plan_id", String(36), nullable=True),
+    Column("eta_at", DateTime, nullable=True),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )

@@ -130,7 +130,7 @@ async def get_product(product_id: int, conn: AsyncConnection = Depends(get_db)) 
     result = await conn.execute(query)
     product = result.mappings().first()
     if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
+        raise HTTPException(status_code=404, detail="商品不存在")
     return {"ok": True, "data": jsonable_encoder(product)}
 @router.post("/create")
 async def create_product(
@@ -169,7 +169,7 @@ async def update_product(
 ) -> dict:
     result = await conn.execute(select(products.c.id).where(products.c.id == product_id))
     if not result.first():
-        raise HTTPException(status_code=404, detail="Product not found")
+        raise HTTPException(status_code=404, detail="商品不存在")
     values = payload.model_dump(exclude_none=True)
     if "description" in values and values["description"] is None:
         values["description"] = ""
@@ -189,7 +189,7 @@ async def delete_product(
 ) -> dict:
     result = await conn.execute(select(products.c.id).where(products.c.id == product_id))
     if not result.first():
-        raise HTTPException(status_code=404, detail="Product not found")
+        raise HTTPException(status_code=404, detail="商品不存在")
     await conn.execute(delete(products).where(products.c.id == product_id))
     return {"ok": True, "data": {"deleted": True}}
 @router.post("/import")
