@@ -1,10 +1,11 @@
 ﻿<script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRoute } from 'vue-router'
 import * as Icons from '@element-plus/icons-vue'
 import { dronesApi } from '@/api/modules/drones'
 import type { Drone, DroneTelemetry } from '@/api/types'
+import { connectHub, type HubSocket } from '@/realtime/ws'
 import { usePermissions } from '@/composables/usePermissions'
 import AMapContainer from '@/components/AMapContainer.vue'
 const route = useRoute()
@@ -15,11 +16,71 @@ const { can } = usePermissions()
 const canRead = computed(() => can('drone:read'))
 let amapLib: any = null
 let mapInstance: any = null
+let ws: HubSocket | null = null
 let droneMarker: any = null
 let trackPath: any = null
+let activeRoutePath: any = null
 let startMarker: any = null
 let endMarker: any = null
+const activeRouteData = ref<any[]>([])
 const droneId = computed(() => Number(route.params.id))
+
+function connectDroneWebSocket() {
+  if (ws) ws.close()
+  ws = connectHub('/ws/drones', {
+    onMessage: (msg: any) => {
+      if (msg.type === 'telemetry' && msg.drone_id === droneId.value) {
+        const payload = msg.payload
+        
+        // Update drone current state
+        if (drone.value) {
+          drone.value.lat = payload.lat
+          drone.value.lng = payload.lng
+          drone.value.battery_pct = payload.battery_pct
+          drone.value.altitude_m = payload.altitude_m
+          drone.value.speed_mps = payload.speed_mps
+          drone.value.status = 'in_flight'
+        }
+        
+        // Push telemetry
+        telemetry.value.unshift({
+          id: Date.now(),
+          drone_id: droneId.value,
+          order_id: null,
+          lat: payload.lat,
+          lng: payload.lng,
+          altitude_m: payload.altitude_m,
+          speed_mps: payload.speed_mps,
+          battery_pct: payload.battery_pct,
+          temperature_c: 0,
+          humidity_pct: 0,
+          recorded_at: new Date().toISOString()
+        })
+        if (telemetry.value.length > 50) telemetry.value.pop()
+        
+        // Update map
+        updateMapData()
+      } else if (msg.type === 'route_update' && msg.drone_id === droneId.value) {
+        loadActiveRoute()
+      }
+    }
+  })
+}
+
+async function loadActiveRoute() {
+  try {
+    const routeData = await dronesApi.activeRoute(droneId.value)
+    if (routeData && routeData.points && routeData.points.length > 0) {
+      activeRouteData.value = routeData.points.map((p: any) => [p.lng, p.lat])
+      updateMapData() // redraw newly loaded route
+    } else {
+      activeRouteData.value = []
+    }
+  } catch (e) {
+    activeRouteData.value = []
+  }
+}
+
 async function load() {
   if (!canRead.value) {
     ElMessage.warning('当前账号没有无人机查看权限')
@@ -29,7 +90,10 @@ async function load() {
   try {
     drone.value = await dronesApi.get(droneId.value)
     telemetry.value = await dronesApi.telemetry(droneId.value)
+    await loadActiveRoute()
+    
     updateMapData()
+    connectDroneWebSocket()
   } catch (e: any) {
     ElMessage.error('加载无人机数据失败')
   } finally {
@@ -100,10 +164,10 @@ function updateMapData() {
     .filter((t) => t.lng != null && t.lat != null)
   const simplifiedPath: any[] = []
   if (sortedTelemetry.length > 0) {
-    simplifiedPath.push([sortedTelemetry[0].lng, sortedTelemetry[0].lat])
-    let lastPoint = sortedTelemetry[0]
+    simplifiedPath.push([sortedTelemetry[0]!.lng, sortedTelemetry[0]!.lat])
+    let lastPoint = sortedTelemetry[0]!
     for (let i = 1; i < sortedTelemetry.length; i++) {
-      const curr = sortedTelemetry[i]
+      const curr = sortedTelemetry[i]!
       if (curr.lng != null && curr.lat != null && lastPoint.lng != null && lastPoint.lat != null) {
         const dist = Math.sqrt(Math.pow(curr.lng - lastPoint.lng, 2) + Math.pow(curr.lat - lastPoint.lat, 2))
         if (dist > 0.0005 || i === sortedTelemetry.length - 1) { 
@@ -142,6 +206,30 @@ function updateMapData() {
     } else {
       startMarker.setPosition(startPoint)
     }
+    
+    // Draw Active Route (Pre-flight Planning)
+    if (activeRouteData.value.length > 0) {
+      if (!activeRoutePath) {
+        activeRoutePath = new amapLib.Polyline({
+          path: activeRouteData.value,
+          strokeColor: '#8b5cf6', // purple 
+          strokeWeight: 5,
+          isOutline: true,
+          outlineColor: 'rgba(255,255,255,0.4)',
+          lineJoin: 'round',
+          showDir: true,
+          strokeStyle: 'dashed',
+          dashArray: [10, 5]
+        })
+        mapInstance.add(activeRoutePath)
+      } else {
+        activeRoutePath.setPath(activeRouteData.value)
+      }
+    } else if (activeRoutePath) {
+      mapInstance.remove(activeRoutePath)
+      activeRoutePath = null
+    }
+
     if (!endMarker) {
       endMarker = new amapLib.Marker({
         position: endPoint,
@@ -156,9 +244,13 @@ function updateMapData() {
   }
   mapInstance.setCenter(position)
 }
-watch(() => drone.value, updateMapData, { deep: true })
-watch(() => telemetry.value, updateMapData, { deep: true })
+watch(() => drone.value?.id, (newId, oldId) => {
+  if (newId !== oldId) load()
+})
 onMounted(load)
+onBeforeUnmount(() => {
+  if (ws) ws.close()
+})
 </script>
 <template>
   <el-card v-loading="loading" class="card premium-card">

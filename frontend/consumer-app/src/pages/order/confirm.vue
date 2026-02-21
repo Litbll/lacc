@@ -51,7 +51,7 @@
         <view class="item-list">
           <view v-for="item in items" :key="item.product_id" class="product-row">
             <view class="p-img-wrap">
-              <image :src="item.image_url || '/static/placeholder.png'" class="p-img" mode="aspectFill" />
+              <image :src="formatImageUrl(item.image_url)" class="p-img" mode="aspectFill" />
             </view>
             <view class="p-content">
               <text class="p-name">{{ item.name }}</text>
@@ -102,7 +102,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { onShow, onLoad } from '@dcloudio/uni-app'
-import { request } from '../../utils/request'
+import { request, formatImageUrl } from '../../utils/request'
 const items = ref<any[]>([])
 const address = ref<any>(null)
 const slots = ref<any[]>([])

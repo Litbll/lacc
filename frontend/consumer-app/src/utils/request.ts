@@ -1,5 +1,24 @@
 let BASE_URL = '/api/v1'
+// #ifdef MP-WEIXIN
+BASE_URL = 'http://127.0.0.1:8000/api/v1'
+// #endif
 // BASE_URL = 'http://192.168.0.106:8000/api/v1'
+
+export const getHostUrl = () => {
+    // #ifdef MP-WEIXIN
+    return 'http://127.0.0.1:8000'
+    // #endif
+    return '' // For H5, relative path works fine with proxy
+}
+
+export function formatImageUrl(url: string | null | undefined): string {
+    if (!url) return '/static/placeholder.png'
+    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
+        return url
+    }
+    const host = getHostUrl()
+    return url.startsWith('/') ? `${host}${url}` : `${host}/${url}`
+}
 interface RequestOptions {
     url: string
     method?: string
@@ -7,6 +26,7 @@ interface RequestOptions {
     header?: Record<string, string>
     showError?: boolean
     skipToken?: boolean
+    _retryCount?: number
 }
 export function getToken(): string {
     return uni.getStorageSync('token') || ''
@@ -42,6 +62,16 @@ export function request<T = any>(options: RequestOptions): Promise<T> {
                     reject(new Error('Unauthorized'))
                     return
                 }
+                const currentRetry = options._retryCount || 0
+                const maxRetries = 2
+
+                if (res.statusCode >= 500 && currentRetry < maxRetries) {
+                    setTimeout(() => {
+                        resolve(request({ ...options, _retryCount: currentRetry + 1 }))
+                    }, 1000 * (currentRetry + 1))
+                    return
+                }
+
                 if (res.statusCode >= 400) {
                     let msg = res.data?.detail || '请求失败'
                     if (Array.isArray(msg)) {
@@ -59,6 +89,14 @@ export function request<T = any>(options: RequestOptions): Promise<T> {
                 resolve(res.data as T)
             },
             fail: (err: any) => {
+                const currentRetry = options._retryCount || 0
+                const maxRetries = 2
+                if (currentRetry < maxRetries) {
+                    setTimeout(() => {
+                        resolve(request({ ...options, _retryCount: currentRetry + 1 }))
+                    }, 1000 * (currentRetry + 1))
+                    return
+                }
                 if (showError) {
                     uni.showToast({ title: '网络异常，请稍后重试', icon: 'none' })
                 }

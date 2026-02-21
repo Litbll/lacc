@@ -24,7 +24,7 @@ const statusLabel = computed(() => {
   }
 })
 const batteryColor = computed(() => {
-  const pct = props.drone.battery_pct
+  const pct = props.drone.battery_pct ?? 0
   if (pct > 60) return '#10b981'
   if (pct > 20) return '#f59e0b'
   return '#ef4444'
@@ -59,6 +59,32 @@ const batteryColor = computed(() => {
         <el-icon><Icons.Odometer /></el-icon>
         <span class="val">{{ drone.speed_mps?.toFixed(1) || 0 }}m/s</span>
         <span class="label">速度</span>
+      </div>
+      <div class="stat-item" v-if="drone.temperature_c !== undefined">
+        <el-icon><Icons.Sunny /></el-icon>
+        <span class="val">{{ drone.temperature_c.toFixed(1) }}℃</span>
+        <span class="label">温控</span>
+      </div>
+      <div class="stat-item" v-if="drone.humidity_pct !== undefined">
+        <el-icon><Icons.Pouring /></el-icon>
+        <span class="val">{{ drone.humidity_pct }}%</span>
+        <span class="label">湿度</span>
+      </div>
+    </div>
+    <div class="drone-card__health" v-if="drone.total_flight_distance_m !== undefined || drone.flight_cycles !== undefined">
+      <div class="health-meta">
+        <span class="val">{{ (drone.total_flight_distance_m! / 1000).toFixed(0) }} km</span>
+        <span class="label">总里程</span>
+      </div>
+      <el-divider direction="vertical" />
+      <div class="health-meta">
+        <span class="val">{{ drone.flight_cycles }} 次</span>
+        <span class="label">循环</span>
+      </div>
+      <el-divider direction="vertical" />
+      <div class="health-meta" :class="drone.status === 'maintenance' ? 'text-danger' : 'text-success'">
+        <el-icon><Icons.Warning v-if="drone.status === 'maintenance'" /><Icons.Select v-else /></el-icon>
+        <span class="label">{{ drone.status === 'maintenance' ? '需保养' : '健康' }}</span>
       </div>
     </div>
     <div class="drone-card__footer" v-if="drone.status === 'in_flight'">
@@ -151,6 +177,31 @@ const batteryColor = computed(() => {
         color: #64748b;
         text-transform: uppercase;
       }
+    }
+  }
+  &__health {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 8px;
+    margin-top: 8px;
+    .health-meta {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      .val {
+        font-size: 13px;
+        font-weight: 700;
+        color: #e2e8f0;
+      }
+      .label {
+        font-size: 11px;
+        color: #94a3b8;
+      }
+      &.text-danger { color: #ef4444; .label { color: #ef4444; } }
+      &.text-success { color: #10b981; .label { color: #10b981; } }
     }
   }
   &__footer {

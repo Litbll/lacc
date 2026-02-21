@@ -85,7 +85,7 @@
             @tap="goProduct(p.id)"
           >
             <view class="acrylic-img-wrap">
-              <image :src="p.image_url || '/static/placeholder.png'" mode="aspectFill" class="p-img" />
+              <image :src="formatImageUrl(p.image_url)" mode="aspectFill" class="p-img" />
               <view class="acrylic-glass-overlay"></view>
               <view class="chain-badge" v-if="p.cold_chain_type === 'cold'">❄️ 冷链</view>
               <view class="sold-out-blur" v-if="p.stock <= 0">
@@ -121,7 +121,7 @@
 </template>
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { request } from '../../utils/request'
+import { request, formatImageUrl } from '../../utils/request'
 const keyword = ref('')
 const searched = ref(false)
 const results = ref<any[]>([])

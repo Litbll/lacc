@@ -1,100 +1,35 @@
 from __future__ import annotations
+import math
 from datetime import datetime, timedelta
 from typing import List, Dict, Any
 from fastapi import HTTPException
-from sqlalchemy import func, select, update
+from fastapi.encoders import jsonable_encoder
+from sqlalchemy import func, select, update, insert, delete, desc
 from sqlalchemy.ext.asyncio import AsyncConnection
-from app.db.tables import delivery_points, drones, order_items, orders, payments, route_orders
+
+from app.db.tables import (
+    appointment_slots,
+    delivery_points,
+    drones,
+    geofences,
+    order_items,
+    orders,
+    payments,
+    products,
+    route_points,
+    routes,
+    route_orders
+)
 from app.realtime.manager import order_hub
 from app.services.drone_service import assign_drone_for_order
 from app.services.inventory_service import reserve_for_order
 from app.services.route_service import create_route, create_multi_route
 from app.services.route_optimizer import optimizer
 from app.utils.geo import haversine_m
-from app.db.tables import appointment_slots, geofences, products, route_points
 from app.services.advanced_route_planner import Point, parse_no_fly_zones
 from app.services.route_optimizer import BaseStation, BatchPlanResult, DroneUnit, OrderTask, RouteOptimizer
 
-async def dispatch_batch_orders(
-    conn: AsyncConnection,
-    *,
-    order_ids: List[int],
-    optimization_mode: str = "default"
-) -> Dict[str, Any]:
-    """
-    批量调度入口: 实现多机任务分配、路径排序与联合优化
-    """
-    # 1. 载入并验证订单、无人机、基站
-    orders_data = []
-    for oid in order_ids:
-        o = await load_order(conn, oid)
-        if o["status"] not in {"created", "pending", "paid"}:
-            continue
-        # 获取订单重量 (简化版: 默认 0.5kg)
-        o["weight"] = 0.5 
-        orders_data.append(o)
-        
-    if not orders_data:
-        raise HTTPException(status_code=400, detail="没有符合待派送条件的订单")
 
-    # 获取可用无人机
-    drone_result = await conn.execute(select(drones).where(drones.c.status == "idle"))
-    available_drones = [dict(r) for r in drone_result.mappings().all()]
-    if not available_drones:
-        raise HTTPException(status_code=409, detail="当前没有空闲无人机")
-
-    # 获取基站位置 (以第一个订单关联的配送点为例)
-    # 在实际复杂场景下，应根据算法选最优基站
-    base_id = orders_data[0].get("origin_delivery_point_id")
-    if not base_id:
-        # 如果未指定，找最近的活跃配送点
-        candidates = await select_delivery_point_candidates(conn, orders_data[0])
-        base_id = candidates[0]["id"] if candidates else None
-        
-    if not base_id:
-        raise HTTPException(status_code=400, detail="无法确定起飞基站")
-        
-    base_res = await conn.execute(select(delivery_points).where(delivery_points.c.id == base_id))
-    base_location = dict(base_res.mappings().first())
-
-    # 2. 调用核心算法引擎优化
-    # GA + ALNS 混合求解
-    plan = optimizer.optimize_batch(orders_data, available_drones, base_location)
-    
-    # 3. 持久化规划结果
-    async with conn.begin_nested():
-        # 更新订单状态与关联信息
-        for r_data in plan["routes"]:
-            drone_id = r_data["drone_id"]
-            # 更新无人机状态
-            await conn.execute(update(drones).where(drones.c.id == drone_id).values(
-                status="busy", updated_at=datetime.utcnow()
-            ))
-            # 更新订单状态与关联信息
-            for oid in r_data["order_ids"]:
-                await conn.execute(update(orders).where(orders.c.id == oid).values(
-                    status="dispatched",
-                    drone_id=drone_id,
-                    origin_delivery_point_id=base_id,
-                    updated_at=datetime.utcnow()
-                ))
-        
-        # 批量持久化 routes 与 route_points
-        dispatch_results = await create_multi_route(conn, plan, base_location)
-
-    # 4. 广播事件
-    await order_hub.broadcast("orders", {
-        "type": "batch_dispatched",
-        "plan_id": plan["plan_id"],
-        "summary": f"批量规划完成: 分配 {plan['statistics']['drones_used']} 架无人机送达 {plan['statistics']['planned_orders']} 个订单"
-    })
-
-    return {
-        "ok": True,
-        "plan_id": plan["plan_id"],
-        "statistics": plan["statistics"],
-        "dispatch_details": dispatch_results
-    }
 from app.utils.geo import haversine_m
 NO_PREPAY_METHODS = {"cod", "cash", "offline"}
 MIN_BATTERY_DISPATCH = 20
@@ -223,19 +158,6 @@ async def dispatch_order(
     refreshed = await load_order(conn, order_id)
     return {"order": refreshed, "drone": drone, "route": route}
 async def auto_dispatch_ready_orders(conn: AsyncConnection, *, limit: int = 10) -> int:
-    idle_count = int(
-        (
-            await conn.execute(
-                select(func.count(drones.c.id)).where(
-                    drones.c.status == "idle", drones.c.battery_pct >= MIN_BATTERY_DISPATCH
-                )
-            )
-        ).scalar()
-        or 0
-    )
-    if idle_count <= 0:
-        return 0
-    limit = min(limit, idle_count)
     result = await conn.execute(
         select(orders.c.id)
         .where(orders.c.status.in_(["created", "pending", "paid"]), orders.c.drone_id.is_(None))
@@ -243,59 +165,20 @@ async def auto_dispatch_ready_orders(conn: AsyncConnection, *, limit: int = 10) 
         .limit(limit)
     )
     order_ids = [int(r[0]) for r in result.all()]
-    dispatched = 0
-    for oid in order_ids:
-        try:
-            async with conn.begin_nested():
-                await dispatch_order(conn, order_id=oid, delivery_point_id=None, source="auto")
-            dispatched += 1
-        except HTTPException:
-            continue
-        except Exception:
-            continue
-    return dispatched
-"""
-dispatch_service_patch.py  —— dispatch_service.py 需要新增的函数
-================================================================
-将以下函数添加到现有 dispatch_service.py 的末尾即可。
+    if not order_ids:
+        return 0
 
-新增:
-  - dispatch_batch_orders(): 批量调度入口, 调用 route_optimizer 做多机多单联合优化
+    try:
+        # 使用全自动联合调度引擎 (GA+ALNS) 进行批处理调度
+        dispatch_result = await dispatch_batch_orders(conn, order_ids=order_ids, optimization_mode="balanced")
+        return dispatch_result.get("data", {}).get("statistics", {}).get("planned_orders", 0)
+    except HTTPException:
+        return 0
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).error(f"Auto batch dispatch failed: {e}")
+        return 0
 
-依赖:
-  - route_optimizer.RouteOptimizer, OrderTask, DroneUnit, BaseStation
-  - advanced_route_planner.parse_no_fly_zones, Point
-"""
-
-import math
-from datetime import datetime, timedelta
-
-from fastapi import HTTPException
-from fastapi.encoders import jsonable_encoder
-from sqlalchemy import func, select, update, insert, delete
-from sqlalchemy.ext.asyncio import AsyncConnection
-
-from app.db.tables import (
-    appointment_slots,
-    delivery_points,
-    drones,
-    geofences,
-    order_items,
-    orders,
-    payments,
-    products,
-    route_points,
-    routes,
-)
-from app.realtime.manager import order_hub
-from app.services.advanced_route_planner import Point, parse_no_fly_zones
-from app.services.route_optimizer import (
-    BaseStation,
-    BatchPlanResult,
-    DroneUnit,
-    OrderTask,
-    RouteOptimizer,
-)
 
 MIN_BATTERY_DISPATCH = 20
 
@@ -373,30 +256,51 @@ async def dispatch_batch_orders(
             time_window_end=tw_end,
         ))
 
-    # ---- 2. 查询可用无人机 ----
+    # ---- 2. 查询可用无人机 (含正在执行任务的) ----
     drone_rows = (
         await conn.execute(
             select(drones).where(
-                drones.c.status == "idle",
+                drones.c.status.in_(["idle", "in_flight", "returning"]),
                 drones.c.battery_pct >= MIN_BATTERY_DISPATCH,
             )
         )
     ).mappings().all()
 
     if not drone_rows:
-        raise HTTPException(status_code=409, detail="无可用无人机 (无空闲或电量不足)")
+        raise HTTPException(status_code=409, detail="无可用无人机 (无空闲、无在飞或电量均不足)")
 
     drone_units = []
+    now = datetime.utcnow()
     for d in drone_rows:
+        available_time = now
+        start_battery = int(d["battery_pct"])
+        
+        # 预见性排班: 假如无人机在飞行中，需要计算其返航降落的时间
+        if d["status"] in ["in_flight", "returning"]:
+            active_route_res = await conn.execute(
+                select(routes.c.eta_at)
+                .where(routes.c.drone_id == d["id"], routes.c.status.in_(["planned", "dispatched", "in_transit", "returning"]))
+                .order_by(desc(routes.c.id))
+                .limit(1)
+            )
+            route_row = active_route_res.mappings().first()
+            if route_row and route_row["eta_at"]:
+                # 假设换电和重置需要 5 分钟
+                eta_at_val = route_row["eta_at"]
+                if eta_at_val > now:
+                    available_time = eta_at_val + timedelta(minutes=5)
+                    start_battery = 100  # 假设降落后即换满电
+        
         drone_units.append(DroneUnit(
             drone_id=int(d["id"]),
-            battery_pct=int(d["battery_pct"]),
+            battery_pct=start_battery,
             max_capacity_kg=float(d["payload_capacity_kg"]),
             speed_mps=float(d.get("speed_mps") or 12.0),
             current_pos=Point(
                 lat=float(d["lat"]) if d.get("lat") else 0.0,
                 lng=float(d["lng"]) if d.get("lng") else 0.0,
             ),
+            available_time=available_time,
         ))
 
     # ---- 3. 确定出发基站 ----
@@ -448,7 +352,8 @@ async def dispatch_batch_orders(
 
         for oid in route_plan.order_ids:
             # 更新 orders 表
-            eta_at = now + timedelta(minutes=route_plan.eta_minutes)
+            takeoff_time = route_plan.takeoff_time
+            eta_at = takeoff_time + timedelta(minutes=route_plan.eta_minutes)
             await conn.execute(
                 update(orders).where(orders.c.id == oid).values(
                     status="dispatched",
@@ -467,6 +372,7 @@ async def dispatch_batch_orders(
                     status="planned",
                     total_distance_m=route_plan.total_distance_m,
                     eta_minutes=route_plan.eta_minutes,
+                    eta_at=eta_at,
                     created_at=now,
                     updated_at=now,
                 )

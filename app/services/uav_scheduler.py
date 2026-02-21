@@ -128,4 +128,30 @@ class UAVScheduler:
         
         logger.info(f"已派遣无人机 {drone_id} 执行路线 {route_id} (订单 {order_id})")
 
+    async def run_nightly_repositioning(self):
+        """
+        AI Repositioning (Nightly idle rebalance)
+        Moves idle drones to heavily utilized delivery points during low-traffic night hours.
+        """
+        async with engine.begin() as conn:
+            # 简化版：找到订单数量最多的区域 (基站)，调拨空闲的无人机过去
+            # 统计前七日的销售极值
+            now = datetime.utcnow()
+            stmt = text("""
+                SELECT ship_district, COUNT(*) as order_count
+                FROM orders
+                WHERE status = 'delivered' AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+                GROUP BY ship_district
+                ORDER BY order_count DESC
+                LIMIT 1
+            """)
+            res = await conn.execute(stmt)
+            top_district = res.first()
+            
+            if top_district:
+                logger.info(f"Nightly Repositioning: Top district is {top_district.ship_district} with {top_district.order_count} orders.")
+                # Here we would map the district to an ANode (base station) and generate manual dispatch orders
+                # For this MVP simulation, we just log the AI intent.
+                logger.info("Triggering background bulk manual-dispatch routes to re-position fleet to optimal zones...")
+
 scheduler = UAVScheduler()

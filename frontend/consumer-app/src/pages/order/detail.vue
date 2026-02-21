@@ -77,7 +77,7 @@
         </view>
         <view class="p-list">
           <view v-for="item in order.items" :key="item.id" class="p-row">
-            <image :src="item.image_url || '/static/placeholder.png'" class="p-img" mode="aspectFill" />
+            <image :src="formatImageUrl(item.image_url)" class="p-img" mode="aspectFill" />
             <view class="p-info">
               <text class="p-name">{{ item.name }}</text>
               <view class="p-sub-row">
@@ -141,7 +141,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { request } from '../../utils/request'
+import { request, formatImageUrl } from '../../utils/request'
 const order = ref<any>(null)
 const tracking = ref<any>(null)
 const orderId = ref(0)

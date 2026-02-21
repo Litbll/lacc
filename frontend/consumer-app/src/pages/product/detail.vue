@@ -8,7 +8,7 @@
     <view class="hero-section">
       <view class="lg-parallax-wrap">
         <image 
-          :src="product.image_url || '/static/placeholder.png'" 
+          :src="formatImageUrl(product.image_url)" 
           mode="aspectFill" 
           class="hero-image lg-parallax-img" 
           :style="{ transform: `translateY(${parallaxOffset}px) scale(${1 + Math.abs(parallaxOffset)/1000})` }"
@@ -170,7 +170,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { request } from '../../utils/request'
+import { request, formatImageUrl } from '../../utils/request'
 import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
 const cartStore = useCartStore()

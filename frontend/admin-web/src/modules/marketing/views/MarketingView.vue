@@ -475,19 +475,54 @@ onMounted(async () => {
       <el-button @click="issueDialogOpen = false">关闭</el-button>
     </template>
   </el-dialog>
+  <el-dialog v-model="tierDialogOpen" :title="editingTierId ? '编辑会员等级' : '新建会员等级'" width="600px" append-to-body align-center>
+    <el-form label-width="100px">
+      <el-form-item label="等级编码">
+        <el-input v-model="tierForm.code" :disabled="Boolean(editingTierId)" placeholder="例如: VIP1" />
+      </el-form-item>
+      <el-form-item label="等级名称">
+        <el-input v-model="tierForm.name" placeholder="例如: 白银会员" />
+      </el-form-item>
+      <el-form-item label="等级数值">
+        <el-input-number v-model="tierForm.level" :min="1" controls-position="right" style="width: 100%" />
+      </el-form-item>
+      <el-form-item label="季度消费金额">
+        <el-input-number v-model="tierForm.quarter_spend_threshold" :min="0" :precision="2" controls-position="right" style="width: 100%" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="tierDialogOpen = false">取消</el-button>
+      <el-button type="primary" :disabled="!canCouponManage" @click="submitTier">提交</el-button>
+    </template>
+  </el-dialog>
 </template>
 <style scoped lang="scss">
 .card {
-  border-radius: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.3s ease;
+  &:hover {
+    box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.08);
+  }
 }
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 4px 0;
 }
 .title {
   font-weight: 800;
+  font-size: 18px;
+  background: linear-gradient(90deg, #1e293b, #3b82f6);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 .actions {
   display: flex;
@@ -498,6 +533,19 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
+  padding: 12px;
+  background: rgba(244, 244, 245, 0.5);
+  border-radius: 10px;
+}
+:deep(.el-table) {
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+}
+:deep(.el-table th.el-table__cell) {
+  background-color: #f8fafc;
+  color: #475569;
+  font-weight: 700;
 }
 </style>

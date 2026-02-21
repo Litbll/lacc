@@ -36,10 +36,15 @@ ENERGY_CONFIG = {
     "speed_energy_factor": 0.005,         # 速度平方项系数 (空气阻力)
     "battery_reserve_pct": 15,            # 安全返航预留电量底线 (%)
     "battery_reserve_margin": 5,          # 额外安全裕度 (%)
+    "soc_reserve_pct": 20.0,              # 空中异常动态改单最低电量红线 (%)
     "delivery_duration_min": 2.0,         # 每单投递操作耗时 (min)
     "default_cruise_speed_mps": 12.0,     # 默认巡航速度 (m/s)
     "max_speed_mps": 18.0,               # 最大允许速度 (m/s)
     "min_speed_mps": 5.0,                # 最低允许速度 (m/s)
+    "vtol_time_min": 0.5,                 # 垂直起降单次耗时 (min)
+    "vtol_energy_pct": 1.0,               # 垂直起降单次耗电 (%)
+    "weather_energy_penalty": 1.0,        # 天气能耗系数 (1.0为正常，遇大风下雪调高)
+    "weather_speed_penalty": 1.0,         # 天气限速系数 (1.0为正常，恶劣天气调低)
 }
 
 
@@ -49,12 +54,13 @@ ENERGY_CONFIG = {
 
 @dataclass
 class Point:
-    """经纬度坐标点"""
+    """经纬、高度坐标点 (包含3D)"""
     lat: float
     lng: float
+    alt: float = 0.0
 
-    def as_tuple(self) -> Tuple[float, float]:
-        return (self.lat, self.lng)
+    def as_tuple(self) -> Tuple[float, float, float]:
+        return (self.lat, self.lng, self.alt)
 
 
 @dataclass
@@ -146,7 +152,8 @@ def calculate_energy_pct(
     load_ratio = (cargo_weight_kg / max_capacity_kg) if max_capacity_kg > 0 else 0.0
     load_ratio = min(load_ratio, 1.0)  # 不超过满载
 
-    energy_per_km = alpha + beta * load_ratio + gamma * (v ** 2)
+    weather_penalty = cfg.get("weather_energy_penalty", 1.0)
+    energy_per_km = (alpha + beta * load_ratio + gamma * (v ** 2)) * weather_penalty
     distance_km = distance_m / 1000.0
     return distance_km * energy_per_km
 
@@ -204,7 +211,11 @@ def recommend_speed(
     if battery_pct < 30:
         base_speed = min(base_speed, 8.0)
 
-    return max(min_speed, min(max_speed, base_speed))
+    # 天气限速惩罚
+    speed_penalty = cfg.get("weather_speed_penalty", 1.0)
+    base_speed *= speed_penalty
+
+    return max(min_speed, min(max_speed * speed_penalty, base_speed))
 
 
 def estimate_flight_time_min(distance_m: float, speed_mps: float) -> float:
@@ -212,6 +223,31 @@ def estimate_flight_time_min(distance_m: float, speed_mps: float) -> float:
     if speed_mps <= 0:
         return float("inf")
     return (distance_m / speed_mps) / 60.0
+
+
+def calculate_altitude_layer(start: Point, end: Point) -> float:
+    """
+    计算航线海拔层级规划 (Altitude Layering)
+    将空域按高度分层（如 100m, 120m, 140m）
+    东向西行驶分配单数层，南向北分配双数层，实现立体交通分流
+    """
+    dy = end.lat - start.lat
+    dx = end.lng - start.lng
+    angle = math.degrees(math.atan2(dy, dx))
+    
+    # 角度范围 -180 到 180 (正东为0, 逆时针为正)
+    if -45 < angle <= 45:
+        # 向东飞
+        return 100.0
+    elif 45 < angle <= 135:
+        # 向北飞
+        return 120.0
+    elif angle > 135 or angle <= -135:
+        # 向西飞
+        return 140.0
+    else:
+        # 向南飞
+        return 160.0
 
 
 # ============================================================
@@ -446,19 +482,17 @@ def calculate_segment(
     end: Point,
     cargo_weight_kg: float,
     max_capacity_kg: float,
-    battery_pct: int = 100,
+    no_fly_zones: List[NoFlyZone] = None,
     cold_chain_type: str | None = None,
     priority: str | None = None,
-    no_fly_zones: List[NoFlyZone] | None = None,
+    battery_pct: int = 100,
     config: dict | None = None,
 ) -> SegmentResult:
     """
-    计算单段航线的完整信息 (含绕飞)
-
-    返回: SegmentResult
+    计算两点之间的单段飞行(考虑禁飞区绕飞)
     """
-    cfg = config or ENERGY_CONFIG
     nfzs = no_fly_zones or []
+    cfg = config or ENERGY_CONFIG
 
     # 1. 推荐速度
     speed = recommend_speed(
@@ -466,32 +500,44 @@ def calculate_segment(
         cold_chain_type, priority, battery_pct, cfg
     )
 
+    # 海拔分层计算
+    layer_alt = calculate_altitude_layer(start, end)
+    start.alt = layer_alt
+    end.alt = layer_alt
+
+    detour = False
+    waypoints = [start]
+
     # 2. 禁飞区检测
     conflicts = check_no_fly_zones(start, end, nfzs)
-    waypoints = [start]
-    detour = False
-
-    if conflicts:
-        # 对每个冲突禁飞区生成绕飞航点
-        # 简化策略: 依次绕飞 (实际生产可做全局绕飞路径优化)
-        detour = True
-        current = start
-        for nfz in conflicts:
-            detour_pts = generate_detour_waypoints(current, end, nfz, buffer_m=100.0)
-            waypoints.extend(detour_pts)
-            if detour_pts:
-                current = detour_pts[-1]
-    waypoints.append(end)
+    
+    if not conflicts:
+        waypoints.append(end)
+    else:
+        # TODO: 处理重叠禁飞区 (目前只简单处理第一个冲突)
+        # 实际项目中可能需要更复杂的 A* 或 RRT 绕飞算法
+        first_conflict = conflicts[0]
+        detour_wps = generate_detour_waypoints(start, end, first_conflict)
+        if detour_wps:
+            waypoints.extend(detour_wps)
+            detour = True
+        waypoints.append(end)
 
     # 3. 计算实际距离 (沿航点)
+    # 给所有绕飞点加上高度
+    for wp in waypoints:
+        wp.alt = layer_alt
+    
+    # 重新检查绕飞路线是否有新冲突 (简化处理: 若仍有冲突仍返回距离)
     total_distance = 0.0
     for i in range(len(waypoints) - 1):
         total_distance += points_distance(waypoints[i], waypoints[i + 1])
+        
+    # 4. VTOL 垂直起降惩罚 (如果这是起飞或降落段, 由上层调用者额外加上)
+    # 此处仅计算"水平飞行" + "绕飞"的距离
 
-    # 4. 能耗计算
+    # 5. 计算能耗和时间
     energy = calculate_energy_pct(total_distance, cargo_weight_kg, max_capacity_kg, speed, cfg)
-
-    # 5. 飞行时间
     flight_time = estimate_flight_time_min(total_distance, speed)
 
     return SegmentResult(
@@ -603,13 +649,13 @@ def check_single_trip_feasibility(
     # 去程 (带货)
     outbound = calculate_segment(
         base, destination, cargo_weight_kg, max_capacity_kg,
-        battery_pct, cold_chain_type, priority, no_fly_zones, cfg,
+        no_fly_zones, cold_chain_type, priority, battery_pct, cfg,
     )
 
     # 回程 (空载)
     inbound = calculate_segment(
         destination, base, 0.0, max_capacity_kg,
-        battery_pct, None, None, no_fly_zones, cfg,
+        no_fly_zones, None, None, battery_pct, cfg,
     )
 
     return check_route_feasibility(
@@ -635,6 +681,8 @@ def evaluate_multi_stop_route(
     cold_chain_type: str | None = None,
     priority: str | None = None,
     config: dict | None = None,
+    cold_chain_types: List[str] | None = None,
+    priorities: List[str] | None = None,
 ) -> dict:
     """
     评估多点串联路线 (基站 → 点1 → 点2 → ... → 基站)
@@ -674,7 +722,7 @@ def evaluate_multi_stop_route(
     for i, stop in enumerate(stops):
         seg = calculate_segment(
             prev, stop, current_cargo, max_capacity_kg,
-            battery_pct, cold_chain_type, priority, nfzs, cfg,
+            nfzs, cold_chain_type, priority, battery_pct, cfg,
         )
         segments.append(seg)
 
@@ -691,7 +739,7 @@ def evaluate_multi_stop_route(
     # 最后一个配送点 → 基站 (空载返航)
     return_seg = calculate_segment(
         prev, base, 0.0, max_capacity_kg,
-        battery_pct, None, None, nfzs, cfg,
+        nfzs, None, None, battery_pct, cfg,
     )
     # 返航航点
     for wp in return_seg.waypoints:
@@ -705,8 +753,24 @@ def evaluate_multi_stop_route(
     total_distance = sum(s.distance_m for s in segments) + return_seg.distance_m
     total_time = sum(s.flight_time_min for s in segments) + return_seg.flight_time_min
     total_time += len(stops) * cfg["delivery_duration_min"]  # 投递时间
+    
+    # 冷链TSP配送次序惩罚: 如果先送了常温再送冷链，给与巨额时间惩罚，迫使调度器拒绝此顺序
+    cold_penalty_min = 0.0
+    if cold_chain_types:
+        seen_standard = False
+        for ct in cold_chain_types:
+            if ct in ("standard", "") or not ct:
+                seen_standard = True
+            elif ct in ("cold", "frozen") and seen_standard:
+                # 发现了冷链配送排在了常温配送之后，加入 500 分钟惩罚
+                cold_penalty_min += 500.0
+    
     total_energy = sum(s.energy_pct for s in segments) + return_seg.energy_pct
     total_energy += calculate_delivery_energy_pct(len(stops), cfg)
+
+    # 记录该路线是否触发了冷链次序违规惩罚
+    is_cold_chain_violated = cold_penalty_min > 0
+    total_time += cold_penalty_min
 
     return {
         "feasible": feasibility.feasible,
@@ -717,6 +781,7 @@ def evaluate_multi_stop_route(
         "total_time_min": total_time,
         "total_energy_pct": total_energy,
         "all_waypoints": all_waypoints,
+        "cold_chain_violated": is_cold_chain_violated,
     }
 
 

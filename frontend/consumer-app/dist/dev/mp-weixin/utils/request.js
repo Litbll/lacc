@@ -36,6 +36,14 @@ function request(options) {
           reject(new Error("Unauthorized"));
           return;
         }
+        const currentRetry = options._retryCount || 0;
+        const maxRetries = 2;
+        if (res.statusCode >= 500 && currentRetry < maxRetries) {
+          setTimeout(() => {
+            resolve(request({ ...options, _retryCount: currentRetry + 1 }));
+          }, 1e3 * (currentRetry + 1));
+          return;
+        }
         if (res.statusCode >= 400) {
           let msg = ((_a = res.data) == null ? void 0 : _a.detail) || "请求失败";
           if (Array.isArray(msg)) {
@@ -53,6 +61,14 @@ function request(options) {
         resolve(res.data);
       },
       fail: (err) => {
+        const currentRetry = options._retryCount || 0;
+        const maxRetries = 2;
+        if (currentRetry < maxRetries) {
+          setTimeout(() => {
+            resolve(request({ ...options, _retryCount: currentRetry + 1 }));
+          }, 1e3 * (currentRetry + 1));
+          return;
+        }
         if (showError) {
           common_vendor.index.showToast({ title: "网络异常，请稍后重试", icon: "none" });
         }

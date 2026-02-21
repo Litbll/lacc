@@ -49,7 +49,7 @@
           </view>
           <view class="card-body">
             <view v-for="item in (order.items || []).slice(0, 3)" :key="item.id" class="p-row">
-              <image :src="item.image_url || '/static/placeholder.png'" class="p-img" mode="aspectFill" />
+              <image :src="formatImageUrl(item.image_url)" class="p-img" mode="aspectFill" />
               <view class="p-info">
                 <text class="p-name">{{ item.name }}</text>
                 <text class="p-sub">共 {{ item.quantity }} 件</text>
@@ -89,7 +89,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import { request } from '../../utils/request'
+import { request, formatImageUrl } from '../../utils/request'
 const orders = ref<any[]>([])
 const currentStatus = ref('')
 const loading = ref(false)

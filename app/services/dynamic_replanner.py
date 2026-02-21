@@ -172,8 +172,15 @@ class DynamicReplanner:
                 old_dest = target_task.dest
                 new_dest = Point(new_dest_lat, new_dest_lng)
                 dist_delta = points_distance(old_dest, new_dest)
-                if dist_delta > 1000:
-                    warnings.append(f"地址变更超过1km限制 (实际{dist_delta:.0f}m), 但仍尝试评估")
+                if dist_delta > 1500:
+                    return ReplanResult(
+                        event_type=event_type,
+                        order_id=target_order_id,
+                        drone_id=drone_state.drone_id,
+                        selected_strategy=self._empty_strategy("REJECTED", drone_state, f"安全限制: 更改地址的直线距离为 {dist_delta:.0f}m, 超过最大允许范围 1.5km (1500m), 请求被强制驳回。"),
+                        all_strategies=[],
+                        warnings=[f"地址变更距离({dist_delta:.0f}m)超过 1.5km 限制, 强制拒绝。"],
+                    )
                 target_task.dest = new_dest
 
         # 评估所有策略
@@ -254,6 +261,8 @@ class DynamicReplanner:
             battery_pct=drone.battery_pct,
             no_fly_zones=no_fly_zones,
             config=cfg,
+            cold_chain_types=[t.cold_chain_type for t in task_order],
+            priorities=[t.priority for t in task_order],
         )
 
         # 估算等待时间
@@ -351,6 +360,8 @@ class DynamicReplanner:
             battery_pct=drone.battery_pct,
             no_fly_zones=no_fly_zones,
             config=cfg,
+            cold_chain_types=[t.cold_chain_type for t in best_order],
+            priorities=[t.priority for t in best_order],
         )
 
         return_energy = calculate_energy_pct(
@@ -438,6 +449,8 @@ class DynamicReplanner:
             battery_pct=new_battery,
             no_fly_zones=no_fly_zones,
             config=cfg,
+            cold_chain_types=[t.cold_chain_type for t in best_order],
+            priorities=[t.priority for t in best_order],
         )
 
         total_time = return_time + swap_time_min + eval_result["total_time_min"]
@@ -511,6 +524,8 @@ class DynamicReplanner:
                 base=drone.current_pos, stops=stops, cargo_weights=weights,
                 max_capacity_kg=drone.max_capacity_kg, battery_pct=drone.battery_pct,
                 no_fly_zones=no_fly_zones, config=cfg,
+                cold_chain_types=[t.cold_chain_type for t in remaining_without_target],
+                priorities=[t.priority for t in remaining_without_target]
             )
             current_time = eval_current["total_time_min"]
             current_energy = eval_current["total_energy_pct"]
@@ -535,6 +550,8 @@ class DynamicReplanner:
                 max_capacity_kg=other.max_capacity_kg,
                 battery_pct=other.battery_pct,
                 no_fly_zones=no_fly_zones, config=cfg,
+                cold_chain_types=[target_task.cold_chain_type],
+                priorities=[target_task.priority]
             )
             if eval_other["feasible"] and eval_other["total_time_min"] < best_other_time:
                 best_other = other
@@ -608,6 +625,8 @@ class DynamicReplanner:
                 base=drone.current_pos, stops=stops, cargo_weights=weights,
                 max_capacity_kg=drone.max_capacity_kg, battery_pct=drone.battery_pct,
                 no_fly_zones=no_fly_zones, config=cfg,
+                cold_chain_types=[t.cold_chain_type for t in perm_list],
+                priorities=[t.priority for t in perm_list]
             )
 
             cost = eval_result["total_time_min"] * 0.6 + eval_result["total_energy_pct"] * 0.4

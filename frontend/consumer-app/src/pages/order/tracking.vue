@@ -21,6 +21,11 @@
           <text class="data-label">箱内温度</text>
         </view>
         <view class="data-item">
+          <text class="data-icon">💧</text>
+          <text class="data-value">{{ tracking.humidity_pct || '--' }}%</text>
+          <text class="data-label">箱内湿度</text>
+        </view>
+        <view class="data-item">
           <text class="data-icon">💨</text>
           <text class="data-value">{{ tracking.speed_mps ? (tracking.speed_mps * 3.6).toFixed(0) : '--' }}</text>
           <text class="data-label">速度 km/h</text>
@@ -30,7 +35,7 @@
           <text class="data-value">{{ tracking.altitude_m?.toFixed(0) || '--' }}</text>
           <text class="data-label">高度 m</text>
         </view>
-        <view class="data-item">
+        <view class="data-item" style="width: 100%; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 20rpx; margin-top: 10rpx;">
           <text class="data-icon">🔋</text>
           <text class="data-value" :class="{ 'text-warning': (tracking.battery_pct || 0) < 20 }">{{ tracking.battery_pct || '--' }}%</text>
           <text class="data-label">电量</text>
@@ -52,15 +57,40 @@
         </view>
       </view>
     </view>
+    
+    <!-- 签收照片弹窗 -->
+    <view class="modal-mask" v-if="showDeliveryModal" @click="showDeliveryModal = false">
+      <view class="modal-content" @click.stop>
+        <view class="modal-header">
+          <text class="text-lg text-bold">🎉 您的冷链包裹已送达</text>
+        </view>
+        <view class="modal-body">
+          <image 
+            v-if="tracking.proof_photo_url"
+            :src="formatImageUrl(tracking.proof_photo_url)"
+            mode="aspectFill"
+            class="proof-photo"
+          ></image>
+          <text class="text-sm text-secondary mt-sm" style="display:block; text-align: center;">配送器已完成现场留资拍照，请及时取货</text>
+        </view>
+        <view class="modal-footer">
+          <button class="btn-primary" @click="showDeliveryModal = false" style="width: 100%; margin-top: 30rpx;">我知道了</button>
+        </view>
+      </view>
+    </view>
+    
   </view>
 </template>
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { request } from '../../utils/request'
+import { request, formatImageUrl } from '../../utils/request'
 const orderId = ref(0)
 const tracking = ref<any>({})
 let pollTimer: any = null
+let wsTask: any = null
+const showDeliveryModal = ref(false)
+
 const statusText = computed(() => {
   if (tracking.value.status === 'dispatched') return '正在配送中'
   if (tracking.value.status === 'delivered') return '已送达'
@@ -88,12 +118,62 @@ const timeline = computed(() => {
   }
   return events.reverse()
 })
+function connectWebSocket() {
+  let host = 'localhost:8000'
+  if (typeof window !== 'undefined' && window.location && window.location.host) {
+    if (!window.location.host.includes(':5173') && !window.location.host.includes(':8080')) {
+      host = window.location.host
+    }
+  }
+  const protocol = (typeof window !== 'undefined' && window.location.protocol === 'https:') ? 'wss:' : 'ws:'
+  const wsUrl = `${protocol}//${host}/ws/orders/${orderId.value}`
+  
+  wsTask = uni.connectSocket({
+    url: wsUrl,
+    success: () => console.log('WS connected to tracking')
+  })
+  
+  const onMsg = (res: any) => {
+    try {
+      const msg = JSON.parse(res.data)
+      if (msg.type === 'tracking_update') {
+        const telemetry = msg.telemetry
+        if (tracking.value) {
+            tracking.value.temperature_c = telemetry.temperature_c
+            tracking.value.humidity_pct = telemetry.humidity_pct
+            tracking.value.speed_mps = telemetry.speed_mps
+            tracking.value.altitude_m = telemetry.altitude_m
+            tracking.value.battery_pct = telemetry.battery_pct
+        }
+      } else if (msg.type === 'status_update') {
+        if (tracking.value) tracking.value.status = msg.status
+        if (msg.status === 'delivered') {
+          if (tracking.value) tracking.value.proof_photo_url = msg.proof_photo_url
+          showDeliveryModal.value = true
+          uni.vibrateLong && uni.vibrateLong({ success: () => {} })
+        }
+      }
+    } catch(e) {}
+  }
+
+  if (wsTask && wsTask.onMessage) {
+    wsTask.onMessage(onMsg)
+  } else {
+    uni.onSocketMessage(onMsg)
+  }
+}
+
 onLoad((query: any) => {
   orderId.value = Number(query?.id || 0)
   loadTracking()
   pollTimer = setInterval(loadTracking, 3000)
+  connectWebSocket()
 })
-onUnmounted(() => { if (pollTimer) clearInterval(pollTimer) })
+onUnmounted(() => { 
+  if (pollTimer) clearInterval(pollTimer) 
+  if (wsTask && wsTask.close) wsTask.close()
+  else if (wsTask) uni.closeSocket()
+})
 async function loadTracking() {
   try {
     const res: any = await request({ url: `/orders/${orderId.value}/tracking`, showError: false })
@@ -150,4 +230,16 @@ function formatTime(d: string) { return d ? d.substring(11, 16) : '' }
 }
 .timeline-content { flex: 1; }
 .timeline-text { font-size: 26rpx; display: block; }
+.modal-mask {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.6); z-index: 999;
+  display: flex; align-items: center; justify-content: center;
+}
+.modal-content {
+  width: 80%; background: #fff; border-radius: 20rpx; padding: 40rpx; box-sizing: border-box;
+}
+.modal-header { text-align: center; margin-bottom: 20rpx; }
+.proof-photo { width: 100%; height: 300rpx; border-radius: 12rpx; background: #eee; }
+.mt-sm { margin-top: 16rpx; }
+.btn-primary { background: #3b82f6; color: #fff; border: none; border-radius: 40rpx; padding: 16rpx 0; font-size: 30rpx; }
 </style>

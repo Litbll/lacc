@@ -1,4 +1,6 @@
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+import logging
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.api import admin, admin_metrics, admin_rbac, addresses, alerts, amap_proxy, app_config, appointments, auth, cart, delivery_points, dicts, drones, feedbacks, files, finance, health, inventory, marketing, memberships, orders, payments, procurement, product_categories, products, routes, users, scheduler
@@ -6,6 +8,17 @@ from app.core.config import settings
 from app.realtime.manager import drone_hub, order_hub
 from app.services.simulation_service import start_background_tasks, stop_background_tasks
 app = FastAPI(title=settings.project_name, version="0.2.0")
+
+logger = logging.getLogger(__name__)
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error(f"Unhandled exception on {request.method} {request.url}: {exc}", exc_info=True)
+    return JSONResponse(
+        status_code=500,
+        content={"ok": False, "detail": "Internal server error. Please try again later."},
+    )
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,

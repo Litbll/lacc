@@ -1,18 +1,3 @@
-"""
-route_optimizer.py  —— GA + ALNS 混合多机路径优化引擎
-=====================================================
-职责:
-  1. 接收一批订单 + 可用无人机 + 基站信息
-  2. GA (遗传算法) 做全局搜索: 任务分配 + 路径骨架
-  3. ALNS (自适应大邻域搜索) 做局部精细优化
-  4. 输出: 每架无人机的配送方案 (含路径、ETA、能耗)
-
-设计原则:
-  - 纯计算模块, 不依赖数据库
-  - 依赖 advanced_route_planner 提供能耗 / 禁飞区 / 可行性校验
-  - 所有约束 (载重 / 电量 / 时间窗) 均在适应度函数和可行性检查中强制执行
-"""
-
 from __future__ import annotations
 
 import copy
@@ -43,10 +28,6 @@ from app.services.advanced_route_planner import (
 
 logger = logging.getLogger(__name__)
 
-# ============================================================
-# 一、数据结构
-# ============================================================
-
 @dataclass
 class OrderTask:
     """配送任务 (从数据库 orders 表解析而来)"""
@@ -60,18 +41,25 @@ class OrderTask:
 
 
 @dataclass
+class TrajectoryPoint:
+    lat: float
+    lng: float
+    alt: float
+    ts: datetime
+
+
+@dataclass
 class DroneUnit:
-    """可用无人机 (从数据库 drones 表解析而来)"""
     drone_id: int
     battery_pct: int
     max_capacity_kg: float
     speed_mps: float
     current_pos: Point              # 当前位置 (通常在基站)
+    available_time: datetime = field(default_factory=datetime.utcnow) # 预计可用时间 (支持预见性排班)
 
 
 @dataclass
 class BaseStation:
-    """基站 / 配送点"""
     point_id: int
     pos: Point
     name: str = ""
@@ -79,7 +67,6 @@ class BaseStation:
 
 @dataclass
 class RoutePlan:
-    """单架无人机的路径规划结果"""
     drone_id: int
     order_ids: List[int]
     order_sequence: List[int]       # 配送顺序 (order_id 列表)
@@ -91,369 +78,236 @@ class RoutePlan:
     eta_minutes: int
     battery_after_return_pct: float
     feasible: bool
+    takeoff_time: datetime = field(default_factory=datetime.utcnow) # 预计起飞时间
+    trajectory: List[TrajectoryPoint] = field(default_factory=list) # 4D 时空预测轨迹
     warnings: List[str] = field(default_factory=list)
-
 
 @dataclass
 class BatchPlanResult:
-    """批量规划总结果"""
     plan_id: str
     routes: List[RoutePlan]
     unassigned_orders: List[int]
     warnings: List[str]
     statistics: dict
 
+class SpatioTemporalCollisionChecker:
+    
+    def __init__(self, safe_distance_m: float = 20.0, time_margin_sec: float = 10.0):
+        self.safe_distance_m = safe_distance_m
+        self.time_margin_sec = time_margin_sec
+        self.active_trajectories: Dict[int, List[TrajectoryPoint]] = {}
+        
+    def add_trajectory(self, drone_id: int, trajectory: List[TrajectoryPoint]):
+        self.active_trajectories[drone_id] = trajectory
+    def check_collision(self, candidate_trajectory: List[TrajectoryPoint]) -> Tuple[bool, int]:
+        for pt_c in candidate_trajectory:
+            c_ts = pt_c.ts
+            for d_id, traj_a in self.active_trajectories.items():
+                for pt_a in traj_a:
+                    time_diff = abs((c_ts - pt_a.ts).total_seconds())
+                    if time_diff <= self.time_margin_sec:
+                        alt_diff = abs(pt_c.alt - pt_a.alt)
+                        if alt_diff < self.safe_distance_m:
+                            horiz_dist = haversine_m(pt_c.lat, pt_c.lng, pt_a.lat, pt_a.lng)
+                            if horiz_dist < self.safe_distance_m:
+                                return True, d_id
+                                
+        return False, -1
 
-# ============================================================
-# 二、GA 遗传算法 — 编码 / 适应度 / 遗传算子
-# ============================================================
+    def build_trajectory(self, base: Point, segments: list, takeoff_time: datetime, waypoints: List[Tuple[float, float, float]]) -> List[TrajectoryPoint]:
+        traj = []
+        if not waypoints:
+            return traj
+            
+        distances = [0.0]
+        total_dist = 0.0
+        for i in range(1, len(waypoints)):
+            d = haversine_m(waypoints[i-1][0], waypoints[i-1][1], waypoints[i][0], waypoints[i][1])
+            alt_diff = waypoints[i][2] - waypoints[i-1][2]
+            d_3d = math.sqrt(d**2 + alt_diff**2)
+            distances.append(d_3d)
+            total_dist += d_3d
+            
+        total_time_min = sum(seg["flight_time_min"] for seg in segments)
+        total_seconds = total_time_min * 60.0
+        
+        current_ts = takeoff_time
+        traj.append(TrajectoryPoint(lat=waypoints[0][0], lng=waypoints[0][1], alt=waypoints[0][2], ts=current_ts))
+        
+        for i in range(1, len(waypoints)):
+            if total_dist > 0:
+                fraction = distances[i] / total_dist
+                dt_seconds = total_seconds * fraction
+            else:
+                dt_seconds = 0
+            current_ts += timedelta(seconds=dt_seconds)
+            traj.append(TrajectoryPoint(lat=waypoints[i][0], lng=waypoints[i][1], alt=waypoints[i][2], ts=current_ts))
+            
+        return traj
 
-@dataclass
-class Chromosome:
-    """
-    染色体编码:
-      genes: [order_id_1, order_id_2, ..., order_id_n]
-             表示配送顺序 (全排列)
-      splits: [s1, s2, ..., s_{k-1}]
-              表示在 genes 的哪些位置切分, 分给不同无人机
-              k 架无人机 → k-1 个切分点
-
-    例: genes=[3,1,5,2,8], splits=[2,4]
-        → 无人机A: [3,1]  无人机B: [5,2]  无人机C: [8]
-    """
-    genes: List[int]           # 订单ID的排列
-    splits: List[int]          # 切分点列表
-    fitness: float = float("inf")
-    feasible: bool = False
-
-
-class GeneticAlgorithm:
-    """遗传算法求解器"""
-
-    def __init__(
-        self,
-        population_size: int = 50,
-        generations: int = 100,
-        crossover_rate: float = 0.8,
-        mutation_rate: float = 0.15,
-        elite_ratio: float = 0.1,
-        optimization_mode: str = "balanced",
-    ):
-        self.pop_size = population_size
-        self.generations = generations
-        self.crossover_rate = crossover_rate
-        self.mutation_rate = mutation_rate
-        self.elite_count = max(1, int(population_size * elite_ratio))
-        self.optimization_mode = optimization_mode
+class GMM_EM_Clusterer:
+    def __init__(self, max_iters: int = 50, tol: float = 1e-4):
+        self.max_iters = max_iters
+        self.tol = tol
 
     def solve(
         self,
         tasks: List[OrderTask],
         drones: List[DroneUnit],
-        base: BaseStation,
-        no_fly_zones: List[NoFlyZone],
-        config: dict | None = None,
-    ) -> Chromosome:
-        """
-        GA 主循环
-
-        返回: 最优染色体
-        """
-        cfg = config or ENERGY_CONFIG
-        n_tasks = len(tasks)
-        n_drones = len(drones)
-
-        if n_tasks == 0 or n_drones == 0:
-            return Chromosome(genes=[], splits=[], fitness=float("inf"), feasible=False)
-
-        order_ids = [t.order_id for t in tasks]
-        task_map = {t.order_id: t for t in tasks}
-
-        # 初始化种群
-        population = self._init_population(order_ids, n_drones)
-
-        # 评估适应度
-        for chrom in population:
-            chrom.fitness, chrom.feasible = self._evaluate(
-                chrom, task_map, drones, base, no_fly_zones, cfg
-            )
-
-        best = min(population, key=lambda c: c.fitness)
-
-        for gen in range(self.generations):
-            new_pop = []
-
-            # 精英保留
-            population.sort(key=lambda c: c.fitness)
-            new_pop.extend(copy.deepcopy(population[:self.elite_count]))
-
-            # 生成后代
-            while len(new_pop) < self.pop_size:
-                p1, p2 = self._select(population), self._select(population)
-
-                if random.random() < self.crossover_rate:
-                    c1, c2 = self._crossover(p1, p2, n_drones)
-                else:
-                    c1, c2 = copy.deepcopy(p1), copy.deepcopy(p2)
-
-                if random.random() < self.mutation_rate:
-                    self._mutate(c1, n_drones)
-                if random.random() < self.mutation_rate:
-                    self._mutate(c2, n_drones)
-
-                # 评估
-                c1.fitness, c1.feasible = self._evaluate(c1, task_map, drones, base, no_fly_zones, cfg)
-                c2.fitness, c2.feasible = self._evaluate(c2, task_map, drones, base, no_fly_zones, cfg)
-
-                new_pop.extend([c1, c2])
-
-            population = new_pop[:self.pop_size]
-            gen_best = min(population, key=lambda c: c.fitness)
-            if gen_best.fitness < best.fitness:
-                best = copy.deepcopy(gen_best)
-
-        return best
-
-    # ---------- 种群初始化 ----------
-
-    def _init_population(self, order_ids: List[int], n_drones: int) -> List[Chromosome]:
-        """生成初始种群: 随机排列 + 随机切分"""
-        population = []
-        n = len(order_ids)
-        for _ in range(self.pop_size):
-            genes = order_ids[:]
-            random.shuffle(genes)
-            splits = self._random_splits(n, n_drones)
-            population.append(Chromosome(genes=genes, splits=splits))
-        return population
-
-    def _random_splits(self, n_tasks: int, n_drones: int) -> List[int]:
-        """生成随机切分点 (有序, 且每架无人机至少分0个任务)"""
-        if n_drones <= 1:
-            return []
-        # 生成 n_drones-1 个切分点, 在 [0, n_tasks] 范围内
-        splits = sorted(random.choices(range(n_tasks + 1), k=n_drones - 1))
-        return splits
-
-    # ---------- 适应度评估 ----------
-
-    def _evaluate(
-        self,
-        chrom: Chromosome,
-        task_map: Dict[int, OrderTask],
-        drones: List[DroneUnit],
-        base: BaseStation,
-        no_fly_zones: List[NoFlyZone],
-        config: dict,
-    ) -> Tuple[float, bool]:
-        """
-        评估染色体的适应度
-
-        适应度 = 加权目标值 + 约束违反惩罚
-
-        目标:
-          - time: 最小化最大完成时间
-          - energy: 最小化总能耗
-          - balanced: 加权组合
-
-        约束违反惩罚:
-          - 载重超限: +1000
-          - 电量不足: +2000
-          - 时间窗违反: +500 * 超时分钟数
-        """
-        drone_routes = self._decode(chrom, task_map, drones)
-        total_penalty = 0.0
-        max_time = 0.0
-        total_energy = 0.0
-        all_feasible = True
-
-        for drone, tasks_for_drone in drone_routes:
-            if not tasks_for_drone:
-                continue
-
-            # 载重检查
-            total_weight = sum(t.cargo_weight_kg for t in tasks_for_drone)
-            if total_weight > drone.max_capacity_kg:
-                total_penalty += 1000.0 * (total_weight / drone.max_capacity_kg)
-                all_feasible = False
-
-            # 构建路线并评估
-            stops = [t.dest for t in tasks_for_drone]
-            weights = [t.cargo_weight_kg for t in tasks_for_drone]
-
-            eval_result = evaluate_multi_stop_route(
-                base=base.pos,
-                stops=stops,
-                cargo_weights=weights,
-                max_capacity_kg=drone.max_capacity_kg,
-                battery_pct=drone.battery_pct,
-                no_fly_zones=no_fly_zones,
-                cold_chain_type=tasks_for_drone[0].cold_chain_type if tasks_for_drone else None,
-                priority=tasks_for_drone[0].priority if tasks_for_drone else None,
-                config=config,
-            )
-
-            route_time = eval_result["total_time_min"]
-            route_energy = eval_result["total_energy_pct"]
-            max_time = max(max_time, route_time)
-            total_energy += route_energy
-
-            if not eval_result["feasible"]:
-                total_penalty += 2000.0
-                all_feasible = False
-
-            # 时间窗检查 (简化: 累计飞行时间 vs 时间窗)
-            cumulative_time = 0.0
-            now = datetime.utcnow()
-            for i, task in enumerate(tasks_for_drone):
-                if i < len(eval_result["segments"]):
-                    cumulative_time += eval_result["segments"][i].flight_time_min
-                    cumulative_time += config.get("delivery_duration_min", 2.0)
-
-                arrival_time = now + timedelta(minutes=cumulative_time)
-                if task.time_window_end and arrival_time > task.time_window_end:
-                    overtime_min = (arrival_time - task.time_window_end).total_seconds() / 60.0
-                    total_penalty += 500.0 * overtime_min
-                    all_feasible = False
-
-        # 计算适应度
-        if self.optimization_mode == "time":
-            fitness = max_time + total_penalty
-        elif self.optimization_mode == "energy":
-            fitness = total_energy + total_penalty
-        else:  # balanced
-            fitness = 0.6 * max_time + 0.4 * total_energy + total_penalty
-
-        return fitness, all_feasible
-
-    def _decode(
-        self,
-        chrom: Chromosome,
-        task_map: Dict[int, OrderTask],
-        drones: List[DroneUnit],
     ) -> List[Tuple[DroneUnit, List[OrderTask]]]:
-        """将染色体解码为 (无人机, 任务列表) 对"""
+        n_clusters = len(drones)
+        n_tasks = len(tasks)
+        
+        if n_tasks == 0:
+            return [(d, []) for d in drones]
+        if n_clusters <= 1:
+            return [(drones[0], tasks)]
+            
+        coords = [(t.dest.lat, t.dest.lng) for t in tasks]
+        
+        # 1. 随机初始化簇中心 (从订单位置中随机取)
+        centers = random.sample(coords, min(n_clusters, n_tasks))
+        while len(centers) < n_clusters:
+            centers.append(centers[0])
+            
+        weights = [1.0 / n_clusters] * n_clusters
+        # 全面实现：使用二维多元高斯分布的 2x2 协方差矩阵 (针对 lat, lng)
+        covariances = [[[1e-4, 0.0], [0.0, 1e-4]] for _ in range(n_clusters)]
+        assignments = []
+        
+        # 2. EM 迭代
+        for _ in range(self.max_iters):
+            # E-step: 计算每个订单属于每个簇的概率
+            probs = []
+            for i in range(n_tasks):
+                row_probs = []
+                for k in range(n_clusters):
+                    x = coords[i]
+                    mu = centers[k]
+                    cov = covariances[k]
+                    
+                    # 完整的二维多元高斯密度计算
+                    det = cov[0][0]*cov[1][1] - cov[0][1]*cov[1][0]
+                    if det < 1e-12: # 防止奇异矩阵
+                        cov[0][0] += 1e-6
+                        cov[1][1] += 1e-6
+                        det = cov[0][0]*cov[1][1] - cov[0][1]*cov[1][0]
+                        
+                    inv_cov_00 = cov[1][1] / det
+                    inv_cov_01 = -cov[0][1] / det
+                    inv_cov_10 = -cov[1][0] / det
+                    inv_cov_11 = cov[0][0] / det
+                    
+                    dx = x[0] - mu[0]
+                    dy = x[1] - mu[1]
+                    
+                    term = dx * (inv_cov_00*dx + inv_cov_01*dy) + dy * (inv_cov_10*dx + inv_cov_11*dy)
+                    term = max(min(term, 100.0), -100.0)
+                    norm_const = 1.0 / (2 * math.pi * math.sqrt(max(det, 1e-12)))
+                    p = weights[k] * norm_const * math.exp(-0.5 * term)
+                    row_probs.append(p)
+                    
+                row_sum = sum(row_probs)
+                if row_sum == 0:
+                    row_probs = [1.0 / n_clusters] * n_clusters
+                else:
+                    row_probs = [p / row_sum for p in row_probs]
+                probs.append(row_probs)
+            
+            # M-step: 更新参数
+            new_centers = []
+            new_covariances = []
+            new_weights = []
+            
+            for k in range(n_clusters):
+                N_k = sum(p[k] for p in probs)
+                if N_k <= 1e-9:
+                    new_centers.append(centers[k])
+                    new_covariances.append(covariances[k])
+                    new_weights.append(0.0)
+                    continue
+                    
+                c_lat = sum(probs[i][k] * coords[i][0] for i in range(n_tasks)) / N_k
+                c_lng = sum(probs[i][k] * coords[i][1] for i in range(n_tasks)) / N_k
+                new_centers.append((c_lat, c_lng))
+                
+                cov_00 = sum(probs[i][k] * (coords[i][0] - c_lat)**2 for i in range(n_tasks)) / N_k
+                cov_11 = sum(probs[i][k] * (coords[i][1] - c_lng)**2 for i in range(n_tasks)) / N_k
+                cov_01 = sum(probs[i][k] * (coords[i][0] - c_lat) * (coords[i][1] - c_lng) for i in range(n_tasks)) / N_k
+                
+                # 加上微小噪声保障数值稳定
+                new_covariances.append([[cov_00 + 1e-6, cov_01], [cov_01, cov_11 + 1e-6]])
+                new_weights.append(N_k / n_tasks)
+                
+            shift = sum(haversine_m(c[0], c[1], nc[0], nc[1]) for c, nc in zip(centers, new_centers))
+            centers = new_centers
+            covariances = new_covariances
+            weights = new_weights
+            assignments = probs
+            if shift < self.tol:
+                break
+                
+        # 3. 基于产能约束分配 (解决打单分批问题)
+        clusters: List[List[OrderTask]] = [[] for _ in range(n_clusters)]
+        drone_loads = [0.0] * n_clusters
+        
+        for i in range(n_tasks):
+            task = tasks[i]
+            task_probs = [(k, assignments[i][k]) for k in range(n_clusters)]
+            task_probs.sort(key=lambda x: x[1], reverse=True)
+            
+            assigned = False
+            for k, prob in task_probs:
+                if drone_loads[k] + task.cargo_weight_kg <= drones[k].max_capacity_kg:
+                    clusters[k].append(task)
+                    drone_loads[k] += task.cargo_weight_kg
+                    assigned = True
+                    break
+                    
+            if not assigned:
+                best_k = task_probs[0][0]
+                clusters[best_k].append(task)
+                drone_loads[best_k] += task.cargo_weight_kg
+                
+        # 4. 初始局部 TSP (最近邻连线)
         result = []
-        genes = chrom.genes
-        splits = chrom.splits
-        n_drones = len(drones)
-
-        # 切分 genes
-        boundaries = [0] + splits + [len(genes)]
-        for i in range(n_drones):
-            start_idx = boundaries[i]
-            end_idx = boundaries[i + 1] if i + 1 < len(boundaries) else len(genes)
-            task_ids = genes[start_idx:end_idx]
-            tasks = [task_map[oid] for oid in task_ids if oid in task_map]
-            result.append((drones[i], tasks))
-
+        for k in range(n_clusters):
+            if not clusters[k]:
+                result.append((drones[k], []))
+                continue
+                
+            curr_p = drones[k].current_pos
+            sorted_tasks = []
+            unsorted = clusters[k][:]
+            
+            while unsorted:
+                best_idx = 0
+                best_dist = float('inf')
+                for idx, t in enumerate(unsorted):
+                    d = points_distance(curr_p, t.dest)
+                    if d < best_dist:
+                        best_dist = d
+                        best_idx = idx
+                next_task = unsorted.pop(best_idx)
+                sorted_tasks.append(next_task)
+                curr_p = next_task.dest
+                
+            result.append((drones[k], sorted_tasks))
+            
         return result
 
-    # ---------- 选择算子: 锦标赛选择 ----------
-
-    def _select(self, population: List[Chromosome], tournament_size: int = 3) -> Chromosome:
-        """锦标赛选择"""
-        candidates = random.sample(population, min(tournament_size, len(population)))
-        return min(candidates, key=lambda c: c.fitness)
-
-    # ---------- 交叉算子: 顺序交叉 (OX) ----------
-
-    def _crossover(
-        self, p1: Chromosome, p2: Chromosome, n_drones: int
-    ) -> Tuple[Chromosome, Chromosome]:
-        """顺序交叉 (Order Crossover, OX) — 保持基因唯一性"""
-        n = len(p1.genes)
-        if n <= 2:
-            return copy.deepcopy(p1), copy.deepcopy(p2)
-
-        # 选择交叉段
-        i, j = sorted(random.sample(range(n), 2))
-
-        # 子代1
-        c1_genes = [None] * n
-        c1_genes[i:j + 1] = p1.genes[i:j + 1]
-        fill_order = [g for g in p2.genes if g not in c1_genes[i:j + 1]]
-        pos = 0
-        for k in range(n):
-            if c1_genes[k] is None:
-                c1_genes[k] = fill_order[pos]
-                pos += 1
-
-        # 子代2
-        c2_genes = [None] * n
-        c2_genes[i:j + 1] = p2.genes[i:j + 1]
-        fill_order = [g for g in p1.genes if g not in c2_genes[i:j + 1]]
-        pos = 0
-        for k in range(n):
-            if c2_genes[k] is None:
-                c2_genes[k] = fill_order[pos]
-                pos += 1
-
-        # 切分点: 随机继承或重新生成
-        splits1 = p1.splits[:] if random.random() < 0.5 else self._random_splits(n, n_drones)
-        splits2 = p2.splits[:] if random.random() < 0.5 else self._random_splits(n, n_drones)
-
-        return (
-            Chromosome(genes=c1_genes, splits=splits1),
-            Chromosome(genes=c2_genes, splits=splits2),
-        )
-
-    # ---------- 变异算子 ----------
-
-    def _mutate(self, chrom: Chromosome, n_drones: int) -> None:
-        """变异: 随机选择一种变异方式"""
-        n = len(chrom.genes)
-        if n <= 1:
-            return
-
-        mutation_type = random.choice(["swap", "reverse", "insert", "split"])
-
-        if mutation_type == "swap":
-            # 交换两个位置
-            i, j = random.sample(range(n), 2)
-            chrom.genes[i], chrom.genes[j] = chrom.genes[j], chrom.genes[i]
-
-        elif mutation_type == "reverse":
-            # 翻转一个子序列
-            i, j = sorted(random.sample(range(n), 2))
-            chrom.genes[i:j + 1] = reversed(chrom.genes[i:j + 1])
-
-        elif mutation_type == "insert":
-            # 抽取一个元素插入到新位置
-            i = random.randint(0, n - 1)
-            j = random.randint(0, n - 1)
-            gene = chrom.genes.pop(i)
-            chrom.genes.insert(j, gene)
-
-        elif mutation_type == "split":
-            # 重新生成切分点
-            chrom.splits = self._random_splits(n, n_drones)
-
-
-# ============================================================
-# 三、ALNS 自适应大邻域搜索 — 精细化局部优化
-# ============================================================
-
 class ALNS:
-    """
-    自适应大邻域搜索:
-    在 GA 输出的最优解基础上, 通过"破坏-修复"反复改进
-    """
-
     def __init__(self, iterations: int = 200, temperature: float = 100.0, cooling_rate: float = 0.995):
         self.iterations = iterations
         self.temperature = temperature
         self.cooling_rate = cooling_rate
 
-        # 破坏算子及其权重
         self.destroy_ops = [
             ("random_remove", self._destroy_random),
             ("worst_remove", self._destroy_worst),
             ("related_remove", self._destroy_related),
         ]
         self.destroy_weights = [1.0] * len(self.destroy_ops)
-
-        # 修复算子及其权重
         self.repair_ops = [
             ("greedy_insert", self._repair_greedy),
             ("regret_insert", self._repair_regret),
@@ -467,17 +321,7 @@ class ALNS:
         no_fly_zones: List[NoFlyZone],
         config: dict | None = None,
     ) -> List[Tuple[DroneUnit, List[OrderTask]]]:
-        """
-        ALNS 优化主循环
 
-        参数:
-            initial_solution: GA 输出的 (无人机, 任务列表) 对列表
-            base:             基站
-            no_fly_zones:     禁飞区
-            config:           能耗配置
-
-        返回: 优化后的 (无人机, 任务列表) 对列表
-        """
         cfg = config or ENERGY_CONFIG
         current = copy.deepcopy(initial_solution)
         best = copy.deepcopy(current)
@@ -486,31 +330,25 @@ class ALNS:
         temp = self.temperature
 
         for iteration in range(self.iterations):
-            # 1. 选择破坏算子
+
             destroy_idx = self._weighted_select(self.destroy_weights)
             destroy_name, destroy_fn = self.destroy_ops[destroy_idx]
 
-            # 2. 选择修复算子
             repair_idx = self._weighted_select(self.repair_weights)
             repair_name, repair_fn = self.repair_ops[repair_idx]
 
-            # 3. 破坏: 移除部分订单
             candidate = copy.deepcopy(current)
-            removed = destroy_fn(candidate)
+            removed = destroy_fn(candidate, base, no_fly_zones, cfg)
 
-            # 4. 修复: 将移除的订单重新插入
             repair_fn(candidate, removed, base, no_fly_zones, cfg)
 
-            # 5. 评估
             candidate_cost = self._total_cost(candidate, base, no_fly_zones, cfg)
 
-            # 6. 模拟退火接受准则
             delta = candidate_cost - current_cost
             if delta < 0 or random.random() < math.exp(-delta / max(temp, 0.01)):
                 current = candidate
                 current_cost = candidate_cost
 
-                # 更新算子权重 (成功则增加权重)
                 self.destroy_weights[destroy_idx] += 0.1
                 self.repair_weights[repair_idx] += 0.1
 
@@ -521,18 +359,14 @@ class ALNS:
             temp *= self.cooling_rate
 
         return best
-
-    # ---------- 代价函数 ----------
-
     def _total_cost(
         self,
         solution: List[Tuple[DroneUnit, List[OrderTask]]],
         base: BaseStation,
         no_fly_zones: List[NoFlyZone],
         config: dict,
+        popup_cost: float = 0.0,
     ) -> float:
-        """计算解的总代价 (与 GA 适应度一致)"""
-        max_time = 0.0
         total_energy = 0.0
         penalty = 0.0
 
@@ -551,22 +385,37 @@ class ALNS:
                 base=base.pos, stops=stops, cargo_weights=weights,
                 max_capacity_kg=drone.max_capacity_kg, battery_pct=drone.battery_pct,
                 no_fly_zones=no_fly_zones, config=config,
+                cold_chain_types=[t.cold_chain_type for t in tasks],
+                priorities=[t.priority for t in tasks],
             )
 
-            max_time = max(max_time, eval_result["total_time_min"])
             total_energy += eval_result["total_energy_pct"]
 
             if not eval_result["feasible"]:
                 penalty += 2000.0
 
-        return 0.6 * max_time + 0.4 * total_energy + penalty
+            cumulative_time = 0.0
+            base_time = drone.available_time
+            for i, task in enumerate(tasks):
+                if i < len(eval_result["segments"]):
+                    cumulative_time += eval_result["segments"][i].flight_time_min
+                    cumulative_time += config.get("delivery_duration_min", 2.0)
+                
+                arrival_time = base_time + timedelta(minutes=cumulative_time)
+                if task.time_window_end and arrival_time > task.time_window_end:
+                    delta_t = (arrival_time - task.time_window_end).total_seconds() / 60.0
+                    
+                    if 0 < delta_t <= 5:
+                        penalty += 50.0 * delta_t
+                    elif delta_t > 5:
+                        penalty += 250.0 + 500.0 * (delta_t - 5)
 
-    # ---------- 破坏算子 ----------
+        return (total_energy * 10.0) + popup_cost + penalty
 
     def _destroy_random(
-        self, solution: List[Tuple[DroneUnit, List[OrderTask]]], removal_ratio: float = 0.3
+        self, solution: List[Tuple[DroneUnit, List[OrderTask]]], base: BaseStation, no_fly_zones: List[NoFlyZone], config: dict, removal_ratio: float = 0.3
     ) -> List[OrderTask]:
-        """随机移除: 从各路线中随机移除一定比例的订单"""
+        """随机移除"""
         all_tasks = []
         for _, tasks in solution:
             all_tasks.extend(tasks)
@@ -581,20 +430,18 @@ class ALNS:
         return to_remove
 
     def _destroy_worst(
-        self, solution: List[Tuple[DroneUnit, List[OrderTask]]], removal_ratio: float = 0.3
+        self, solution: List[Tuple[DroneUnit, List[OrderTask]]], base: BaseStation, no_fly_zones: List[NoFlyZone], config: dict, removal_ratio: float = 0.3
     ) -> List[OrderTask]:
-        """最差移除: 移除对总代价贡献最大的订单 (绕路最多的)"""
         task_costs = []
         for drone, tasks in solution:
             if len(tasks) <= 1:
                 continue
-            base_cost = self._route_distance(tasks)
+            base_cost = self._total_cost([(drone, tasks)], base, no_fly_zones, config)
             for i, task in enumerate(tasks):
-                # 计算移除该任务后的距离减少量
                 remaining = tasks[:i] + tasks[i + 1:]
-                new_cost = self._route_distance(remaining) if remaining else 0
-                saving = base_cost - new_cost  # 越大说明该任务越"贵"
-                task_costs.append((task, -saving))  # 按负saving排序, 最贵的先移除
+                new_cost = self._total_cost([(drone, remaining)], base, no_fly_zones, config) if remaining else 0
+                saving = base_cost - new_cost  # 越大说明该任务导致的成本越高
+                task_costs.append((task, -saving))
 
         task_costs.sort(key=lambda x: x[1])
 
@@ -612,9 +459,8 @@ class ALNS:
         return to_remove
 
     def _destroy_related(
-        self, solution: List[Tuple[DroneUnit, List[OrderTask]]], removal_ratio: float = 0.3
+        self, solution: List[Tuple[DroneUnit, List[OrderTask]]], base: BaseStation, no_fly_zones: List[NoFlyZone], config: dict, removal_ratio: float = 0.3
     ) -> List[OrderTask]:
-        """关联移除: 移除地理位置相近的一组订单"""
         all_tasks = []
         for _, tasks in solution:
             all_tasks.extend(tasks)
@@ -622,7 +468,6 @@ class ALNS:
         if not all_tasks:
             return []
 
-        # 随机选一个种子, 然后找最近的 n 个
         seed = random.choice(all_tasks)
         others = [(t, points_distance(seed.dest, t.dest)) for t in all_tasks if t.order_id != seed.order_id]
         others.sort(key=lambda x: x[1])
@@ -636,8 +481,6 @@ class ALNS:
 
         return to_remove
 
-    # ---------- 修复算子 ----------
-
     def _repair_greedy(
         self,
         solution: List[Tuple[DroneUnit, List[OrderTask]]],
@@ -646,28 +489,24 @@ class ALNS:
         no_fly_zones: List[NoFlyZone],
         config: dict,
     ) -> None:
-        """贪心插入: 每个被移除的订单插入代价最小的位置"""
         for task in removed:
             best_cost = float("inf")
             best_drone_idx = 0
             best_pos = 0
 
             for d_idx, (drone, tasks) in enumerate(solution):
-                # 载重检查
                 current_weight = sum(t.cargo_weight_kg for t in tasks)
                 if current_weight + task.cargo_weight_kg > drone.max_capacity_kg:
                     continue
 
-                # 尝试每个插入位置
                 for pos in range(len(tasks) + 1):
                     new_tasks = tasks[:pos] + [task] + tasks[pos:]
-                    cost = self._route_distance(new_tasks)
+                    cost = self._total_cost([(drone, new_tasks)], base, no_fly_zones, config)
                     if cost < best_cost:
                         best_cost = cost
                         best_drone_idx = d_idx
                         best_pos = pos
 
-            # 插入
             drone, tasks = solution[best_drone_idx]
             tasks.insert(best_pos, task)
             solution[best_drone_idx] = (drone, tasks)
@@ -680,10 +519,6 @@ class ALNS:
         no_fly_zones: List[NoFlyZone],
         config: dict,
     ) -> None:
-        """
-        后悔值插入: 优先插入"如果不现在插就会很贵"的订单
-        后悔值 = 次优插入代价 - 最优插入代价
-        """
         remaining = list(removed)
 
         while remaining:
@@ -702,11 +537,10 @@ class ALNS:
 
                     for pos in range(len(tasks) + 1):
                         new_tasks = tasks[:pos] + [task] + tasks[pos:]
-                        cost = self._route_distance(new_tasks)
+                        cost = self._total_cost([(drone, new_tasks)], base, no_fly_zones, config)
                         insertion_costs.append((cost, d_idx, pos))
 
                 if not insertion_costs:
-                    # 无法插入, 放入第一个有空间的无人机末尾
                     for d_idx, (drone, tasks) in enumerate(solution):
                         current_weight = sum(t.cargo_weight_kg for t in tasks)
                         if current_weight + task.cargo_weight_kg <= drone.max_capacity_kg:
@@ -735,19 +569,7 @@ class ALNS:
             solution[best_drone_idx] = (drone, tasks)
             remaining.remove(best_task)
 
-    # ---------- 辅助函数 ----------
-
-    def _route_distance(self, tasks: List[OrderTask]) -> float:
-        """计算任务列表的简化总距离"""
-        if not tasks:
-            return 0.0
-        total = 0.0
-        for i in range(len(tasks) - 1):
-            total += points_distance(tasks[i].dest, tasks[i + 1].dest)
-        return total
-
     def _weighted_select(self, weights: List[float]) -> int:
-        """轮盘赌选择"""
         total = sum(weights)
         r = random.random() * total
         cumulative = 0.0
@@ -757,30 +579,17 @@ class ALNS:
                 return i
         return len(weights) - 1
 
-
-# ============================================================
-# 四、优化器主入口
-# ============================================================
-
 class RouteOptimizer:
-    """
-    多机路径优化引擎 — 整合 GA + ALNS
-    """
-
     def __init__(
         self,
         optimization_mode: str = "balanced",
-        ga_population: int = 50,
-        ga_generations: int = 100,
+        gmm_max_iters: int = 50,
         alns_iterations: int = 200,
     ):
         self.optimization_mode = optimization_mode
-        self.ga = GeneticAlgorithm(
-            population_size=ga_population,
-            generations=ga_generations,
-            optimization_mode=optimization_mode,
-        )
+        self.clusterer = GMM_EM_Clusterer(max_iters=gmm_max_iters)
         self.alns = ALNS(iterations=alns_iterations)
+        self.collision_checker = SpatioTemporalCollisionChecker()
 
     def optimize_batch(
         self,
@@ -790,17 +599,7 @@ class RouteOptimizer:
         no_fly_zones: List[NoFlyZone] | None = None,
         config: dict | None = None,
     ) -> BatchPlanResult:
-        """
-        批量路径优化主入口
 
-        流程:
-          1. 预处理: 过滤不可行任务 (单程超重/超远)
-          2. GA 全局搜索: 确定任务分配和路径骨架
-          3. ALNS 局部优化: 精细化路径排序
-          4. 构建最终结果
-
-        返回: BatchPlanResult
-        """
         cfg = config or ENERGY_CONFIG
         nfzs = no_fly_zones or []
         plan_id = str(uuid.uuid4())
@@ -820,11 +619,9 @@ class RouteOptimizer:
                 statistics={"total_orders": len(tasks), "planned_orders": 0, "drones_used": 0},
             )
 
-        # ---- 1. 预过滤 ----
         feasible_tasks = []
         unassigned = []
         for task in tasks:
-            # 检查是否有任何一架无人机能单独送这一单
             can_deliver = False
             for drone in drones:
                 if task.cargo_weight_kg > drone.max_capacity_kg:
@@ -851,25 +648,8 @@ class RouteOptimizer:
                 statistics={"total_orders": len(tasks), "planned_orders": 0, "drones_used": 0},
             )
 
-        # ---- 2. GA 全局搜索 ----
-        best_chrom = self.ga.solve(feasible_tasks, drones, base, nfzs, cfg)
-
-        if not best_chrom.genes:
-            return BatchPlanResult(
-                plan_id=plan_id, routes=[],
-                unassigned_orders=[t.order_id for t in tasks],
-                warnings=["GA 求解失败"],
-                statistics={"total_orders": len(tasks), "planned_orders": 0, "drones_used": 0},
-            )
-
-        # 解码 GA 结果
-        task_map = {t.order_id: t for t in feasible_tasks}
-        ga_solution = self.ga._decode(best_chrom, task_map, drones)
-
-        # ---- 3. ALNS 局部优化 ----
-        optimized_solution = self.alns.optimize(ga_solution, base, nfzs, cfg)
-
-        # ---- 4. 构建最终结果 ----
+        initial_solution = self.clusterer.solve(feasible_tasks, drones)
+        optimized_solution = self.alns.optimize(initial_solution, base, nfzs, cfg)
         route_plans = []
         for drone, drone_tasks in optimized_solution:
             if not drone_tasks:
@@ -886,12 +666,7 @@ class RouteOptimizer:
                 priority=drone_tasks[0].priority,
                 config=cfg,
             )
-
-            # 构建 waypoints
-            all_wp_points = [base.pos] + stops + [base.pos]
-            waypoints = generate_route_waypoints(all_wp_points, step_distance_m=500.0)
-
-            # 构建各段详情
+            waypoints = eval_result["all_waypoints"]
             segments_detail = []
             seg_list = eval_result["segments"]
             cumulative_cargo = sum(weights)
@@ -908,8 +683,6 @@ class RouteOptimizer:
                 if idx < len(weights):
                     cumulative_cargo -= weights[idx]
                     cumulative_cargo = max(0.0, cumulative_cargo)
-
-            # 返航段
             ret_seg = eval_result["return_segment"]
             segments_detail.append({
                 "from": f"order_{drone_tasks[-1].order_id}",
@@ -929,6 +702,36 @@ class RouteOptimizer:
                 warnings.append(f"无人机 {drone.drone_id} 的路线电量不足, 相关订单已移至未分配")
                 continue
 
+            traj = self.collision_checker.build_trajectory(base.pos, segments_detail, drone.available_time, waypoints)
+            collides, c_id = self.collision_checker.check_collision(traj)
+            
+            delay_minutes = 0.0
+            max_delay_attempts = 15
+            delay_step = 1.0 # 每次延迟 1 分钟检测
+            
+            while collides and max_delay_attempts > 0:
+                delay_minutes += delay_step
+                max_delay_attempts -= 1
+                
+                test_time = drone.available_time + timedelta(minutes=delay_minutes)
+                test_traj = self.collision_checker.build_trajectory(base.pos, segments_detail, test_time, waypoints)
+                collides, c_id = self.collision_checker.check_collision(test_traj)
+                
+                if not collides:
+                    drone.available_time = test_time
+                    traj = test_traj
+                    route_warnings.append(f"UTM 碰撞拦截: 预测与机队存在4D轨迹交叉, 自动协商延迟起飞 {delay_minutes} 分钟以脱离冲突区.")
+                    break
+                    
+            if collides:
+                # 极端情况下无法让行，强制取消航线移入未分配池
+                route_warnings.append(f"UTM 严重拥堵: 无法协商错开防碰撞时间窗，该班次强制取消。")
+                unassigned.extend([t.order_id for t in drone_tasks])
+                warnings.append(f"无人机 {drone.drone_id} 的路线由于UTM空域冲突被取消")
+                continue
+            if traj:
+                self.collision_checker.add_trajectory(drone.drone_id, traj)
+
             route_plans.append(RoutePlan(
                 drone_id=drone.drone_id,
                 order_ids=[t.order_id for t in drone_tasks],
@@ -941,10 +744,11 @@ class RouteOptimizer:
                 eta_minutes=math.ceil(eval_result["total_time_min"]),
                 battery_after_return_pct=round(feasibility.remaining_battery_pct, 1),
                 feasible=True,
+                takeoff_time=drone.available_time,
+                trajectory=traj,
                 warnings=route_warnings,
             ))
 
-        # 去重 unassigned
         planned_ids = set()
         for rp in route_plans:
             planned_ids.update(rp.order_ids)
@@ -965,6 +769,89 @@ class RouteOptimizer:
             },
         )
 
+class DynamicRouteModifier:
+    def __init__(self, optimizer: RouteOptimizer):
+        self.optimizer = optimizer
 
-# 全局单例
+    def handle_time_modification(
+        self, 
+        drone: DroneUnit, 
+        current_tasks: List[OrderTask], 
+        modified_task: OrderTask,
+        base: BaseStation,
+        no_fly_zones: List[NoFlyZone],
+        config: dict
+    ) -> bool:
+        import copy
+        remaining_tasks = [t for t in current_tasks if t.order_id != modified_task.order_id]
+        if not remaining_tasks:
+            current_tasks.clear()
+            current_tasks.append(modified_task)
+            return True
+            
+        old_cost = self.optimizer.alns._total_cost([(drone, current_tasks)], base, no_fly_zones, config)
+        solution = [(drone, remaining_tasks)]
+        self.optimizer.alns._repair_regret(solution, [modified_task], base, no_fly_zones, config)
+        
+        new_tasks = solution[0][1]
+        new_cost = self.optimizer.alns._total_cost([(drone, new_tasks)], base, no_fly_zones, config)
+        
+        if new_cost > old_cost + 1000.0:
+            return False
+
+        current_tasks.clear()
+        current_tasks.extend(new_tasks)
+        return True
+
+    def handle_address_modification(
+        self,
+        drone: DroneUnit,
+        current_tasks: List[OrderTask],
+        modified_task: OrderTask,
+        new_dest: Point,
+        base: BaseStation,
+        no_fly_zones: List[NoFlyZone],
+        config: dict
+    ) -> bool:
+
+        import copy
+        from app.services.advanced_route_planner import evaluate_multi_stop_route
+        temp_task = copy.deepcopy(modified_task)
+        temp_task.dest = new_dest
+        
+        temp_tasks = []
+        for t in current_tasks:
+            if t.order_id == modified_task.order_id:
+                temp_tasks.append(temp_task)
+            else:
+                temp_tasks.append(t)
+                
+        stops = [t.dest for t in temp_tasks]
+        weights = [t.cargo_weight_kg for t in temp_tasks]
+        
+        eval_result = evaluate_multi_stop_route(
+            base=base.pos, stops=stops, cargo_weights=weights,
+            max_capacity_kg=drone.max_capacity_kg, battery_pct=drone.battery_pct,
+            no_fly_zones=no_fly_zones, config=config,
+            cold_chain_types=[t.cold_chain_type for t in temp_tasks],
+            priorities=[t.priority for t in temp_tasks],
+        )
+        
+        if not eval_result["feasible"]:
+            return False
+        soc_reserve = config.get("soc_reserve_pct", 20.0)
+        remaining_battery = eval_result["feasibility"].remaining_battery_pct
+        
+        if remaining_battery < soc_reserve:
+            return False
+        old_cost = self.optimizer.alns._total_cost([(drone, current_tasks)], base, no_fly_zones, config)
+        new_cost = self.optimizer.alns._total_cost([(drone, temp_tasks)], base, no_fly_zones, config)
+        
+        if new_cost > old_cost + 1500.0:
+            return False
+
+        modified_task.dest = new_dest
+        return True
+
 optimizer = RouteOptimizer()
+dynamic_modifier = DynamicRouteModifier(optimizer)

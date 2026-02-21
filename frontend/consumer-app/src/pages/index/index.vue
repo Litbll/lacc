@@ -86,7 +86,7 @@
         <view class="product-gallery">
           <view class="gallery-item lg-card" v-for="p in allProducts" :key="p.id" @tap="goProduct(p.id)">
             <view class="item-img-box horizontal">
-              <image :src="p.image_url || '/static/placeholder.png'" mode="aspectFill" class="item-img" />
+              <image :src="formatImageUrl(p.image_url)" mode="aspectFill" class="item-img" />
               <view class="item-tag lg-tag lg-tag-blue" v-if="p.cold_chain_type">
                 {{ p.cold_chain_type === 'cold' ? '❄️ 冷藏' : '🧊 冷冻' }}
               </view>
@@ -118,7 +118,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { request } from '../../utils/request'
+import { request, formatImageUrl } from '../../utils/request'
 import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
 const cartStore = useCartStore()

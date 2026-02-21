@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { dronesApi } from '@/api/modules/drones'
 import { dashboardApi } from '@/api/modules/dashboard'
 import type { Drone } from '@/api/types'
+import { connectHub, type HubSocket } from '@/realtime/ws'
 import AMapContainer from '@/components/AMapContainer.vue'
 import DroneStatusCard from '@/components/DroneStatusCard.vue'
 import * as Icons from '@element-plus/icons-vue'
@@ -12,16 +13,19 @@ const drones = ref<Drone[]>([])
 const activeDroneId = ref<number | null>(null)
 const markers = shallowRef<Record<number, any>>({})
 const routeLines = shallowRef<Record<number, any>>({})
+const activeRoutes = shallowRef<Record<number, any>>({})
 const heatmapLayer = shallowRef<any>(null)
 const mouseTool = shallowRef<any>(null)
+let ws: HubSocket | null = null
 let mapInstance: any = null
 let AMapLib: any = null
-let refreshTimer: ReturnType<typeof setInterval> | null = null
 let heatmapTimer: ReturnType<typeof setInterval> | null = null
+let isFirstLoad = true
 const { can } = usePermissions()
 const canRead = computed(() => can('drone:read'))
 const isDispatchMode = ref(false)
 const isFenceMode = ref(false)
+const isFpvMode = ref(false)
 const routeColors = [
   '#00f2ff', '#7000ff', '#ff00c8', '#ffeb00', '#00ff41', '#ff5a00'
 ]
@@ -34,10 +38,78 @@ async function loadDrones() {
     const data = await dronesApi.list()
     drones.value = data
     updateMapElements()
+    
+    if (isFirstLoad && data.length > 0 && mapInstance) {
+      const active = data.find(d => ['in_flight', 'dispatched', 'in_transit'].includes(d.status)) || data[0]
+      if (active && active.lng && active.lat) {
+        mapInstance.setZoomAndCenter(14, [active.lng, active.lat])
+      }
+      isFirstLoad = false
+    }
+    
+    // Fetch active routes for drones waiting or flying
+    for (const d of data) {
+      if (['dispatched', 'in_flight', 'in_transit'].includes(d.status)) {
+        loadActiveRoute(d.id)
+      }
+    }
   } catch (error) {
     console.error('Failed to load drones:', error)
   }
 }
+
+async function loadActiveRoute(id: number) {
+  try {
+    const routeData = await dronesApi.activeRoute(id)
+    if (routeData && routeData.points && routeData.points.length > 0) {
+      activeRoutes.value[id] = routeData.points.map((p: any) => [p.lng, p.lat])
+      drawRouteLine(id)
+    }
+  } catch (error) {
+    console.log('No active route found for drone', id)
+  }
+}
+
+function connectDroneWebSocket() {
+  ws = connectHub('/ws/drones', {
+    onMessage: (msg: any) => {
+      if (msg.type === 'telemetry') {
+        const droneId = msg.drone_id
+        const telemetry = msg.payload
+        
+        // Update local drone state
+        const idx = drones.value.findIndex(d => d.id === droneId)
+        if (idx !== -1) {
+          drones.value[idx]!.lat = telemetry.lat
+          drones.value[idx]!.lng = telemetry.lng
+          drones.value[idx]!.altitude_m = telemetry.altitude_m
+          drones.value[idx]!.speed_mps = telemetry.speed_mps
+          drones.value[idx]!.battery_pct = telemetry.battery_pct
+          drones.value[idx]!.temperature_c = telemetry.temperature_c
+          drones.value[idx]!.humidity_pct = telemetry.humidity_pct
+          drones.value[idx]!.status = 'in_flight' 
+        }
+        
+        // Smoothly update marker position
+        if (markers.value[droneId]) {
+          markers.value[droneId].setPosition([telemetry.lng, telemetry.lat])
+        }
+        
+        // FPV Tracking Camera Lock
+        if (isFpvMode.value && activeDroneId.value === droneId && mapInstance) {
+           mapInstance.setCenter([telemetry.lng, telemetry.lat]);
+           // Optionally adjust rotation/heading based on drone direction, 
+           // here we just lock the center for an FPV anchor feel.
+        }
+        
+      } else if (msg.type === 'route_update') {
+        const droneId = msg.drone_id
+        loadActiveRoute(droneId)
+      }
+    }
+  })
+}
+
 async function loadHeatmapData() {
   if (!mapInstance || !heatmapLayer.value) return
   try {
@@ -86,7 +158,9 @@ function onMapReady({ AMap, map }: { AMap: any; map: any }) {
       handleManualDispatch(activeDroneId.value, e.lnglat.lat, e.lnglat.lng)
     }
   })
-  refreshTimer = setInterval(loadDrones, 5000) 
+  
+  connectDroneWebSocket()
+
   heatmapTimer = setInterval(loadHeatmapData, 300000) 
 }
 function updateMapElements() {
@@ -120,28 +194,35 @@ function updateMapElements() {
       })
       marker.on('click', () => {
         activeDroneId.value = drone.id
+        // Focus camera on clicking marker
+        mapInstance.setZoomAndCenter(16, pos, false, 1000)
       })
       markers.value[drone.id] = marker
     }
-    if (drone.status === 'in_flight') {
-      updateRouteLine(drone)
+    if (drone.status === 'in_flight' || drone.status === 'dispatched') {
+      if (activeRoutes.value[drone.id]) drawRouteLine(drone.id)
     } else {
       removeRouteLine(drone.id)
     }
   })
 }
-function updateRouteLine(drone: any) {
-  if (!routeLines.value[drone.id]) {
-    routeLines.value[drone.id] = new AMapLib.Polyline({
-      path: [],
-      strokeColor: getRouteColor(drone.id),
-      strokeWeight: 4,
+function drawRouteLine(id: number) {
+  if (!activeRoutes.value[id]) return
+
+  if (!routeLines.value[id]) {
+    routeLines.value[id] = new AMapLib.Polyline({
+      path: activeRoutes.value[id],
+      strokeColor: getRouteColor(id),
+      strokeWeight: 8, // Thicker to highlight in 3D
       isOutline: true,
-      outlineColor: 'rgba(255,255,255,0.2)',
+      outlineColor: 'rgba(255,255,255,0.6)',
       lineJoin: 'round',
       map: mapInstance,
-      showDir: true
+      showDir: true,
+      dirImg: 'https://a.amap.com/jsapi_demos/static/images/mass_clear.png',
     })
+  } else {
+    routeLines.value[id].setPath(activeRoutes.value[id])
   }
 }
 function removeRouteLine(id: number) {
@@ -182,12 +263,10 @@ function toggleFenceDraw() {
   }
 }
 onMounted(() => {
-  if (!refreshTimer && mapInstance) {
-    refreshTimer = setInterval(loadDrones, 5000)
-  }
+  // Load initially
 })
 onBeforeUnmount(() => {
-  if (refreshTimer) clearInterval(refreshTimer)
+  if (ws) ws.close()
   if (heatmapTimer) clearInterval(heatmapTimer)
 })
 </script>
@@ -241,13 +320,21 @@ onBeforeUnmount(() => {
       <div class="control-actions">
         <el-button 
           class="dispatch-btn"
+          :type="isFpvMode ? 'success' : 'primary'"
+          @click="isFpvMode = !isFpvMode"
+        >
+          <el-icon class="el-icon--left"><Icons.VideoCameraFilled /></el-icon>
+          {{ isFpvMode ? '退出 FPV 跟随' : '进入 FPV 跟随' }}
+        </el-button>
+        <el-button 
+          class="dispatch-btn"
           :type="isDispatchMode ? 'primary' : 'default'"
           :loading="isDispatchMode"
           @click="isDispatchMode = !isDispatchMode"
         >
           {{ isDispatchMode ? '点击地图指派...' : '远程指派' }}
         </el-button>
-        <el-button :icon="Icons.Back" type="warning" plain>强制返航</el-button>
+        <el-button :icon="Icons.Back" type="warning" plain class="dispatch-btn">强制返航</el-button>
       </div>
     </div>
   </div>
@@ -288,11 +375,13 @@ onBeforeUnmount(() => {
     align-items: center;
     gap: 12px;
     font-size: 20px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 1px;
-    background: linear-gradient(90deg, #fff, #94a3b8);
+    background: linear-gradient(135deg, #fff, #a5b4fc);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 20px rgba(165, 180, 252, 0.3);
     .pulse {
       font-size: 24px;
       color: #38bdf8;

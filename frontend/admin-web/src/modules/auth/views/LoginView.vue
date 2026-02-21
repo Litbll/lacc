@@ -111,6 +111,7 @@ function initAnimation() {
   }
   let time = 0
   function animate() {
+    if (!canvas) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     ctx.clearRect(0, 0, windowWidth, windowHeight)

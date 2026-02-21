@@ -91,8 +91,20 @@ async def add_telemetry(
         "battery_pct": payload.battery_pct,
         "last_seen_at": payload.recorded_at,
     }
+    
+    # Simple metric addition: assume dt (approx 5s) to rough-estimate added distance
+    # Every delivery cycle (switch from in_flight to delivering) could bump cycle count - handled elsewhere
+    if payload.speed_mps > 0:
+        added_distance = payload.speed_mps * 5.0 # assuming 5s telemetry ticks
+        drone_update["total_flight_distance_m"] = drone.get("total_flight_distance_m", 0.0) + added_distance
+
     if payload.order_id:
         drone_update["status"] = "in_flight"
+    
+    # Asset Health prediction flag
+    if drone_update.get("total_flight_distance_m", 0) > 500000.0 or drone.get("flight_cycles", 0) > 1000:
+        drone_update["status"] = "maintenance"
+        
     await conn.execute(update(drones).where(drones.c.id == drone_id).values(**drone_update))
     await drone_hub.broadcast(
         "fleet",
@@ -133,6 +145,31 @@ async def list_telemetry(
         .limit(50)
     )
     return {"ok": True, "data": jsonable_encoder(result.mappings().all())}
+
+@router.get("/{drone_id}/active-route")
+async def get_active_route(
+    drone_id: int,
+    conn: AsyncConnection = Depends(get_db),
+    _ctx=Depends(require_permissions(["drone:read"])),
+) -> dict:
+    from app.db.tables import routes, route_points
+    # Find the most recent active route for this drone
+    result = await conn.execute(
+        select(routes)
+        .where(routes.c.drone_id == drone_id, routes.c.status.in_(["created", "dispatched", "in_transit"]))
+        .order_by(desc(routes.c.created_at))
+    )
+    route = result.mappings().first()
+    if not route:
+        return {"ok": True, "data": None}
+        
+    pts_result = await conn.execute(
+        select(route_points.c.seq, route_points.c.lat, route_points.c.lng)
+        .where(route_points.c.route_id == route["id"])
+        .order_by(route_points.c.seq)
+    )
+    pts = pts_result.mappings().all()
+    return {"ok": True, "data": jsonable_encoder({**route, "points": pts})}
 @router.post("/{drone_id}/manual-dispatch")
 async def manual_dispatch(
     drone_id: int,

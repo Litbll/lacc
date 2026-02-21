@@ -53,7 +53,7 @@
             >
               <view class="card-image-wrap">
                 <image 
-                  :src="p.image_url || '/static/placeholder.png'" 
+                  :src="formatImageUrl(p.image_url)" 
                   mode="aspectFill" 
                   class="card-image" 
                   lazy-load 
@@ -113,7 +113,7 @@
 </template>
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { request } from '../../utils/request'
+import { request, formatImageUrl } from '../../utils/request'
 import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
 const cartStore = useCartStore()

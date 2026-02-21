@@ -24,6 +24,10 @@ export const dronesApi = {
     const resp = await http.get<ApiEnvelope<DroneTelemetry[]>>(`/api/v1/drones/${id}/telemetry`)
     return resp.data.data
   },
+  async activeRoute(id: number): Promise<any> {
+    const resp = await http.get<ApiEnvelope<any>>(`/api/v1/drones/${id}/active-route`)
+    return resp.data.data
+  },
   async create(payload: DroneCreate): Promise<Drone> {
     const resp = await http.post<ApiEnvelope<Drone>>('/api/v1/drones', payload)
     return resp.data.data

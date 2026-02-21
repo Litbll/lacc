@@ -131,6 +131,10 @@ export type Drone = {
   altitude_m: number | null
   speed_mps: number | null
   last_seen_at: string | null
+  temperature_c?: number
+  humidity_pct?: number
+  total_flight_distance_m?: number
+  flight_cycles?: number
   created_at: string
   updated_at: string
 }

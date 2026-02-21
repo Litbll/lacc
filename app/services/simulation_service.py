@@ -30,17 +30,25 @@ def _random_env(cold_chain_type: str) -> tuple[float, int]:
         temp = random.uniform(6.0, 12.0)
     humidity = int(random.uniform(45.0, 75.0))
     return float(f"{temp:.2f}"), humidity
-def _nearest_index(points: list[tuple[float, float]], current: tuple[float, float]) -> int:
-    if not points:
+def _find_next_waypoint_idx(points: list[tuple[float, float]], current: tuple[float, float]) -> int:
+    if len(points) < 2:
         return 0
-    min_idx = 0
-    min_dist = float("inf")
-    for idx, pt in enumerate(points):
-        dist = haversine_m(current[0], current[1], pt[0], pt[1])
-        if dist < min_dist:
-            min_dist = dist
-            min_idx = idx
-    return min_idx
+    best_idx = 0
+    min_diff = float("inf")
+    for i in range(len(points) - 1):
+        A = points[i]
+        B = points[i+1]
+        dist_AC = haversine_m(A[0], A[1], current[0], current[1])
+        dist_CB = haversine_m(current[0], current[1], B[0], B[1])
+        dist_AB = haversine_m(A[0], A[1], B[0], B[1])
+        # If current is exactly on the line segment AB, dist_AC + dist_CB == dist_AB
+        diff = abs((dist_AC + dist_CB) - dist_AB)
+        if diff < min_diff:
+            min_diff = diff
+            best_idx = i
+        if diff < 1.0:  # Optimization for points clearly on the segment
+            break
+    return best_idx + 1
 def _move_along_path(points: list[tuple[float, float]], step_m: float) -> tuple[tuple[float, float], bool]:
     if len(points) <= 1:
         return points[-1], True
@@ -108,16 +116,8 @@ async def _complete_delivery(conn: AsyncConnection, order: dict, drone_id: int) 
             updated_at=now
         )
     )
-    await conn.execute(
-        update(drones)
-        .where(drones.c.id == drone_id)
-        .values(status="idle", last_seen_at=now)
-    )
-    await conn.execute(
-        update(routes)
-        .where(routes.c.order_id == order["id"])
-        .values(status="completed", updated_at=now)
-    )
+    # The drone status is managed by the main simulator loop.
+    # The route status is also managed there.
     await order_hub.broadcast(
         str(order["id"]),
         {
@@ -132,31 +132,33 @@ async def _complete_delivery(conn: AsyncConnection, order: dict, drone_id: int) 
         {"type": "order_event", "summary": f"Order {order['order_no']} status: delivered"},
     )
 async def simulate_flights_once(conn: AsyncConnection) -> int:
-    result = await conn.execute(
-        select(
-            orders.c.id,
-            orders.c.order_no,
-            orders.c.status,
-            orders.c.drone_id,
-            orders.c.origin_delivery_point_id,
-            orders.c.cold_chain_type,
-            orders.c.ship_lat,
-            orders.c.ship_lng,
-        )
-        .where(orders.c.status.in_(["dispatched", "in_transit"]), orders.c.drone_id.is_not(None))
-        .order_by(orders.c.updated_at.asc())
+    # 查找所有正在执行任务的飞机
+    drone_result = await conn.execute(
+        select(drones).where(drones.c.status == "in_flight")
     )
-    active_orders = [dict(r) for r in result.mappings().all()]
-    if not active_orders:
+    active_drones = [dict(r) for r in drone_result.mappings().all()]
+    if not active_drones:
         return 0
+
     moved = 0
     step_seconds = max(1, int(settings.flight_simulation_interval_sec))
-    for order in active_orders:
-        drone_id = int(order["drone_id"])
-        route_result = await conn.execute(select(routes).where(routes.c.order_id == order["id"]).limit(1))
+
+    for drone in active_drones:
+        drone_id = int(drone["id"])
+        
+        # 1. 查找该飞机当前执行的最老未完成路线
+        route_result = await conn.execute(
+            select(routes).where(routes.c.drone_id == drone_id, routes.c.status != "completed")
+            .order_by(routes.c.id.asc())
+            .limit(1)
+        )
         route = route_result.mappings().first()
         if not route:
+            # 没有可飞航线了，重置为 idle
+            await conn.execute(update(drones).where(drones.c.id == drone_id).values(status="idle", battery_pct=100))
             continue
+
+        # 2. 拿到物理轨迹
         pts_result = await conn.execute(
             select(route_points.c.seq, route_points.c.lat, route_points.c.lng)
             .where(route_points.c.route_id == route["id"])
@@ -166,9 +168,20 @@ async def simulate_flights_once(conn: AsyncConnection) -> int:
         if not pts_rows:
             continue
         route_pts = [(float(p["lat"]), float(p["lng"])) for p in pts_rows]
+
+        # 3. 拿到该飞机负责的处于在途阶段的订单
+        orders_result = await conn.execute(
+            select(orders).where(
+                orders.c.drone_id == drone_id,
+                orders.c.status.in_(["dispatched", "in_transit"])
+            )
+        )
+        drone_orders = [dict(r) for r in orders_result.mappings().all()]
+
+        # 获取上次保存位置
         telemetry_result = await conn.execute(
             select(drone_telemetry)
-            .where(drone_telemetry.c.order_id == order["id"])
+            .where(drone_telemetry.c.drone_id == drone_id)
             .order_by(desc(drone_telemetry.c.recorded_at))
             .limit(1)
         )
@@ -177,25 +190,24 @@ async def simulate_flights_once(conn: AsyncConnection) -> int:
             current = (float(last_telemetry["lat"]), float(last_telemetry["lng"]))
         else:
             current = route_pts[0]
-        drone_result = await conn.execute(select(drones).where(drones.c.id == drone_id))
-        drone = drone_result.mappings().first()
-        if not drone:
-            continue
+
         speed_mps = float(drone.get("speed_mps") or settings.flight_simulation_speed_mps or 12.0)
         step_m = speed_mps * step_seconds
-        idx = _nearest_index(route_pts, current)
+        idx = _find_next_waypoint_idx(route_pts, current)
         remaining_path = [current] + route_pts[idx:]
         next_pos, reached_end = _move_along_path(remaining_path, step_m)
-        remaining_after = [next_pos] + route_pts[idx + 1 :]
-        remaining_distance_m = _remaining_distance(remaining_after)
-        eta_minutes = estimate_eta_minutes(remaining_distance_m, speed_mps)
+        
+        # 能耗计算与环境模拟
         battery_now = int(drone.get("battery_pct") or 100)
         battery_drop = max(1, int(step_m / 3000))
         battery_next = max(0, battery_now - battery_drop)
-        temp_c, humidity_pct = _random_env(str(order.get("cold_chain_type") or ""))
+        
+        cold_type = str(drone_orders[0].get("cold_chain_type") or "") if drone_orders else ""
+        temp_c, humidity_pct = _random_env(cold_type)
+
         telemetry_payload = {
             "drone_id": drone_id,
-            "order_id": order["id"],
+            "order_id": drone_orders[0]["id"] if drone_orders else route["order_id"],
             "lat": next_pos[0],
             "lng": next_pos[1],
             "altitude_m": float(drone.get("altitude_m") or settings.flight_simulation_altitude_m),
@@ -205,50 +217,72 @@ async def simulate_flights_once(conn: AsyncConnection) -> int:
             "humidity_pct": humidity_pct,
             "recorded_at": datetime.utcnow(),
         }
+
+        # 保存遥测数据并转播
         res = await conn.execute(insert(drone_telemetry).values(**telemetry_payload))
         telemetry_payload["id"] = res.lastrowid
-        await conn.execute(
-            update(drones)
-            .where(drones.c.id == drone_id)
-            .values(
-                status="in_flight",
-                lat=telemetry_payload["lat"],
-                lng=telemetry_payload["lng"],
-                altitude_m=telemetry_payload["altitude_m"],
-                speed_mps=telemetry_payload["speed_mps"],
-                battery_pct=telemetry_payload["battery_pct"],
-                last_seen_at=telemetry_payload["recorded_at"],
-            )
-        )
-        if order["status"] == "dispatched":
-            await conn.execute(
-                update(orders)
-                .where(orders.c.id == order["id"])
-                .values(status="in_transit", updated_at=datetime.utcnow())
-            )
-        await conn.execute(
-            update(orders)
-            .where(orders.c.id == order["id"])
-            .values(eta_at=datetime.utcnow() + timedelta(minutes=int(eta_minutes)))
-        )
-        alert = await check_temperature(
-            conn,
-            int(order["id"]),
-            str(order.get("cold_chain_type") or ""),
-            float(temp_c),
-        )
         telemetry_json = jsonable_encoder(telemetry_payload)
-        alert_json = jsonable_encoder(alert) if alert else None
-        await drone_hub.broadcast(
-            "fleet",
-            {"type": "telemetry", "drone_id": drone_id, "payload": telemetry_json},
-        )
-        await order_hub.broadcast(
-            str(order["id"]),
-            {"type": "tracking_update", "order_id": order["id"], "telemetry": telemetry_json, "alert": alert_json},
-        )
+        await drone_hub.broadcast("fleet", {"type": "telemetry", "drone_id": drone_id, "payload": telemetry_json})
+
+        # 5. 到达终点处理 (返航降落)
+        drone_status = "in_flight"
         if reached_end:
-            await _complete_delivery(conn, order, drone_id)
+            # 标记同一批次(同物理轨迹)的 Route 记录为完成
+            await conn.execute(
+                update(routes).where(
+                    routes.c.drone_id == drone_id, 
+                    routes.c.status != "completed",
+                    routes.c.total_distance_m == route["total_distance_m"]
+                ).values(status="completed", updated_at=datetime.utcnow())
+            )
+            battery_next = 100 # 换满电
+            
+            # 判断是否还有积压排班
+            pending = await conn.execute(select(func.count(routes.c.id)).where(routes.c.drone_id == drone_id, routes.c.status != "completed"))
+            if pending.scalar() == 0:
+                drone_status = "idle"
+
+        await conn.execute(
+            update(drones).where(drones.c.id == drone_id).values(
+                status=drone_status, lat=next_pos[0], lng=next_pos[1],
+                altitude_m=telemetry_payload["altitude_m"], speed_mps=speed_mps,
+                battery_pct=battery_next, last_seen_at=telemetry_payload["recorded_at"],
+            )
+        )
+
+        # 6. 处理在途订单的动态 ETA 与到达卸货
+        for order in drone_orders:
+            dist_to_dest = haversine_m(next_pos[0], next_pos[1], float(order["ship_lat"]), float(order["ship_lng"]))
+            if dist_to_dest < 50:
+                # 距离订单目的地小于50m，自动卸单拍照
+                await _complete_delivery(conn, order, drone_id)
+            else:
+                # 还在途
+                if order["status"] == "dispatched":
+                    await conn.execute(
+                        update(orders).where(orders.c.id == order["id"]).values(status="in_transit", updated_at=datetime.utcnow())
+                    )
+                
+                # 更新倒推 ETA
+                remaining_after_node = [next_pos] + route_pts[idx:]
+                dest_pt = (float(order["ship_lat"]), float(order["ship_lng"]))
+                dest_next_idx = _find_next_waypoint_idx(remaining_after_node, dest_pt)
+                path_to_dest = remaining_after_node[:dest_next_idx] + [dest_pt]
+                dist_to_dest_along_path = _remaining_distance(path_to_dest)
+                eta_minutes = estimate_eta_minutes(dist_to_dest_along_path, speed_mps)
+                
+                await conn.execute(
+                    update(orders).where(orders.c.id == order["id"])
+                    .values(eta_at=datetime.utcnow() + timedelta(minutes=int(eta_minutes)))
+                )
+                
+                # 模拟温湿度异常并发放给终端
+                alert = await check_temperature(conn, int(order["id"]), str(order.get("cold_chain_type") or ""), float(temp_c))
+                alert_json = jsonable_encoder(alert) if alert else None
+                await order_hub.broadcast(
+                    str(order["id"]),
+                    {"type": "tracking_update", "order_id": order["id"], "telemetry": telemetry_json, "alert": alert_json},
+                )
         moved += 1
     return moved
 async def _auto_dispatch_loop() -> None:

@@ -27,7 +27,7 @@
             </view>
           </view>
           <view class="prod-img-wrap" @tap="goProduct(item.product_id)">
-            <image :src="item.image_url || '/static/placeholder.png'" mode="aspectFill" class="prod-img" />
+            <image :src="formatImageUrl(item.image_url)" mode="aspectFill" class="prod-img" />
             <view class="stock-mask" v-if="item.stock <= 0">
               <text>售罄</text>
             </view>
@@ -96,6 +96,7 @@ import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
+import { formatImageUrl } from '../../utils/request'
 const cartStore = useCartStore()
 const userStore = useUserStore()
 const statusBarHeight = ref(44)

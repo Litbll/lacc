@@ -86,9 +86,7 @@
           </div>
         </template>
         <div class="activity-list">
-          <div v-if="recentActivities.length === 0" class="activity-empty">
-            暂无动态，等待实时活动推送……
-          </div>
+          <el-empty v-if="recentActivities.length === 0" description="暂无动态，等待实时活动推送……" :image-size="60" />
           <div v-for="(item, i) in recentActivities" :key="i" class="activity-item">
             <div class="activity-item__dot" :class="item.type"></div>
             <div class="activity-item__content">
@@ -137,7 +135,7 @@
         </template>
         <div class="heatmap-box">
           <AMapContainer :zoom="11" view-mode="2D" @map-ready="onHeatMapReady" />
-          <div v-if="orderHeatPoints.length === 0" class="heatmap-empty">暂无订单坐标数据</div>
+          <el-empty v-if="orderHeatPoints.length === 0" class="heatmap-empty" description="暂无订单坐标数据" :image-size="60" />
         </div>
       </el-card>
     </div>
@@ -281,10 +279,7 @@ const chartData = computed(() => {
     }
   })
 })
-function getStatusColor(status: string) {
-  const key = status.toLowerCase()
-  return statusMap[key]?.color || '#cbd5e1'
-}
+
 async function refreshMetrics() {
   if (disposed) return
   try {
