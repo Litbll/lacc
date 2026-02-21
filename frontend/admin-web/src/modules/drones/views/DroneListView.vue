@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { ArrowDown } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
 import { dictsApi } from '@/api/modules/dicts'
 import { dronesApi, type DroneCreate } from '@/api/modules/drones'
@@ -32,6 +33,36 @@ const form = reactive<DroneCreate>({
 })
 const canRead = computed(() => can('drone:read'))
 const canCreate = computed(() => can('drone:create'))
+const canUpdate = computed(() => can('drone:update'))
+
+async function handleAction(command: string, row: Drone) {
+  if (!canUpdate.value) return
+  
+  const actionMap: Record<string, { label: string; payload: any }> = {
+    charge: { label: '满电换电', payload: { battery_pct: 100 } },
+    maintenance: { label: '进入维修', payload: { status: 'maintenance' } },
+    enable: { label: '空闲启用', payload: { status: 'idle' } },
+    disable: { label: '离线停用', payload: { status: 'offline' } }
+  }
+  
+  const action = actionMap[command]
+  if (!action) return
+
+  try {
+    await ElMessageBox.confirm(`确定要对无人机 ${row.drone_code} 执行「${action.label}」操作吗？`, '操作确认', {
+      type: 'warning'
+    })
+    
+    await dronesApi.update(row.id, action.payload)
+    ElMessage.success(`无人机 ${row.drone_code} ${action.label} 成功`)
+    await load()
+  } catch (err) {
+    if (err !== 'cancel') {
+      ElMessage.error('操作失败')
+    }
+  }
+}
+
 function resetForm() {
   form.drone_code = ''
   form.sn_code = ''
@@ -145,9 +176,22 @@ onMounted(() => {
       </el-table-column>
       <el-table-column prop="payload_capacity_kg" label="载重量(kg)" width="140" />
       <el-table-column prop="last_seen_at" label="最后在线" min-width="180" />
-      <el-table-column label="操作" width="120" fixed="right" align="center">
+      <el-table-column label="操作" width="180" fixed="right" align="center">
         <template #default="{ row }">
           <el-button class="btn-edit" size="small" @click="openDetail(row)">详情</el-button>
+          <el-dropdown v-if="canUpdate" @command="(cmd: string) => handleAction(cmd, row)" trigger="click" style="margin-left: 8px;">
+            <el-button size="small">
+              管理 <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="charge" :disabled="row.battery_pct === 100">换电(100%)</el-dropdown-item>
+                <el-dropdown-item command="maintenance" :disabled="row.status === 'in_flight' || row.status === 'maintenance'">进入维护</el-dropdown-item>
+                <el-dropdown-item command="enable" :disabled="row.status === 'idle' || row.status === 'in_flight'">结束维护/启用</el-dropdown-item>
+                <el-dropdown-item command="disable" :disabled="row.status === 'offline' || row.status === 'in_flight'">停用</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </template>
       </el-table-column>
     </el-table>

@@ -65,6 +65,28 @@ INSERT INTO `departments` VALUES (1,'市场部',NULL,'2026-02-19 12:28:54.317850
 
 /*!40000 ALTER TABLE `departments` ENABLE KEYS */;
 
+DROP TABLE IF EXISTS `app_configs`;
+CREATE TABLE `app_configs` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `config_key` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `payload_json` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `updated_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `app_configs` (`config_key`, `payload_json`, `updated_at`) VALUES 
+('energy_config', '{"base_energy_pct_per_km":3.0,"weight_energy_factor":1.5,"hover_power_pct_per_min":0.8,"speed_energy_factor":0.005,"battery_reserve_pct":15,"battery_reserve_margin":5,"soc_reserve_pct":20.0,"delivery_duration_min":2.0,"default_cruise_speed_mps":12.0,"max_speed_mps":18.0,"min_speed_mps":5.0,"vtol_time_min":0.5,"vtol_energy_pct":1.0,"weather_energy_penalty":1.0,"weather_speed_penalty":1.0}', '2026-02-21 00:00:00');
+
+DROP TABLE IF EXISTS `app_dicts`;
+CREATE TABLE `app_dicts` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `dict_key` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `items_json` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `updated_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
 DROP TABLE IF EXISTS `admin_accounts`;
 CREATE TABLE `admin_accounts` (
   `id` int NOT NULL AUTO_INCREMENT,
@@ -1117,6 +1139,8 @@ CREATE TABLE `geofences` (
   `fence_type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'forbidden',
   `geometry_json` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `valid_from` datetime(6) DEFAULT NULL,
+  `valid_until` datetime(6) DEFAULT NULL,
   `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (`id`)

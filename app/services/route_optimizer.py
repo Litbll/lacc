@@ -378,7 +378,8 @@ class ALNS:
             weights = [t.cargo_weight_kg for t in tasks]
 
             eval_result = evaluate_multi_stop_route(
-                base=base.pos, stops=stops, cargo_weights=weights,
+                base=base.pos, stops=[t.dest for t in tasks],
+                cargo_weights=[t.cargo_weight_kg for t in tasks],
                 max_capacity_kg=drone.max_capacity_kg, battery_pct=drone.battery_pct,
                 no_fly_zones=no_fly_zones, config=config,
                 cold_chain_types=[t.cold_chain_type for t in tasks],
@@ -564,6 +565,7 @@ class ALNS:
             tasks.insert(best_pos, best_task)
             solution[best_drone_idx] = (drone, tasks)
             remaining.remove(best_task)
+            removed.remove(best_task)
 
     def _weighted_select(self, weights: List[float]) -> int:
         total = sum(weights)
@@ -658,8 +660,8 @@ class RouteOptimizer:
                 base=base.pos, stops=stops, cargo_weights=weights,
                 max_capacity_kg=drone.max_capacity_kg, battery_pct=drone.battery_pct,
                 no_fly_zones=nfzs,
-                cold_chain_type=drone_tasks[0].cold_chain_type,
-                priority=drone_tasks[0].priority,
+                cold_chain_types=[t.cold_chain_type for t in drone_tasks],
+                priorities=[t.priority for t in drone_tasks],
                 config=cfg,
             )
             waypoints = eval_result["all_waypoints"]
@@ -776,13 +778,20 @@ class DynamicRouteModifier:
         base: BaseStation,
         no_fly_zones: List[NoFlyZone],
         config: dict
-    ) -> bool:
+    ) -> Optional[Dict[str, Any]]:
         import copy
+        from app.services.advanced_route_planner import evaluate_multi_stop_route
         remaining_tasks = [t for t in current_tasks if t.order_id != modified_task.order_id]
         if not remaining_tasks:
             current_tasks.clear()
             current_tasks.append(modified_task)
-            return True
+            # Re-evaluate to return the route data
+            return evaluate_multi_stop_route(
+                base=base.pos, stops=[modified_task.dest], cargo_weights=[modified_task.cargo_weight_kg],
+                max_capacity_kg=drone.max_capacity_kg, battery_pct=drone.battery_pct,
+                no_fly_zones=no_fly_zones, config=config,
+                cold_chain_types=[modified_task.cold_chain_type], priorities=[modified_task.priority]
+            )
             
         old_cost = self.optimizer.alns._total_cost([(drone, current_tasks)], base, no_fly_zones, config)
         solution = [(drone, remaining_tasks)]
@@ -792,11 +801,17 @@ class DynamicRouteModifier:
         new_cost = self.optimizer.alns._total_cost([(drone, new_tasks)], base, no_fly_zones, config)
         
         if new_cost > old_cost + 1000.0:
-            return False
+            return None
 
         current_tasks.clear()
         current_tasks.extend(new_tasks)
-        return True
+        
+        return evaluate_multi_stop_route(
+            base=base.pos, stops=[t.dest for t in new_tasks], cargo_weights=[t.cargo_weight_kg for t in new_tasks],
+            max_capacity_kg=drone.max_capacity_kg, battery_pct=drone.battery_pct,
+            no_fly_zones=no_fly_zones, config=config,
+            cold_chain_types=[t.cold_chain_type for t in new_tasks], priorities=[t.priority for t in new_tasks]
+        )
 
     def handle_address_modification(
         self,
@@ -807,11 +822,16 @@ class DynamicRouteModifier:
         base: BaseStation,
         no_fly_zones: List[NoFlyZone],
         config: dict
-    ) -> bool:
+    ) -> Optional[Dict[str, Any]]:
 
         import copy
         from app.services.advanced_route_planner import evaluate_multi_stop_route
+        from app.utils.geo import haversine_m
         temp_task = copy.deepcopy(modified_task)
+        old_dist_estimate = haversine_m(modified_task.dest.lat, modified_task.dest.lng, new_dest.lat, new_dest.lng)
+        if old_dist_estimate > 5000: # 如果新旧地址相差超过5公里，大概率激增成本，先快速拦截
+             return None
+
         temp_task.dest = new_dest
         
         temp_tasks = []
@@ -831,22 +851,51 @@ class DynamicRouteModifier:
             cold_chain_types=[t.cold_chain_type for t in temp_tasks],
             priorities=[t.priority for t in temp_tasks],
         )
-        
-        if not eval_result["feasible"]:
-            return False
-        soc_reserve = config.get("soc_reserve_pct", 20.0)
-        remaining_battery = eval_result["feasibility"].remaining_battery_pct
-        
-        if remaining_battery < soc_reserve:
-            return False
-        old_cost = self.optimizer.alns._total_cost([(drone, current_tasks)], base, no_fly_zones, config)
-        new_cost = self.optimizer.alns._total_cost([(drone, temp_tasks)], base, no_fly_zones, config)
-        
-        if new_cost > old_cost + 1500.0:
-            return False
 
+        soc_reserve = config.get("soc_reserve_pct", 20.0)
+        remaining_battery = eval_result["feasibility"].remaining_battery_pct if eval_result["feasible"] else 0.0
+        
+        old_cost = self.optimizer.alns._total_cost([(drone, current_tasks)], base, no_fly_zones, config)
+        new_cost = self.optimizer.alns._total_cost([(drone, temp_tasks)], base, no_fly_zones, config) if eval_result["feasible"] else float('inf')
+        
+        if not eval_result["feasible"] or remaining_battery < soc_reserve or new_cost > old_cost + 1500.0:
+            # 原位替换失败，尝试局部移除+重新插入
+            remaining_tasks = [t for t in current_tasks if t.order_id != modified_task.order_id]
+            if not remaining_tasks:
+                return None  # 如果只有这一单且失败了，就真的失败了
+            
+            solution = [(drone, remaining_tasks)]
+            unassigned_pool = [temp_task]
+            self.optimizer.alns._repair_regret(solution, unassigned_pool, base, no_fly_zones, config)
+            
+            # 如果没插进去，池子里还有它
+            if unassigned_pool:
+                return None
+                
+            new_tasks = solution[0][1]
+            re_cost = self.optimizer.alns._total_cost([(drone, new_tasks)], base, no_fly_zones, config)
+            if re_cost > old_cost + 1500.0:
+                return None
+                
+            # 成功插入
+            current_tasks.clear()
+            current_tasks.extend(new_tasks)
+            modified_task.dest = new_dest
+            
+            # Need to re-evaluate the finally settled tasks to return the result
+            return evaluate_multi_stop_route(
+                base=base.pos, stops=[t.dest for t in new_tasks], cargo_weights=[t.cargo_weight_kg for t in new_tasks],
+                max_capacity_kg=drone.max_capacity_kg, battery_pct=drone.battery_pct,
+                no_fly_zones=no_fly_zones, config=config,
+                cold_chain_types=[t.cold_chain_type for t in new_tasks], priorities=[t.priority for t in new_tasks]
+            )
+
+        # 原位替换成功
+        current_tasks.clear()
+        current_tasks.extend(temp_tasks)
         modified_task.dest = new_dest
-        return True
+        return eval_result
+
 
 optimizer = RouteOptimizer()
 dynamic_modifier = DynamicRouteModifier(optimizer)

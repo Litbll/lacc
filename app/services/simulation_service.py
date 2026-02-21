@@ -226,6 +226,7 @@ async def simulate_flights_once(conn: AsyncConnection) -> int:
 
         # 5. 到达终点处理 (返航降落)
         drone_status = "in_flight"
+        sim_altitude = telemetry_payload["altitude_m"]
         if reached_end:
             # 标记同一批次(同物理轨迹)的 Route 记录为完成
             await conn.execute(
@@ -241,11 +242,12 @@ async def simulate_flights_once(conn: AsyncConnection) -> int:
             pending = await conn.execute(select(func.count(routes.c.id)).where(routes.c.drone_id == drone_id, routes.c.status != "completed"))
             if pending.scalar() == 0:
                 drone_status = "idle"
+                sim_altitude = 0.0  # 自动降落，不再盘旋
 
         await conn.execute(
             update(drones).where(drones.c.id == drone_id).values(
                 status=drone_status, lat=next_pos[0], lng=next_pos[1],
-                altitude_m=telemetry_payload["altitude_m"], speed_mps=speed_mps,
+                altitude_m=sim_altitude, speed_mps=speed_mps if drone_status != "idle" else 0.0,
                 battery_pct=battery_next, last_seen_at=telemetry_payload["recorded_at"],
             )
         )

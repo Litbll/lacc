@@ -46,8 +46,7 @@ async function loadDrones() {
       }
       isFirstLoad = false
     }
-    
-    // Fetch active routes for drones waiting or flying
+
     for (const d of data) {
       if (['dispatched', 'in_flight', 'in_transit'].includes(d.status)) {
         loadActiveRoute(d.id)
@@ -77,7 +76,6 @@ function connectDroneWebSocket() {
         const droneId = msg.drone_id
         const telemetry = msg.payload
         
-        // Update local drone state
         const idx = drones.value.findIndex(d => d.id === droneId)
         if (idx !== -1) {
           drones.value[idx]!.lat = telemetry.lat
@@ -90,16 +88,12 @@ function connectDroneWebSocket() {
           drones.value[idx]!.status = 'in_flight' 
         }
         
-        // Smoothly update marker position
         if (markers.value[droneId]) {
           markers.value[droneId].setPosition([telemetry.lng, telemetry.lat])
         }
         
-        // FPV Tracking Camera Lock
         if (isFpvMode.value && activeDroneId.value === droneId && mapInstance) {
            mapInstance.setCenter([telemetry.lng, telemetry.lat]);
-           // Optionally adjust rotation/heading based on drone direction, 
-           // here we just lock the center for an FPV anchor feel.
         }
         
       } else if (msg.type === 'route_update') {
@@ -194,7 +188,6 @@ function updateMapElements() {
       })
       marker.on('click', () => {
         activeDroneId.value = drone.id
-        // Focus camera on clicking marker
         mapInstance.setZoomAndCenter(16, pos, false, 1000)
       })
       markers.value[drone.id] = marker
@@ -213,13 +206,14 @@ function drawRouteLine(id: number) {
     routeLines.value[id] = new AMapLib.Polyline({
       path: activeRoutes.value[id],
       strokeColor: getRouteColor(id),
-      strokeWeight: 8, // Thicker to highlight in 3D
-      isOutline: true,
-      outlineColor: 'rgba(255,255,255,0.6)',
+      strokeOpacity: 0.6,
+      strokeWeight: 4,
+      strokeStyle: 'dashed',
+      lineDash: [12, 8], 
       lineJoin: 'round',
+      lineCap: 'round',
+      showDir: false,
       map: mapInstance,
-      showDir: true,
-      dirImg: 'https://a.amap.com/jsapi_demos/static/images/mass_clear.png',
     })
   } else {
     routeLines.value[id].setPath(activeRoutes.value[id])

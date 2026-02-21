@@ -32,7 +32,7 @@ from app.services.route_optimizer import BaseStation, BatchPlanResult, DroneUnit
 
 from app.utils.geo import haversine_m
 NO_PREPAY_METHODS = {"cod", "cash", "offline"}
-MIN_BATTERY_DISPATCH = 20
+MIN_BATTERY_DISPATCH = 30
 async def load_order(conn: AsyncConnection, order_id: int) -> dict:
     result = await conn.execute(select(orders).where(orders.c.id == order_id).with_for_update())
     order = result.mappings().first()
@@ -180,7 +180,7 @@ async def auto_dispatch_ready_orders(conn: AsyncConnection, *, limit: int = 10) 
         return 0
 
 
-MIN_BATTERY_DISPATCH = 20
+MIN_BATTERY_DISPATCH = 30
 
 
 async def dispatch_batch_orders(
@@ -334,6 +334,23 @@ async def dispatch_batch_orders(
     ).mappings().all()
     no_fly_zones = parse_no_fly_zones([dict(r) for r in nfz_rows])
 
+    # ---- 4.5 查询动态配置参数 ----
+    from app.db.tables import app_configs
+    config_row = (await conn.execute(select(app_configs.c.payload_json).where(app_configs.c.config_key == "energy_config").limit(1))).scalar()
+    
+    import json
+    energy_config = None
+    if config_row:
+        try:
+            energy_config = json.loads(config_row)
+        except Exception:
+            pass
+
+    from app.services.advanced_route_planner import ENERGY_CONFIG
+    merged_config = ENERGY_CONFIG.copy()
+    if energy_config:
+        merged_config.update(energy_config)
+
     # ---- 5. 调用优化器 ----
     opt = RouteOptimizer(optimization_mode=optimization_mode)
     result: BatchPlanResult = opt.optimize_batch(
@@ -341,6 +358,7 @@ async def dispatch_batch_orders(
         drones=drone_units,
         base=base_station,
         no_fly_zones=no_fly_zones,
+        config=merged_config,
     )
 
     # ---- 6. 写入数据库 ----

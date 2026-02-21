@@ -575,6 +575,8 @@ geofences = Table(
     Column("fence_type", String(32), nullable=False, default="forbidden"),  
     Column("geometry_json", Text, nullable=False),  
     Column("is_active", Boolean, nullable=False, default=True),
+    Column("valid_from", DateTime, nullable=True),
+    Column("valid_until", DateTime, nullable=True),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )

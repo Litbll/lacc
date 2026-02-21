@@ -105,6 +105,21 @@ async def add_telemetry(
     if drone_update.get("total_flight_distance_m", 0) > 500000.0 or drone.get("flight_cycles", 0) > 1000:
         drone_update["status"] = "maintenance"
         
+    # 30% 低电量预警与禁飞锁定
+    if payload.battery_pct < 30:
+        if drone_update.get("status", drone.get("status")) == "idle":
+            drone_update["status"] = "charging"  # 强制切为充电状态，防止被调度
+        # 发送全局系统级警告
+        await drone_hub.broadcast(
+            "fleet", 
+            {
+                "type": "battery_warning", 
+                "drone_id": drone_id, 
+                "battery_pct": payload.battery_pct, 
+                "message": f"无人机 {drone.get('drone_code', drone_id)} 电量低于30% ({payload.battery_pct}%)，已触发安全预警与调度隔离"
+            }
+        )
+
     await conn.execute(update(drones).where(drones.c.id == drone_id).values(**drone_update))
     await drone_hub.broadcast(
         "fleet",
@@ -156,7 +171,7 @@ async def get_active_route(
     # Find the most recent active route for this drone
     result = await conn.execute(
         select(routes)
-        .where(routes.c.drone_id == drone_id, routes.c.status.in_(["created", "dispatched", "in_transit"]))
+        .where(routes.c.drone_id == drone_id, routes.c.status.in_(["planned", "replanned", "dispatched", "in_transit", "returning"]))
         .order_by(desc(routes.c.created_at))
     )
     route = result.mappings().first()

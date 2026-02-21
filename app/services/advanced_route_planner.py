@@ -1,22 +1,3 @@
-"""
-advanced_route_planner.py  —— 无人机配送核心基础算法层
-=======================================================
-职责:
-  1. 能耗百分比模型 (Energy Model)
-  2. 电量可行性校验 (Battery Feasibility Check)
-  3. 禁飞区检测与绕飞 (No-Fly Zone Detection & Avoidance)
-  4. 单段 / 多段航线参数计算
-
-所有距离单位: 米 (m)
-所有电量单位: 百分比 (%)
-所有速度单位: 米/秒 (m/s)
-所有时间单位: 分钟 (min)
-
-设计原则:
-  - 纯计算模块, 不依赖数据库, 不依赖 FastAPI
-  - 所有函数接收明确参数, 返回明确结果
-  - 供 route_optimizer / dynamic_replanner / route_service 调用
-"""
 
 from __future__ import annotations
 
@@ -70,6 +51,17 @@ class NoFlyZone:
     polygon: List[Point]           # 多边形顶点 (按顺序)
     fence_type: str = "forbidden"  # forbidden / restricted
     is_active: bool = True
+    valid_from: Optional[float] = None  # 生效起始时间戳 (秒)
+    valid_until: Optional[float] = None # 生效结束时间戳 (秒)
+
+    def is_currently_active(self, current_timestamp: float) -> bool:
+        if not self.is_active:
+            return False
+        if self.valid_from is not None and current_timestamp < self.valid_from:
+            return False
+        if self.valid_until is not None and current_timestamp > self.valid_until:
+            return False
+        return True
 
 
 @dataclass
@@ -179,11 +171,7 @@ def recommend_speed(
     battery_pct: int = 100,
     config: dict | None = None,
 ) -> float:
-    """
-    根据载重、冷链、优先级和电量推荐飞行速度
 
-    返回: 推荐速度 (m/s)
-    """
     cfg = config or ENERGY_CONFIG
     base_speed = cfg["default_cruise_speed_mps"]
     min_speed = cfg["min_speed_mps"]
@@ -323,15 +311,19 @@ def check_no_fly_zones(
     start: Point,
     end: Point,
     no_fly_zones: List[NoFlyZone],
+    current_timestamp: float | None = None,
 ) -> List[NoFlyZone]:
     """
     检查航段是否穿越禁飞区
 
     返回: 被穿越的禁飞区列表 (空列表 = 无冲突)
     """
+    import time
+    ts = current_timestamp if current_timestamp is not None else time.time()
+
     conflicts = []
     for nfz in no_fly_zones:
-        if not nfz.is_active:
+        if not nfz.is_currently_active(ts):
             continue
         if nfz.fence_type != "forbidden":
             continue
@@ -462,11 +454,21 @@ def parse_no_fly_zones(geofence_rows: List[dict]) -> List[NoFlyZone]:
                 elif isinstance(pt, (list, tuple)) and len(pt) >= 2:
                     polygon.append(Point(lat=float(pt[0]), lng=float(pt[1])))
             if len(polygon) >= 3:
+                # Handle time boundaries if present
+                valid_from = None
+                valid_until = None
+                if "valid_from" in row and row["valid_from"]:
+                    valid_from = row["valid_from"].timestamp() if hasattr(row["valid_from"], "timestamp") else float(row["valid_from"])
+                if "valid_until" in row and row["valid_until"]:
+                    valid_until = row["valid_until"].timestamp() if hasattr(row["valid_until"], "timestamp") else float(row["valid_until"])
+
                 zones.append(NoFlyZone(
                     zone_id=row.get("id", 0),
                     polygon=polygon,
                     fence_type=row.get("fence_type", "forbidden"),
                     is_active=True,
+                    valid_from=valid_from,
+                    valid_until=valid_until,
                 ))
         except (json.JSONDecodeError, KeyError, TypeError, ValueError):
             continue
@@ -587,20 +589,20 @@ def check_route_feasibility(
     # 计算投递操作的总耗电
     delivery_energy = calculate_delivery_energy_pct(num_deliveries, cfg)
 
-    # 逐段检查
+    base = return_segment.end
     cumulative_energy = 0.0
-    return_energy = return_segment.energy_pct  # 最后回程的能耗
+    return_energy = return_segment.energy_pct
 
     for idx, seg in enumerate(segments):
         cumulative_energy += seg.energy_pct
         # 每次投递后加上投递耗电
         cumulative_energy += calculate_delivery_energy_pct(1, cfg)
 
-        # 从当前配送点直飞回基站的能耗
-        # 注意: 如果不是最后一段, 返航能耗用当前位置到基站的距离估算
-        # 这里简化: 用最后回程段的能耗作为上界 (实际可以逐段计算到基站距离)
-        # 对于中间点, 返航能耗可能更小, 所以这是保守估计
-        remaining_for_return = return_energy
+        # 逐点真实校验：从当前配送点直飞回基站的能耗 ( e(node->base) )
+        # 这里使用空载计算直接飞返基站的能量来做最底线安全预估
+        dist_to_base = points_distance(seg.end, base)
+        ret_speed = recommend_speed(0.0, 0.0, None, None, current_battery_pct, cfg)
+        remaining_for_return = calculate_energy_pct(dist_to_base, 0.0, 0.0, ret_speed, cfg)
 
         total_needed = cumulative_energy + remaining_for_return + total_reserve
         if total_needed > current_battery_pct:
