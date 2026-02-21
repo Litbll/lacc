@@ -35,7 +35,7 @@ class OrderTask:
     dest: Point                     # 配送目的地
     cargo_weight_kg: float          # 货物重量
     cold_chain_type: str = "standard"
-    priority: str = "normal"        # urgent / normal / low
+    priority: str = "normal"
     time_window_start: Optional[datetime] = None
     time_window_end: Optional[datetime] = None
 
@@ -78,8 +78,8 @@ class RoutePlan:
     eta_minutes: int
     battery_after_return_pct: float
     feasible: bool
-    takeoff_time: datetime = field(default_factory=datetime.utcnow) # 预计起飞时间
-    trajectory: List[TrajectoryPoint] = field(default_factory=list) # 4D 时空预测轨迹
+    takeoff_time: datetime = field(default_factory=datetime.utcnow)
+    trajectory: List[TrajectoryPoint] = field(default_factory=list)
     warnings: List[str] = field(default_factory=list)
 
 @dataclass
@@ -171,13 +171,13 @@ class GMM_EM_Clusterer:
             centers.append(centers[0])
             
         weights = [1.0 / n_clusters] * n_clusters
-        # 全面实现：使用二维多元高斯分布的 2x2 协方差矩阵 (针对 lat, lng)
+        # 二维多元高斯分布的 2x2 协方差矩阵
         covariances = [[[1e-4, 0.0], [0.0, 1e-4]] for _ in range(n_clusters)]
         assignments = []
         
-        # 2. EM 迭代
+        # EM 迭代
         for _ in range(self.max_iters):
-            # E-step: 计算每个订单属于每个簇的概率
+            # 计算每个订单属于每个簇的概率
             probs = []
             for i in range(n_tasks):
                 row_probs = []
@@ -186,7 +186,7 @@ class GMM_EM_Clusterer:
                     mu = centers[k]
                     cov = covariances[k]
                     
-                    # 完整的二维多元高斯密度计算
+                    # 二维多元高斯密度计算
                     det = cov[0][0]*cov[1][1] - cov[0][1]*cov[1][0]
                     if det < 1e-12: # 防止奇异矩阵
                         cov[0][0] += 1e-6
@@ -213,8 +213,7 @@ class GMM_EM_Clusterer:
                 else:
                     row_probs = [p / row_sum for p in row_probs]
                 probs.append(row_probs)
-            
-            # M-step: 更新参数
+
             new_centers = []
             new_covariances = []
             new_weights = []
@@ -234,8 +233,7 @@ class GMM_EM_Clusterer:
                 cov_00 = sum(probs[i][k] * (coords[i][0] - c_lat)**2 for i in range(n_tasks)) / N_k
                 cov_11 = sum(probs[i][k] * (coords[i][1] - c_lng)**2 for i in range(n_tasks)) / N_k
                 cov_01 = sum(probs[i][k] * (coords[i][0] - c_lat) * (coords[i][1] - c_lng) for i in range(n_tasks)) / N_k
-                
-                # 加上微小噪声保障数值稳定
+
                 new_covariances.append([[cov_00 + 1e-6, cov_01], [cov_01, cov_11 + 1e-6]])
                 new_weights.append(N_k / n_tasks)
                 
@@ -246,8 +244,7 @@ class GMM_EM_Clusterer:
             assignments = probs
             if shift < self.tol:
                 break
-                
-        # 3. 基于产能约束分配 (解决打单分批问题)
+
         clusters: List[List[OrderTask]] = [[] for _ in range(n_clusters)]
         drone_loads = [0.0] * n_clusters
         
@@ -268,8 +265,7 @@ class GMM_EM_Clusterer:
                 best_k = task_probs[0][0]
                 clusters[best_k].append(task)
                 drone_loads[best_k] += task.cargo_weight_kg
-                
-        # 4. 初始局部 TSP (最近邻连线)
+
         result = []
         for k in range(n_clusters):
             if not clusters[k]:
@@ -707,7 +703,7 @@ class RouteOptimizer:
             
             delay_minutes = 0.0
             max_delay_attempts = 15
-            delay_step = 1.0 # 每次延迟 1 分钟检测
+            delay_step = 1.0
             
             while collides and max_delay_attempts > 0:
                 delay_minutes += delay_step
@@ -724,7 +720,6 @@ class RouteOptimizer:
                     break
                     
             if collides:
-                # 极端情况下无法让行，强制取消航线移入未分配池
                 route_warnings.append(f"UTM 严重拥堵: 无法协商错开防碰撞时间窗，该班次强制取消。")
                 unassigned.extend([t.order_id for t in drone_tasks])
                 warnings.append(f"无人机 {drone.drone_id} 的路线由于UTM空域冲突被取消")
