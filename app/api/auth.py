@@ -67,12 +67,14 @@ async def login(payload: AdminLoginRequest, conn: AsyncConnection = Depends(get_
         .values(last_login_at=datetime.utcnow())
     )
     result = await conn.execute(select(admin_accounts).where(admin_accounts.c.id == admin["id"]))
-    admin = result.mappings().first()
-    token = create_access_token(subject=str(admin["id"]))
+    admin_refetched = result.mappings().first()
+    if not admin_refetched:
+        raise HTTPException(status_code=401, detail="证明凭据无效")
+    token = create_access_token(subject=str(admin_refetched["id"]))
     return {
         "access_token": token,
         "token_type": "bearer",
-        "account": jsonable_encoder(await public_admin(admin, conn)),
+        "account": jsonable_encoder(await public_admin(dict(admin_refetched), conn)),
     }
 @router.post("/user/register")
 async def register_user(payload: UserRegisterRequest, conn: AsyncConnection = Depends(get_db)) -> dict:
@@ -94,8 +96,10 @@ async def register_user(payload: UserRegisterRequest, conn: AsyncConnection = De
     user_id = res.lastrowid
     result = await conn.execute(select(users).where(users.c.id == user_id))
     user = result.mappings().first()
+    if not user:
+        raise HTTPException(status_code=500, detail="注册失败或未找到新用户")
     token = create_access_token(subject=str(user_id), extra={"typ": "user"})
-    return {"ok": True, "data": {"token": token, "user": jsonable_encoder(public_user(user))}}
+    return {"ok": True, "data": {"token": token, "user": jsonable_encoder(public_user(dict(user)))}}
 @router.post("/user/login")
 async def login_user(payload: UserLoginRequest, conn: AsyncConnection = Depends(get_db)) -> dict:
     result = await conn.execute(select(users).where(users.c.phone == payload.phone))
@@ -110,12 +114,14 @@ async def login_user(payload: UserLoginRequest, conn: AsyncConnection = Depends(
         update(users).where(users.c.id == user["id"]).values(updated_at=datetime.utcnow())
     )
     result = await conn.execute(select(users).where(users.c.id == user["id"]))
-    user = result.mappings().first()
-    token = create_access_token(subject=str(user["id"]), extra={"typ": "user"})
-    return {"ok": True, "data": {"token": token, "user": jsonable_encoder(public_user(user))}}
+    user_refetched = result.mappings().first()
+    if not user_refetched:
+        raise HTTPException(status_code=401, detail="手机号或密码错误")
+    token = create_access_token(subject=str(user_refetched["id"]), extra={"typ": "user"})
+    return {"ok": True, "data": {"token": token, "user": jsonable_encoder(public_user(dict(user_refetched)))}}
 @router.get("/me")
 async def me(admin: dict = Depends(get_current_admin), conn: AsyncConnection = Depends(get_db)) -> dict:
-    return {"ok": True, "data": jsonable_encoder(await public_admin(admin, conn))}
+    return {"ok": True, "data": jsonable_encoder(await public_admin(dict(admin), conn))}
 @router.get("/user/me")
 async def me_user(user: dict = Depends(get_current_user)) -> dict:
-    return {"ok": True, "data": jsonable_encoder(public_user(user))}
+    return {"ok": True, "data": jsonable_encoder(public_user(dict(user)))}

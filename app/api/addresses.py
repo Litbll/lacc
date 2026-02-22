@@ -3,7 +3,7 @@ from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
 from sqlalchemy import insert, select, update, delete
 from sqlalchemy.ext.asyncio import AsyncConnection
-from typing import List, Optional
+from typing import Any, List, Optional
 from datetime import datetime
 from app.core.security import get_current_user
 from app.db.session import get_db
@@ -96,6 +96,8 @@ async def create_address(
         select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"]))
     )
     row = result.mappings().first()
+    if not row:
+         raise HTTPException(status_code=500, detail="地址创建成功但在读取时失败")
     return {"ok": True, "data": jsonable_encoder(dict(row))}
 @router.put("/{address_id}", response_model=dict)
 async def update_address(
@@ -116,7 +118,7 @@ async def update_address(
             .where(addresses.c.user_id == int(user["id"]), addresses.c.is_default == "Y")
             .values(is_default="N")
         )
-    update_data = {}
+    update_data: dict[str, Any] = {}
     if payload.name is not None:
         update_data["name"] = payload.name
     if payload.phone is not None:
@@ -146,6 +148,8 @@ async def update_address(
         select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"]))
     )
     row = result.mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="地址更新成功数据重新读取失败")
     return {"ok": True, "data": jsonable_encoder(dict(row))}
 @router.delete("/{address_id}", response_model=dict)
 async def delete_address(
@@ -185,4 +189,6 @@ async def set_default_address(
         select(addresses).where(addresses.c.id == address_id, addresses.c.user_id == int(user["id"]))
     )
     row = result.mappings().first()
+    if not row:
+         raise HTTPException(status_code=404, detail="设为默认地址成功但在读取时找不到了")
     return {"ok": True, "data": jsonable_encoder(dict(row))}

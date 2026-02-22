@@ -133,7 +133,6 @@ async def create_multi_route(
     plan_id = plan["plan_id"]
     
     for r_data in plan["routes"]:
-        # r_data 包含 drone_id, order_ids, points, total_distance_m, eta_minutes
         primary_order_id = r_data["order_ids"][0]
         
         # 插入 routes 表
@@ -178,3 +177,58 @@ async def create_multi_route(
         created_routes.append({"route_id": route_id, "drone_id": r_data["drone_id"], "order_ids": r_data["order_ids"]})
         
     return created_routes
+
+async def create_batch_route(
+    conn: AsyncConnection,
+    order_ids: list[int],
+    drone_id: int,
+    start_lat: float,
+    start_lng: float,
+    stops: list[dict]
+) -> dict:
+    """被调度系统调用，用于为一车多单场景创建路径"""
+    total_dist = 0.0
+    curr_lat, curr_lng = start_lat, start_lng
+    for pt in stops:
+        total_dist += haversine_m(curr_lat, curr_lng, pt["lat"], pt["lng"])
+        curr_lat, curr_lng = pt["lat"], pt["lng"]
+        
+    eta_min = estimate_eta_minutes(total_dist, 12.0)
+    now = datetime.utcnow()
+    eta_at = now + timedelta(minutes=eta_min)
+    
+    primary_order_id = order_ids[0] if order_ids else 0
+    
+    route_payload = {
+        "order_id": primary_order_id,
+        "drone_id": drone_id,
+        "status": "planned",
+        "total_distance_m": total_dist,
+        "eta_minutes": eta_min,
+        "eta_at": eta_at,
+        "updated_at": now,
+        "created_at": now,
+    }
+    result = await conn.execute(insert(routes).values(**route_payload))
+    route_id = result.lastrowid
+    
+    if order_ids:
+        await conn.execute(insert(route_orders), [{"route_id": route_id, "order_id": oid, "seq": idx} for idx, oid in enumerate(order_ids)])
+    
+    curr_lat, curr_lng = start_lat, start_lng
+    all_points = []
+    for pt in stops:
+        dist = haversine_m(curr_lat, curr_lng, pt["lat"], pt["lng"])
+        steps = max(3, int(dist / 800.0))
+        pts = interpolate_points(curr_lat, curr_lng, pt["lat"], pt["lng"], steps)
+        all_points.extend(pts)
+        curr_lat, curr_lng = pt["lat"], pt["lng"]
+        
+    pts_payload = [
+        {"route_id": route_id, "seq": idx + 1, "lat": pt[0], "lng": pt[1]} for idx, pt in enumerate(all_points)
+    ]
+    if pts_payload:
+        await conn.execute(insert(route_points).values(pts_payload))
+    return {"id": route_id, **route_payload, "points": pts_payload}
+        
+

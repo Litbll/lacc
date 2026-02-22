@@ -115,7 +115,7 @@ class SpatioTemporalCollisionChecker:
         return False, -1
 
     def build_trajectory(self, base: Point, segments: list, takeoff_time: datetime, waypoints: List[Tuple[float, float, float]]) -> List[TrajectoryPoint]:
-        traj = []
+        traj: List[TrajectoryPoint] = []
         if not waypoints:
             return traj
             
@@ -266,7 +266,7 @@ class GMM_EM_Clusterer:
                 clusters[best_k].append(task)
                 drone_loads[best_k] += task.cargo_weight_kg
 
-        result = []
+        result: List[Tuple[DroneUnit, List[OrderTask]]] = []
         for k in range(n_clusters):
             if not clusters[k]:
                 result.append((drones[k], []))
@@ -785,7 +785,6 @@ class DynamicRouteModifier:
         if not remaining_tasks:
             current_tasks.clear()
             current_tasks.append(modified_task)
-            # Re-evaluate to return the route data
             return evaluate_multi_stop_route(
                 base=base.pos, stops=[modified_task.dest], cargo_weights=[modified_task.cargo_weight_kg],
                 max_capacity_kg=drone.max_capacity_kg, battery_pct=drone.battery_pct,
@@ -852,7 +851,7 @@ class DynamicRouteModifier:
             priorities=[t.priority for t in temp_tasks],
         )
 
-        soc_reserve = config.get("soc_reserve_pct", 20.0)
+        soc_reserve = config.get("soc_reserve_pct", ENERGY_CONFIG.get("soc_reserve_pct", 20.0))
         remaining_battery = eval_result["feasibility"].remaining_battery_pct if eval_result["feasible"] else 0.0
         
         old_cost = self.optimizer.alns._total_cost([(drone, current_tasks)], base, no_fly_zones, config)

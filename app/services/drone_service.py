@@ -20,7 +20,8 @@ async def assign_drone(conn: AsyncConnection) -> dict | None:
         .values(status="assigned", last_seen_at=datetime.utcnow())
     )
     result = await conn.execute(select(drones).where(drones.c.id == drone["id"]))
-    return result.mappings().first()
+    row = result.mappings().first()
+    return dict(row) if row else None
 async def assign_drone_for_order(
     conn: AsyncConnection,
     *,
@@ -55,7 +56,8 @@ async def assign_drone_for_order(
         .values(status="assigned", last_seen_at=datetime.utcnow())
     )
     result = await conn.execute(select(drones).where(drones.c.id == selected["id"]))
-    return result.mappings().first()
+    row = result.mappings().first()
+    return dict(row) if row else None
 async def update_drone_status(conn: AsyncConnection, drone_id: int, status: str) -> dict:
     await conn.execute(
         update(drones)
@@ -63,7 +65,8 @@ async def update_drone_status(conn: AsyncConnection, drone_id: int, status: str)
         .values(status=status, last_seen_at=datetime.utcnow())
     )
     result = await conn.execute(select(drones).where(drones.c.id == drone_id))
-    return result.mappings().first()
+    row = result.mappings().first()
+    return dict(row) if row else {}
 async def create_telemetry(
     conn: AsyncConnection,
     drone_id: int,

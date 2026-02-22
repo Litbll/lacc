@@ -43,14 +43,14 @@ async def get_slots(conn: AsyncConnection, date_value: datetime) -> list[dict]:
     )
     slots = result.mappings().all()
     if slots:
-        return slots
+        return [dict(s) for s in slots]
     await _ensure_default_slots(conn, date_value)
     result = await conn.execute(
         select(appointment_slots)
         .where(appointment_slots.c.slot_date == date_value.date())
         .order_by(appointment_slots.c.start_time.asc())
     )
-    return result.mappings().all()
+    return [dict(s) for s in result.mappings().all()]
 async def reserve_slot(conn: AsyncConnection, slot_id: int) -> dict:
     result = await conn.execute(
         select(appointment_slots).where(appointment_slots.c.id == slot_id).with_for_update()
@@ -66,4 +66,5 @@ async def reserve_slot(conn: AsyncConnection, slot_id: int) -> dict:
         .values(remaining=slot["remaining"] - 1)
     )
     result = await conn.execute(select(appointment_slots).where(appointment_slots.c.id == slot_id))
-    return result.mappings().first()
+    row = result.mappings().first()
+    return dict(row) if row else {}

@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import cast, Any
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import desc, insert, select, update
@@ -102,7 +103,11 @@ async def add_telemetry(
         drone_update["status"] = "in_flight"
     
     # Asset Health prediction flag
-    if drone_update.get("total_flight_distance_m", 0) > 500000.0 or drone.get("flight_cycles", 0) > 1000:
+    temp_dist = drone_update.get("total_flight_distance_m") or drone.get("total_flight_distance_m")
+    total_dist: float = float(cast(Any, temp_dist)) if temp_dist is not None else 0.0
+    temp_cycles = drone.get("flight_cycles")
+    cycles: int = int(cast(Any, temp_cycles)) if temp_cycles is not None else 0
+    if total_dist > 500000.0 or cycles > 1000:
         drone_update["status"] = "maintenance"
         
     # 30% 低电量预警与禁飞锁定

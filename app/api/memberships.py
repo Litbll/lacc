@@ -90,9 +90,9 @@ async def get_membership_data(conn: AsyncConnection, user_id: int) -> dict | Non
             )
             inserted_id = res.lastrowid
             if not inserted_id:
-                inserted_id = (
+                inserted_id = int((
                     await conn.execute(select(memberships.c.id).where(memberships.c.user_id == user_id))
-                ).scalar()
+                ).scalar() or 0)
             membership_record = {
                 "id": inserted_id,
                 "user_id": user_id,

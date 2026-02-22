@@ -97,7 +97,7 @@ async def load_order(conn: AsyncConnection, order_id: int) -> dict:
     order = result.mappings().first()
     if not order:
         raise HTTPException(status_code=404, detail="订单不存在")
-    return order
+    return dict(order)
 async def ensure_order_paid(conn: AsyncConnection, order: dict) -> None:
     if order["payment_method"] in NO_PREPAY_METHODS:
         return
@@ -470,7 +470,7 @@ async def get_tracking(order_id: int, conn: AsyncConnection = Depends(get_db)) -
             .where(route_points.c.route_id == route["id"])
             .order_by(route_points.c.seq)
         )
-        pts = pts_result.mappings().all()
+        pts = [dict(r) for r in pts_result.mappings().all()]
     alerts_result = await conn.execute(
         select(cold_chain_alerts.c.id, cold_chain_alerts.c.message, cold_chain_alerts.c.temperature_c, cold_chain_alerts.c.min_temp, cold_chain_alerts.c.max_temp, cold_chain_alerts.c.created_at, cold_chain_alerts.c.resolved_at)
         .where(cold_chain_alerts.c.order_id == order_id)

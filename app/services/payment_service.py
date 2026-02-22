@@ -7,7 +7,8 @@ def _now() -> datetime:
     return datetime.utcnow()
 async def get_payment_by_order(conn: AsyncConnection, order_id: int) -> dict | None:
     result = await conn.execute(select(payments).where(payments.c.order_id == order_id).limit(1))
-    return result.mappings().first()
+    row = result.mappings().first()
+    return dict(row) if row else None
 async def create_payment(
     conn: AsyncConnection,
     *,
@@ -23,9 +24,9 @@ async def create_payment(
         existing = result.mappings().first()
         if existing:
             return dict(existing)
-    existing = await get_payment_by_order(conn, order_id)
-    if existing:
-        return dict(existing)
+    existing_payment = await get_payment_by_order(conn, order_id)
+    if existing_payment:
+        return existing_payment
     payload = {
         "order_id": order_id,
         "amount": float(amount),
@@ -57,6 +58,8 @@ async def confirm_payment(conn: AsyncConnection, payment_id: int) -> dict:
         )
         result = await conn.execute(select(payments).where(payments.c.id == payment_id).limit(1))
         payment = result.mappings().first()
+        if not payment:
+             raise ValueError("payment_not_found")
     return dict(payment)
 async def refund_payment(conn: AsyncConnection, payment_id: int) -> dict:
     result = await conn.execute(select(payments).where(payments.c.id == payment_id).limit(1))
@@ -71,4 +74,6 @@ async def refund_payment(conn: AsyncConnection, payment_id: int) -> dict:
         )
         result = await conn.execute(select(payments).where(payments.c.id == payment_id).limit(1))
         payment = result.mappings().first()
+        if not payment:
+             raise ValueError("payment_not_found")
     return dict(payment)

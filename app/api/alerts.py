@@ -35,7 +35,7 @@ async def list_alerts(
         query = query.where(cold_chain_alerts.c.resolved_at.is_(None))
     result = await conn.execute(query.order_by(desc(cold_chain_alerts.c.created_at)).offset(offset).limit(limit))
     items = result.mappings().all()
-    return {"ok": True, "data": jsonable_encoder([alert_to_dict(a) for a in items])}
+    return {"ok": True, "data": jsonable_encoder([alert_to_dict(dict(a)) for a in items])}
 @router.post("/{alert_id}/ack")
 async def acknowledge(
     alert_id: int,
@@ -55,4 +55,6 @@ async def acknowledge(
         )
         result = await conn.execute(select(cold_chain_alerts).where(cold_chain_alerts.c.id == alert_id))
         alert = result.mappings().first()
-    return {"ok": True, "data": jsonable_encoder(alert_to_dict(alert))}
+        if not alert:
+            raise HTTPException(status_code=404, detail="无法读取已确认的告警记录")
+    return {"ok": True, "data": jsonable_encoder(alert_to_dict(dict(alert)))}

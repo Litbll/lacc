@@ -2,7 +2,7 @@ from __future__ import annotations
 import asyncio
 import random
 from datetime import datetime, timedelta
-from sqlalchemy import desc, insert, select, update
+from sqlalchemy import desc, insert, select, update, func
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy.ext.asyncio import AsyncConnection
 from app.core.config import settings

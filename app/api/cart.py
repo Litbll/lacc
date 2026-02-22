@@ -16,11 +16,14 @@ async def get_or_create_cart(conn: AsyncConnection, user_id: int) -> dict:
     result = await conn.execute(select(carts).where(carts.c.user_id == user_id).limit(1))
     cart = result.mappings().first()
     if cart:
-        return cart
+        return dict(cart)
     res = await conn.execute(insert(carts).values(user_id=user_id))
     cart_id = res.lastrowid
     result = await conn.execute(select(carts).where(carts.c.id == cart_id))
-    return result.mappings().first()
+    new_cart = result.mappings().first()
+    if not new_cart:
+        raise HTTPException(status_code=500, detail="购物车创建失败")
+    return dict(new_cart)
 @router.post("/add")
 async def add_to_cart(
     payload: CartAddRequest,

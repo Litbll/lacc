@@ -100,7 +100,7 @@ def _create_jobs_from_cluster(orders_list: list[dict]) -> list[DispatchJob]:
     jobs = []
     orders_list.sort(key=lambda x: x["ship_lat"])
     ASSUMED_CAPACITY_KG = 5.0
-    current_batch = []
+    current_batch: list[dict] = []
     current_weight = 0.0
     for order in orders_list:
         if (len(current_batch) < MAX_ORDERS_PER_BATCH and 

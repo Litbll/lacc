@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Any
 from dataclasses import dataclass
 from datetime import datetime
 from sqlalchemy import and_, select, update
@@ -26,7 +27,7 @@ async def upsert_inventory_row(
     if reserved is not None:
         values["reserved"] = reserved
     stmt = mysql_insert(delivery_point_inventory).values(**values)
-    update_values = {}
+    update_values: dict[str, Any] = {}
     if on_hand is not None:
         update_values["on_hand"] = stmt.inserted.on_hand
     if reserved is not None:
@@ -70,15 +71,19 @@ async def apply_inventory_delta(
             .with_for_update()
         )
         row = result.mappings().first()
-    new_on_hand = int(row["on_hand"]) + int(delta.on_hand_delta)
-    new_reserved = int(row["reserved"]) + int(delta.reserved_delta)
+        if not row:
+             raise ValueError("Inventory constraint initialization failed")
+             
+    row_dict = dict(row)
+    new_on_hand = int(row_dict["on_hand"]) + int(delta.on_hand_delta)
+    new_reserved = int(row_dict["reserved"]) + int(delta.reserved_delta)
     if new_on_hand < 0 or new_reserved < 0:
         raise ValueError("insufficient_inventory")
     if new_reserved > new_on_hand:
         raise ValueError("reserved_exceeds_on_hand")
     await conn.execute(
         update(delivery_point_inventory)
-        .where(delivery_point_inventory.c.id == row["id"])
+        .where(delivery_point_inventory.c.id == row_dict["id"])
         .values(on_hand=new_on_hand, reserved=new_reserved, updated_at=_now())
     )
     try:

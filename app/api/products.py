@@ -1,3 +1,4 @@
+from typing import Any
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
@@ -68,7 +69,7 @@ async def list_products(
         query = query.where(products.c.category == category)
     if search:
         query = query.where(products.c.name.ilike(f"%{search}%"))
-    sort_column = products.c.id
+    sort_column: Any = products.c.id
     if sort == "price":
         sort_column = products.c.price
     elif sort == "sales":

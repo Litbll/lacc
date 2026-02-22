@@ -140,8 +140,8 @@ def test_dynamic_address_modification_soc_reject():
         config={}
     )
     
-    # Expected to be False due to battery shortage (SOC reject)
-    assert success is False
+    # Expected to be None due to battery shortage (SOC reject)
+    assert success is None
 
 def test_dynamic_address_modification_accept():
     base = BaseStation(point_id=1, pos=Point(36.65, 117.12), name="Central Base")
@@ -174,7 +174,8 @@ def test_dynamic_address_modification_accept():
         config={}
     )
     
-    assert success is True
+    assert success is not None
+    assert success["feasible"] is True
     assert current_tasks[0].dest == near_dest
 
 if __name__ == "__main__":

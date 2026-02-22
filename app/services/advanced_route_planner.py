@@ -484,7 +484,7 @@ def calculate_segment(
     end: Point,
     cargo_weight_kg: float,
     max_capacity_kg: float,
-    no_fly_zones: List[NoFlyZone] = None,
+    no_fly_zones: List[NoFlyZone] | None = None,
     cold_chain_type: str | None = None,
     priority: str | None = None,
     battery_pct: int = 100,
@@ -722,9 +722,13 @@ def evaluate_multi_stop_route(
     # 基站 → 第1个配送点
     prev = base
     for i, stop in enumerate(stops):
+        # 优先从 list 参数中获取
+        curr_cold_chain = (cold_chain_types[i] if cold_chain_types and i < len(cold_chain_types) else cold_chain_type)
+        curr_priority = (priorities[i] if priorities and i < len(priorities) else priority)
+
         seg = calculate_segment(
             prev, stop, current_cargo, max_capacity_kg,
-            nfzs, cold_chain_type, priority, battery_pct, cfg,
+            nfzs, curr_cold_chain, curr_priority, battery_pct, cfg,
         )
         segments.append(seg)
 
@@ -823,7 +827,7 @@ def generate_route_waypoints(
     if len(all_waypoints) <= 1:
         return [(wp.lat, wp.lng) for wp in all_waypoints]
 
-    result = []
+    result: List[Point] = []
     for i in range(len(all_waypoints) - 1):
         segment_pts = interpolate_segment(all_waypoints[i], all_waypoints[i + 1], step_distance_m)
         # 避免重复添加连接点

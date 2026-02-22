@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Any
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
@@ -272,6 +273,8 @@ async def create_employee(
             [{"admin_account_id": admin_id, "role_id": rid} for rid in payload.role_ids],
         )
     row = (await conn.execute(select(admin_accounts).where(admin_accounts.c.id == admin_id))).mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="员工创建成功但无法读取")
     return {"ok": True, "data": jsonable_encoder(await _employee_out(conn, dict(row)))}
 @router.patch("/employees/{admin_id}")
 async def update_employee(
@@ -283,7 +286,7 @@ async def update_employee(
     row = (await conn.execute(select(admin_accounts).where(admin_accounts.c.id == admin_id))).mappings().first()
     if not row:
         raise HTTPException(status_code=404, detail="员工不存在")
-    values = {"updated_at": datetime.utcnow()}
+    values: dict[str, Any] = {"updated_at": datetime.utcnow()}
     if payload.display_name is not None:
         values["display_name"] = payload.display_name
     if payload.department_id is not None:
@@ -301,6 +304,8 @@ async def update_employee(
                 [{"admin_account_id": admin_id, "role_id": rid} for rid in payload.role_ids],
             )
     row2 = (await conn.execute(select(admin_accounts).where(admin_accounts.c.id == admin_id))).mappings().first()
+    if not row2:
+        raise HTTPException(status_code=404, detail="更新员工信息成功但获取最新数据失败")
     return {"ok": True, "data": jsonable_encoder(await _employee_out(conn, dict(row2)))}
 @router.post("/employees/{admin_id}/reset-password")
 async def reset_employee_password(
@@ -381,8 +386,9 @@ async def update_me(
     await conn.execute(update(admin_accounts).where(admin_accounts.c.id == admin["id"]).values(**values))
     row = (await conn.execute(select(admin_accounts).where(admin_accounts.c.id == admin["id"]))).mappings().first()
     if row and "hashed_password" in row:
-        row = dict(row)
-        row.pop("hashed_password", None)
+        row_dict = dict(row)
+        row_dict.pop("hashed_password", None)
+        return {"ok": True, "data": jsonable_encoder(row_dict)}
     return {"ok": True, "data": jsonable_encoder(row)}
 @router.post("/me/password")
 async def update_me_password(

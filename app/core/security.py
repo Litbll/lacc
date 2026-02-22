@@ -7,7 +7,7 @@ import secrets
 from typing import Any
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
+from jose import JWTError, jwt  # type: ignore
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 from app.core.config import settings
@@ -74,7 +74,7 @@ async def get_current_admin(
     admin = result.mappings().first()
     if not admin or not admin["is_active"]:
         raise HTTPException(status_code=401, detail="账号已禁用")
-    return admin
+    return dict(admin)
 async def get_current_user(
     creds: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     conn: AsyncConnection = Depends(get_db),
@@ -96,4 +96,4 @@ async def get_current_user(
     user = result.mappings().first()
     if not user or not user["is_active"]:
         raise HTTPException(status_code=401, detail="账号已禁用")
-    return user
+    return dict(user)
