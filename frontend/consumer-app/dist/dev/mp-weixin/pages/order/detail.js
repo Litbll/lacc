@@ -240,7 +240,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         z: common_vendor.t(order.value.items.length),
         A: common_vendor.f(order.value.items, (item, k0, i0) => {
           return {
-            a: item.image_url || "/static/placeholder.png",
+            a: common_vendor.unref(utils_request.formatImageUrl)(item.image_url),
             b: common_vendor.t(item.name),
             c: common_vendor.t(item.unit_price.toFixed(2)),
             d: common_vendor.t(item.quantity),
@@ -256,16 +256,16 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       }, hasActions.value ? common_vendor.e({
         H: order.value.status === "created"
       }, order.value.status === "created" ? {
-        I: common_vendor.o(payOrder, "89"),
+        I: common_vendor.o(payOrder, "99"),
         J: paying.value
       } : {}, {
         K: order.value.status === "dispatched"
       }, order.value.status === "dispatched" ? {
-        L: common_vendor.o(goTracking, "3f")
+        L: common_vendor.o(goTracking, "57")
       } : {}, {
         M: order.value.status === "delivered"
       }, order.value.status === "delivered" ? {
-        N: common_vendor.o(confirmReceipt, "52")
+        N: common_vendor.o(confirmReceipt, "57")
       } : {}) : {}) : {});
     };
   }

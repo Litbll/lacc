@@ -81,7 +81,7 @@ const _sfc_defineComponent = common_vendor.defineComponent({
       }, product.value ? common_vendor.e({
         b: common_vendor.o(goBack, "0d"),
         c: statusBarHeight.value + "px",
-        d: product.value.image_url || "/static/placeholder.png",
+        d: common_vendor.unref(utils_request.formatImageUrl)(product.value.image_url),
         e: `translateY(${parallaxOffset.value}px) scale(${1 + Math.abs(parallaxOffset.value) / 1e3})`,
         f: product.value.stock <= 0
       }, product.value.stock <= 0 ? {} : {}, {
@@ -125,14 +125,14 @@ const _sfc_defineComponent = common_vendor.defineComponent({
       }, cartCount.value > 0 ? {
         z: common_vendor.t(cartCount.value)
       } : {}, {
-        A: common_vendor.o(goCart, "e6"),
+        A: common_vendor.o(goCart, "0a"),
         B: product.value.stock > 0
       }, product.value.stock > 0 ? {
-        C: common_vendor.o(addToCart, "7d")
+        C: common_vendor.o(addToCart, "ea")
       } : {}, {
         D: product.value.stock > 0
       }, product.value.stock > 0 ? {
-        E: common_vendor.o(buyNow, "bf")
+        E: common_vendor.o(buyNow, "fa")
       } : {}) : {});
     };
   }

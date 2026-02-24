@@ -133,7 +133,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
             c: common_vendor.n("s-" + order.status),
             d: common_vendor.f((order.items || []).slice(0, 3), (item, k1, i1) => {
               return {
-                a: item.image_url || "/static/placeholder.png",
+                a: common_vendor.unref(utils_request.formatImageUrl)(item.image_url),
                 b: common_vendor.t(item.name),
                 c: common_vendor.t(item.quantity),
                 d: item.id

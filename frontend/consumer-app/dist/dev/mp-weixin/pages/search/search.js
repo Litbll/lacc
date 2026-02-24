@@ -155,7 +155,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       }, results.value.length ? {
         r: common_vendor.f(results.value, (p, k0, i0) => {
           return common_vendor.e({
-            a: p.image_url || "/static/placeholder.png",
+            a: common_vendor.unref(utils_request.formatImageUrl)(p.image_url),
             b: p.cold_chain_type === "cold"
           }, p.cold_chain_type === "cold" ? {} : {}, {
             c: p.stock <= 0

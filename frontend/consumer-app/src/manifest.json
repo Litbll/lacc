@@ -32,5 +32,20 @@
                 }
             }
         }
+    },
+    "mp-weixin": {
+        "appid": "",
+        "setting": {
+            "urlCheck": false
+        },
+        "usingComponents": true,
+        "permission": {
+            "scope.userLocation": {
+                "desc": "你的位置信息将用于跟踪和展示配送情况"
+            }
+        },
+        "requiredPrivateInfos": [
+            "getLocation"
+        ]
     }
 }

@@ -9,12 +9,30 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
     let pollTimer = null;
     let wsTask = null;
     const showDeliveryModal = common_vendor.ref(false);
+    const emojiMap = {
+      created: "💸",
+      paid: "📦",
+      dispatched: "🚁",
+      in_transit: "🚁",
+      delivered: "🏠",
+      confirmed: "🎉",
+      cancelled: "⌛"
+    };
+    const statusEmoji = common_vendor.computed(() => {
+      return emojiMap[tracking.value.status] || "🚁";
+    });
     const statusText = common_vendor.computed(() => {
-      if (tracking.value.status === "dispatched")
-        return "正在配送中";
+      if (["dispatched", "in_transit"].includes(tracking.value.status))
+        return "正在全速配送中...";
       if (tracking.value.status === "delivered")
-        return "已送达";
-      return "准备中";
+        return "货物已安全送达";
+      if (tracking.value.status === "created")
+        return "等待支付";
+      if (tracking.value.status === "paid")
+        return "云端调度备货中";
+      if (tracking.value.status === "confirmed")
+        return "交易已成功完成";
+      return "订单准备中";
     });
     const tempAnomaly = common_vendor.computed(() => {
       const t = tracking.value.temperature_c;
@@ -26,21 +44,42 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       const t = tracking.value.temperature_c || 0;
       return Math.min(100, Math.max(0, (t + 25) / 40 * 100));
     });
+    function formatTimeParts(timeStr) {
+      if (!timeStr)
+        return { t: "", dt: "" };
+      let formatted = timeStr;
+      if (formatted && !formatted.endsWith("Z") && !formatted.includes("+")) {
+        formatted += "Z";
+      }
+      const date = new Date(formatted);
+      const isInvalid = isNaN(date.getTime());
+      if (isInvalid)
+        return { t: "", dt: "" };
+      const m = (date.getMonth() + 1).toString().padStart(2, "0");
+      const d = date.getDate().toString().padStart(2, "0");
+      const hh = date.getHours().toString().padStart(2, "0");
+      const mm = date.getMinutes().toString().padStart(2, "0");
+      return { t: `${hh}:${mm}`, dt: `${m}/${d}` };
+    }
     const timeline = common_vendor.computed(() => {
       const events = [];
       const d = tracking.value;
+      function pushD(timeStr, title, desc, isActive = false) {
+        const { t, dt } = formatTimeParts(timeStr);
+        events.push({ time: t, date: dt, title, desc, isActive });
+      }
       if (d.created_at)
-        events.push({ text: "✅ 订单已创建", time: formatTime(d.created_at) });
+        pushD(d.created_at, "订单已创建", "系统已确认您的配送请求", false);
       if (d.paid_at)
-        events.push({ text: "✅ 订单已支付", time: formatTime(d.paid_at) });
+        pushD(d.paid_at, "支付已完成", "冷链中心自动接单", false);
+      if (d.status === "paid" && !d.dispatched_at)
+        pushD("", "分拣装箱中", "货物即将搭载无人机", true);
       if (d.dispatched_at)
-        events.push({ text: "✅ 无人机已起飞", time: formatTime(d.dispatched_at) });
-      if (d.status === "dispatched")
-        events.push({ text: "🔄 正在配送中...", time: "进行中" });
+        pushD(d.dispatched_at, "无人机已起飞", "正在全速飞往您的位置", ["dispatched", "in_transit"].includes(d.status));
       if (d.delivered_at)
-        events.push({ text: "✅ 已送达", time: formatTime(d.delivered_at) });
-      if (d.eta_minutes && d.status === "dispatched") {
-        events.push({ text: `⬜ 预计 ${d.eta_minutes} 分钟后送达`, time: "" });
+        pushD(d.delivered_at, "已送达", "已安全降落至接收仓", d.status === "delivered");
+      if (d.eta_minutes && ["dispatched", "in_transit"].includes(d.status)) {
+        pushD("", `预计 ${d.eta_minutes} 分钟后送达`, "", false);
       }
       return events.reverse();
     });
@@ -107,55 +146,64 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       try {
         const res = await utils_request.request({ url: `/orders/${orderId.value}/tracking`, showError: false });
         if (res == null ? void 0 : res.data)
-          tracking.value = res.data;
+          tracking.value = Object.assign({}, tracking.value, res.data);
       } catch {
       }
-    }
-    function formatTime(d) {
-      return d ? d.substring(11, 16) : "";
     }
     return (_ctx, _cache) => {
       var _a, _b;
       return common_vendor.e({
-        a: common_vendor.t(statusText.value),
-        b: common_vendor.t(tracking.value.order_no || ""),
-        c: tracking.value.eta_minutes
-      }, tracking.value.eta_minutes ? {
-        d: common_vendor.t(tracking.value.eta_minutes)
+        a: common_vendor.t(statusEmoji.value),
+        b: tracking.value.status === "dispatched" || tracking.value.status === "in_transit" ? 1 : "",
+        c: common_vendor.t(statusText.value),
+        d: common_vendor.t(tracking.value.order_no || "--"),
+        e: tracking.value.eta_minutes && (tracking.value.status === "dispatched" || tracking.value.status === "in_transit")
+      }, tracking.value.eta_minutes && (tracking.value.status === "dispatched" || tracking.value.status === "in_transit") ? {
+        f: common_vendor.t(tracking.value.eta_minutes)
       } : {}, {
-        e: common_vendor.t(((_a = tracking.value.temperature_c) == null ? void 0 : _a.toFixed(1)) || "--"),
-        f: tempAnomaly.value ? 1 : "",
-        g: common_vendor.t(tracking.value.humidity_pct || "--"),
-        h: common_vendor.t(tracking.value.speed_mps ? (tracking.value.speed_mps * 3.6).toFixed(0) : "--"),
-        i: common_vendor.t(((_b = tracking.value.altitude_m) == null ? void 0 : _b.toFixed(0)) || "--"),
-        j: common_vendor.t(tracking.value.battery_pct || "--"),
-        k: (tracking.value.battery_pct || 0) < 20 ? 1 : "",
-        l: tracking.value.temperature_c != null
+        g: common_vendor.t(((_a = tracking.value.temperature_c) == null ? void 0 : _a.toFixed(1)) || "--"),
+        h: tempAnomaly.value ? 1 : "",
+        i: common_vendor.t(tracking.value.humidity_pct || "--"),
+        j: common_vendor.t(tracking.value.speed_mps ? (tracking.value.speed_mps * 3.6).toFixed(0) : "--"),
+        k: common_vendor.t(((_b = tracking.value.altitude_m) == null ? void 0 : _b.toFixed(0)) || "--"),
+        l: (tracking.value.battery_pct || 0) + "%",
+        m: (tracking.value.battery_pct || 0) < 20 ? 1 : "",
+        n: common_vendor.t(tracking.value.battery_pct || "--"),
+        o: (tracking.value.battery_pct || 0) < 20 ? 1 : "",
+        p: tracking.value.temperature_c != null
       }, tracking.value.temperature_c != null ? {
-        m: tempPercent.value + "%",
-        n: common_vendor.n(tempAnomaly.value ? "temp-danger" : "temp-normal"),
-        o: common_vendor.t(tempAnomaly.value ? "⚠️ 温度异常" : "✅ 温度正常")
+        q: common_vendor.t(tempAnomaly.value ? "温度异常" : "温度正常"),
+        r: common_vendor.n(tempAnomaly.value ? "danger" : "safe"),
+        s: tempPercent.value + "%",
+        t: common_vendor.n(tempAnomaly.value ? "bg-danger" : "bg-safe")
       } : {}, {
-        p: common_vendor.f(timeline.value, (event, index, i0) => {
+        v: common_vendor.f(timeline.value, (event, index, i0) => {
           return common_vendor.e({
-            a: index === 0 ? 1 : "",
-            b: index < timeline.value.length - 1
+            a: common_vendor.t(event.time),
+            b: common_vendor.t(event.date),
+            c: event.isActive
+          }, event.isActive ? {} : {}, {
+            d: index < timeline.value.length - 1
           }, index < timeline.value.length - 1 ? {} : {}, {
-            c: common_vendor.t(event.text),
-            d: common_vendor.t(event.time),
-            e: index
+            e: common_vendor.t(event.title),
+            f: event.desc
+          }, event.desc ? {
+            g: common_vendor.t(event.desc)
+          } : {}, {
+            h: index,
+            i: event.isActive ? 1 : ""
           });
         }),
-        q: showDeliveryModal.value
+        w: showDeliveryModal.value
       }, showDeliveryModal.value ? common_vendor.e({
-        r: tracking.value.proof_photo_url
+        x: tracking.value.proof_photo_url
       }, tracking.value.proof_photo_url ? {
-        s: tracking.value.proof_photo_url
+        y: common_vendor.unref(utils_request.formatImageUrl)(tracking.value.proof_photo_url)
       } : {}, {
-        t: common_vendor.o(($event) => showDeliveryModal.value = false, "70"),
-        v: common_vendor.o(() => {
-        }, "3f"),
-        w: common_vendor.o(($event) => showDeliveryModal.value = false, "f4")
+        z: common_vendor.o(($event) => showDeliveryModal.value = false, "c8"),
+        A: common_vendor.o(() => {
+        }, "5d"),
+        B: common_vendor.o(($event) => showDeliveryModal.value = false, "58")
       }) : {});
     };
   }

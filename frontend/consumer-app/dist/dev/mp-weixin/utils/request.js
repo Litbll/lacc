@@ -1,6 +1,19 @@
 "use strict";
 const common_vendor = require("../common/vendor.js");
 let BASE_URL = "/api/v1";
+BASE_URL = "http://127.0.0.1:8000/api/v1";
+const getHostUrl = () => {
+  return "http://127.0.0.1:8000";
+};
+function formatImageUrl(url) {
+  if (!url)
+    return "/static/placeholder.png";
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) {
+    return url;
+  }
+  const host = getHostUrl();
+  return url.startsWith("/") ? `${host}${url}` : `${host}/${url}`;
+}
 function getToken() {
   return common_vendor.index.getStorageSync("token") || "";
 }
@@ -78,6 +91,7 @@ function request(options) {
   });
 }
 exports.clearToken = clearToken;
+exports.formatImageUrl = formatImageUrl;
 exports.getToken = getToken;
 exports.request = request;
 exports.setToken = setToken;

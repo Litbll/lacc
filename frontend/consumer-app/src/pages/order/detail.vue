@@ -326,7 +326,8 @@ function formatDate(d: string) { return d ? d.substring(0, 16).replace('T', ' ')
   padding: 24rpx 32rpx;
   color: #fff;
   box-shadow: 0 8rpx 32rpx rgba(0,0,0,0.25);
-  position: relative; overflow: hidden;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 .map-overlay-glass::before {
   content: '';

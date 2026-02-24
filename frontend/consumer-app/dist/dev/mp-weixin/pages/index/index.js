@@ -146,7 +146,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       } : {}, {
         k: common_vendor.f(allProducts.value, (p, k0, i0) => {
           return common_vendor.e({
-            a: p.image_url || "/static/placeholder.png",
+            a: common_vendor.unref(utils_request.formatImageUrl)(p.image_url),
             b: p.cold_chain_type
           }, p.cold_chain_type ? {
             c: common_vendor.t(p.cold_chain_type === "cold" ? "❄️ 冷藏" : "🧊 冷冻")

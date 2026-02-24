@@ -132,7 +132,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         c: common_vendor.f(products.value, (p, k0, i0) => {
           var _a;
           return common_vendor.e({
-            a: p.image_url || "/static/placeholder.png",
+            a: common_vendor.unref(utils_request.formatImageUrl)(p.image_url),
             b: p.stock <= 0
           }, p.stock <= 0 ? {} : {}, {
             c: p.cold_chain_type
@@ -162,7 +162,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       } : {}, {
         f: !loading.value && !products.value.length
       }, !loading.value && !products.value.length ? {
-        g: common_vendor.o(onRefresh, "9a")
+        g: common_vendor.o(onRefresh, "1a")
       } : {}, {
         h: common_vendor.o(loadMore, "d7"),
         i: refreshing.value,

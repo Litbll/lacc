@@ -2,6 +2,7 @@
 const common_vendor = require("../../common/vendor.js");
 const stores_cart = require("../../stores/cart.js");
 const stores_user = require("../../stores/user.js");
+const utils_request = require("../../utils/request.js");
 const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
   __name: "cart",
   setup(__props) {
@@ -74,7 +75,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
           }, item.checked && item.stock > 0 ? {} : {}, {
             b: item.checked && item.stock > 0 ? 1 : "",
             c: common_vendor.o(($event) => common_vendor.unref(cartStore).toggleCheck(item.product_id), item.product_id),
-            d: item.image_url || "/static/placeholder.png",
+            d: common_vendor.unref(utils_request.formatImageUrl)(item.image_url),
             e: item.stock <= 0
           }, item.stock <= 0 ? {} : {}, {
             f: common_vendor.o(($event) => goProduct(item.product_id), item.product_id),
@@ -98,12 +99,12 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         e: common_vendor.unref(cartStore).allChecked
       }, common_vendor.unref(cartStore).allChecked ? {} : {}, {
         f: common_vendor.unref(cartStore).allChecked ? 1 : "",
-        g: common_vendor.o(($event) => common_vendor.unref(cartStore).toggleAll(), "8b"),
+        g: common_vendor.o(($event) => common_vendor.unref(cartStore).toggleAll(), "70"),
         h: common_vendor.t(Math.floor(common_vendor.unref(cartStore).totalPrice)),
         i: common_vendor.t((common_vendor.unref(cartStore).totalPrice % 1).toFixed(2).split(".")[1] || "00"),
         j: common_vendor.t(common_vendor.unref(cartStore).checkedCount),
         k: !common_vendor.unref(cartStore).checkedCount ? 1 : "",
-        l: common_vendor.o(goCheckout, "8d")
+        l: common_vendor.o(goCheckout, "bf")
       }) : {});
     };
   }

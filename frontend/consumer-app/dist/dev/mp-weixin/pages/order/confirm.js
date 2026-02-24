@@ -140,7 +140,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         j: common_vendor.t(totalQty.value),
         k: common_vendor.f(items.value, (item, k0, i0) => {
           return {
-            a: item.image_url || "/static/placeholder.png",
+            a: common_vendor.unref(utils_request.formatImageUrl)(item.image_url),
             b: common_vendor.t(item.name),
             c: common_vendor.t(item.unit_price.toFixed(2)),
             d: common_vendor.t(item.quantity),
@@ -150,7 +150,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         l: common_vendor.t(itemsTotal.value.toFixed(2)),
         m: common_vendor.t(deliveryFee.value.toFixed(2)),
         n: notes.value,
-        o: common_vendor.o(($event) => notes.value = $event.detail.value, "81"),
+        o: common_vendor.o(($event) => notes.value = $event.detail.value, "cd"),
         p: common_vendor.t(finalTotal.value.toFixed(2)),
         q: common_vendor.t(finalTotal.value.toFixed(2)),
         r: !submitting.value
@@ -158,7 +158,7 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         s: !submitting.value
       }, !submitting.value ? {} : {}, {
         t: submitting.value ? 1 : "",
-        v: common_vendor.o(submitOrder, "e8")
+        v: common_vendor.o(submitOrder, "81")
       });
     };
   }
